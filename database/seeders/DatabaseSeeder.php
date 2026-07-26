@@ -14,8 +14,13 @@ use App\Models\ScheduleTemplate;
 use App\Models\StudyProgram;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\GitIdentity;
+use App\Models\Repository;
+use App\Services\ConsultationService;
 use App\Services\DeliverableService;
+use App\Services\EvidenceVerifier;
 use App\Services\GradingService;
+use App\Services\LogbookService;
 use App\Services\MilestoneService;
 use App\Services\PblBlockService;
 use App\Services\ProposalService;
@@ -360,6 +365,64 @@ class DatabaseSeeder extends Seeder
                     'Proposal sangat baik',
                     $deliverable->id
                 );
+            }
+        }
+
+        // ─── Sprint 5 demo ────────────────────────────────────────────────────
+        $block       = PblBlock::where('name', 'PBL TI Ganjil 2025/2026')->first();
+        $team        = Team::where('code', 'T-01')->first();
+        $lecturerUser = User::role('lecturer')->first();
+        $studentUser  = User::role('student')->first();
+
+        if ($block && $team && $studentUser && $lecturerUser) {
+            $proposalMilestone = $block->milestones()->where('is_proposal', true)->first();
+
+            // Register a fake git repository for the team
+            if ($team->repositories()->doesntExist()) {
+                Repository::create([
+                    'team_id'        => $team->id,
+                    'provider'       => 'github',
+                    'url'            => 'https://github.com/polinema-pbl/tim-alpha',
+                    'default_branch' => 'main',
+                ]);
+            }
+
+            // Register student's git identity
+            if ($studentUser->gitIdentities()->doesntExist()) {
+                GitIdentity::create([
+                    'user_id'  => $studentUser->id,
+                    'provider' => 'github',
+                    'email'    => $studentUser->email,
+                ]);
+            }
+
+            // Create and verify a logbook entry
+            if ($proposalMilestone && $team->logbooks()->doesntExist()) {
+                $logbookService = app(LogbookService::class);
+                $verifier       = app(EvidenceVerifier::class);
+
+                $logbook = $logbookService->create($team, $studentUser, $proposalMilestone, [
+                    'week'     => 1,
+                    'activity' => 'Melakukan identifikasi kebutuhan sistem dan analisis domain masalah.',
+                    'hours'    => 4.0,
+                ]);
+
+                $logbookService->addEvidence($logbook, [
+                    'type' => 'url',
+                    'ref'  => 'https://github.com/polinema-pbl/tim-alpha/issues/1',
+                ]);
+
+                $logbook = $logbookService->submit($logbook, $verifier);
+                $logbookService->verify($logbook, $lecturerUser);
+            }
+
+            // Schedule a consultation
+            if ($proposalMilestone && $team->consultations()->doesntExist()) {
+                $consultationService = app(ConsultationService::class);
+                $consultationService->schedule($team, $lecturerUser, $proposalMilestone, [
+                    'scheduled_at' => now()->addDays(2),
+                    'topic'        => 'Review dokumen proposal dan rencana pengembangan',
+                ]);
             }
         }
     }

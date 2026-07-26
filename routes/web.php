@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\DeliverableController;
+use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RubricController;
@@ -95,6 +98,25 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/{team}/assessments', [AssessmentController::class, 'store'])->name('assessments.store');
     Route::get('/teams/{team}/assessments', [AssessmentController::class, 'show'])->name('assessments.show');
     Route::get('/teams/{team}/attainments', [AssessmentController::class, 'attainments'])->name('assessments.attainments');
+
+    // Logbook
+    Route::get('/teams/{team}/logbooks', [LogbookController::class, 'index'])->name('logbooks.index');
+    Route::post('/teams/{team}/logbooks', [LogbookController::class, 'store'])->name('logbooks.store');
+    Route::post('/logbooks/{logbook}/evidence', [LogbookController::class, 'addEvidence'])->name('logbooks.evidence');
+    Route::post('/logbooks/{logbook}/submit', [LogbookController::class, 'submit'])->name('logbooks.submit');
+    Route::post('/logbooks/{logbook}/verify', [LogbookController::class, 'verify'])->name('logbooks.verify');
+    Route::post('/logbooks/{logbook}/reject', [LogbookController::class, 'reject'])->name('logbooks.reject');
+
+    // Consultations
+    Route::get('/teams/{team}/consultations', [ConsultationController::class, 'index'])->name('consultations.index');
+    Route::post('/teams/{team}/consultations', [ConsultationController::class, 'store'])->name('consultations.store');
+    Route::post('/consultations/{consultation}/hold', [ConsultationController::class, 'markHeld'])->name('consultations.hold');
+    Route::post('/consultations/{consultation}/cancel', [ConsultationController::class, 'cancel'])->name('consultations.cancel');
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 });
 
 require __DIR__.'/auth.php';
