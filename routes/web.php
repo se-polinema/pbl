@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +54,25 @@ Route::middleware('auth')->group(function () {
     Route::delete('/teams/{team}/members/{user}', [TeamController::class, 'removeMember'])->name('teams.members.remove');
     Route::post('/teams/{team}/project', [TeamController::class, 'assignProject'])->name('teams.project.assign');
     Route::post('/teams/{team}/transfer-leadership', [TeamController::class, 'transferLeadership'])->name('teams.leadership.transfer');
+
+    // Tasks (Kanban)
+    Route::get('/teams/{team}/tasks', [TaskController::class, 'index'])->name('tasks.index');
+    Route::post('/teams/{team}/tasks', [TaskController::class, 'store'])->name('tasks.store');
+    Route::patch('/teams/{team}/tasks/reorder', [TaskController::class, 'reorder'])->name('tasks.reorder');
+    Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+    Route::patch('/tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
+    Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+
+    // Milestones
+    Route::get('/milestones/{milestone}', [MilestoneController::class, 'show'])->name('milestones.show');
+    Route::post('/milestones/{milestone}/open', [MilestoneController::class, 'open'])->name('milestones.open');
+    Route::post('/milestones/{milestone}/close', [MilestoneController::class, 'close'])->name('milestones.close');
+    Route::post('/milestone-gates/{gate}/approve', [MilestoneController::class, 'approveGate'])->name('milestone-gates.approve');
+    Route::post('/milestone-gates/{gate}/reject', [MilestoneController::class, 'rejectGate'])->name('milestone-gates.reject');
+    Route::post('/checklist-items/{item}/toggle', [MilestoneController::class, 'toggleChecklist'])->name('checklist-items.toggle');
+    Route::post('/milestones/{milestone}/feedback', [MilestoneController::class, 'addFeedback'])->name('milestones.feedback.add');
+    Route::post('/milestone-feedbacks/{feedback}/acknowledge', [MilestoneController::class, 'acknowledgeFeedback'])->name('milestone-feedbacks.acknowledge');
+    Route::post('/milestone-feedbacks/{feedback}/resolve', [MilestoneController::class, 'resolveFeedback'])->name('milestone-feedbacks.resolve');
 });
 
 require __DIR__.'/auth.php';

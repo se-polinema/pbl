@@ -62,4 +62,19 @@ class Team extends Model
     {
         return $this->members()->count() >= $this->max_members;
     }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    public function gates(): HasMany
+    {
+        return $this->hasMany(MilestoneGate::class);
+    }
+
+    public function feedbacks(): HasMany
+    {
+        return $this->hasMany(MilestoneFeedback::class);
+    }
 }

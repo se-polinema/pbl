@@ -7,14 +7,17 @@ use App\Models\Course;
 use App\Models\Cpl;
 use App\Models\Cpmk;
 use App\Models\Department;
+use App\Models\DeliverableTemplate;
 use App\Models\PblBlock;
 use App\Models\ScheduleTemplate;
 use App\Models\StudyProgram;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Services\MilestoneService;
 use App\Services\PblBlockService;
 use App\Services\ProposalService;
+use App\Services\TaskService;
 use App\Services\TeamService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -243,6 +246,45 @@ class DatabaseSeeder extends Seeder
                     'project_id' => $approvedProject->id,
                 ]);
                 $teamService->assignProject($team, $approvedProject);
+            }
+        }
+
+        // ─── Sprint 3 demo ────────────────────────────────────────────────────
+        $block = PblBlock::where('name', 'PBL TI Ganjil 2025/2026')->first();
+        $team  = Team::where('code', 'T-01')->first();
+
+        if ($block && $team) {
+            $proposalMilestone = $block->milestones()->where('is_proposal', true)->first();
+
+            if ($proposalMilestone && $proposalMilestone->status === 'upcoming') {
+                $milestoneService = app(MilestoneService::class);
+                $milestoneService->openMilestone($proposalMilestone);
+
+                // Add a deliverable template with 3 checklist items
+                if (!$proposalMilestone->template()->exists()) {
+                    $tpl = DeliverableTemplate::create([
+                        'milestone_id' => $proposalMilestone->id,
+                        'title'        => 'Template Proposal',
+                        'description'  => 'Dokumen dan artefak yang wajib dikumpulkan pada milestone Proposal.',
+                    ]);
+                    foreach ([
+                        ['label' => 'Dokumen Proposal (PDF)',  'sort_order' => 1],
+                        ['label' => 'Slide Presentasi',        'sort_order' => 2],
+                        ['label' => 'Prototype / Wireframe',   'sort_order' => 3],
+                    ] as $item) {
+                        $tpl->items()->create($item);
+                    }
+                }
+
+                // Seed 3 tasks for the demo team
+                $taskService = app(TaskService::class);
+                foreach ([
+                    ['title' => 'Identifikasi kebutuhan sistem', 'column' => 'done',        'priority' => 'high'],
+                    ['title' => 'Penulisan dokumen proposal',     'column' => 'in_progress', 'priority' => 'high'],
+                    ['title' => 'Persiapan slide presentasi',     'column' => 'todo',        'priority' => 'medium'],
+                ] as $taskData) {
+                    $taskService->create($team, $proposalMilestone, $taskData);
+                }
             }
         }
     }
