@@ -29,4 +29,9 @@ class Course extends Model
     {
         return $this->hasMany(Cpmk::class);
     }
+
+    public function rubrics(): HasMany
+    {
+        return $this->hasMany(Rubric::class);
+    }
 }

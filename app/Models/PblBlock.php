@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -64,5 +65,15 @@ class PblBlock extends Model
     public function teams(): HasMany
     {
         return $this->hasMany(Team::class, 'pbl_block_id');
+    }
+
+    public function courses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'block_courses');
+    }
+
+    public function rubrics(): HasMany
+    {
+        return $this->hasMany(Rubric::class, 'pbl_block_id');
     }
 }

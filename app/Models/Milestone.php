@@ -56,4 +56,9 @@ class Milestone extends Model
     {
         return $this->hasMany(MilestoneGate::class);
     }
+
+    public function deliverables(): HasMany
+    {
+        return $this->hasMany(Deliverable::class);
+    }
 }

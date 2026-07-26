@@ -77,4 +77,24 @@ class Team extends Model
     {
         return $this->hasMany(MilestoneFeedback::class);
     }
+
+    public function deliverables(): HasMany
+    {
+        return $this->hasMany(Deliverable::class);
+    }
+
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(Assessment::class);
+    }
+
+    public function cpmkAttainments(): HasMany
+    {
+        return $this->hasMany(CpmkAttainment::class);
+    }
+
+    public function cplAttainments(): HasMany
+    {
+        return $this->hasMany(CplAttainment::class);
+    }
 }

@@ -9,11 +9,13 @@ use App\Models\Cpmk;
 use App\Models\Department;
 use App\Models\DeliverableTemplate;
 use App\Models\PblBlock;
+use App\Models\Rubric;
 use App\Models\ScheduleTemplate;
 use App\Models\StudyProgram;
 use App\Models\Team;
-use App\Models\TeamMember;
 use App\Models\User;
+use App\Services\DeliverableService;
+use App\Services\GradingService;
 use App\Services\MilestoneService;
 use App\Services\PblBlockService;
 use App\Services\ProposalService;
@@ -285,6 +287,79 @@ class DatabaseSeeder extends Seeder
                 ] as $taskData) {
                     $taskService->create($team, $proposalMilestone, $taskData);
                 }
+            }
+        }
+
+        // ─── Sprint 4 demo ────────────────────────────────────────────────────
+        $block = PblBlock::where('name', 'PBL TI Ganjil 2025/2026')->first();
+        $team  = Team::where('code', 'T-01')->first();
+
+        if ($block && $team) {
+            $proposalMilestone = $block->milestones()->where('is_proposal', true)->first();
+            $course            = $block->courses()->first();
+            $lecturerUser      = User::role('lecturer')->first();
+            $studentUser       = User::role('student')->first();
+
+            if ($course && $proposalMilestone && !Rubric::where('pbl_block_id', $block->id)->exists()) {
+                $cpmk = $course->cpmks()->first();
+
+                $rubric = Rubric::create([
+                    'course_id'    => $course->id,
+                    'pbl_block_id' => $block->id,
+                    'name'         => 'Rubrik Proposal - ' . $course->name,
+                    'definition'   => [
+                        'criteria' => [
+                            [
+                                'id'      => 'c1',
+                                'name'    => 'Identifikasi Masalah',
+                                'cpmk_id' => $cpmk?->id ?? 1,
+                                'weight'  => 40,
+                                'levels'  => [
+                                    ['score' => 4, 'label' => 'Sangat Baik', 'description' => 'Masalah teridentifikasi dengan sangat jelas'],
+                                    ['score' => 3, 'label' => 'Baik',        'description' => 'Masalah teridentifikasi dengan baik'],
+                                    ['score' => 2, 'label' => 'Cukup',       'description' => 'Masalah cukup teridentifikasi'],
+                                    ['score' => 1, 'label' => 'Kurang',      'description' => 'Masalah kurang jelas'],
+                                ],
+                            ],
+                            [
+                                'id'      => 'c2',
+                                'name'    => 'Solusi yang Diusulkan',
+                                'cpmk_id' => $cpmk?->id ?? 1,
+                                'weight'  => 60,
+                                'levels'  => [
+                                    ['score' => 4, 'label' => 'Sangat Baik', 'description' => 'Solusi sangat inovatif dan feasible'],
+                                    ['score' => 3, 'label' => 'Baik',        'description' => 'Solusi inovatif'],
+                                    ['score' => 2, 'label' => 'Cukup',       'description' => 'Solusi cukup'],
+                                    ['score' => 1, 'label' => 'Kurang',      'description' => 'Solusi kurang jelas'],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'is_active' => true,
+                ]);
+
+                // Submit & accept a deliverable
+                $deliverableService = app(DeliverableService::class);
+                $submitter          = $studentUser ?? $lecturerUser;
+
+                $deliverable = $deliverableService->submit($team, $proposalMilestone, $submitter, [
+                    'title'       => 'Proposal Tim Alpha',
+                    'description' => 'Dokumen proposal proyek PBL Tim Alpha',
+                    'notes'       => 'Versi pertama proposal.',
+                ]);
+
+                $deliverableService->accept($deliverable, $lecturerUser);
+
+                // Grade the team
+                $gradingService = app(GradingService::class);
+                $gradingService->grade(
+                    $rubric,
+                    $team,
+                    $lecturerUser,
+                    ['c1' => 4, 'c2' => 3],
+                    'Proposal sangat baik',
+                    $deliverable->id
+                );
             }
         }
     }

@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\DeliverableController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\RubricController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use Illuminate\Foundation\Application;
@@ -73,6 +76,25 @@ Route::middleware('auth')->group(function () {
     Route::post('/milestones/{milestone}/feedback', [MilestoneController::class, 'addFeedback'])->name('milestones.feedback.add');
     Route::post('/milestone-feedbacks/{feedback}/acknowledge', [MilestoneController::class, 'acknowledgeFeedback'])->name('milestone-feedbacks.acknowledge');
     Route::post('/milestone-feedbacks/{feedback}/resolve', [MilestoneController::class, 'resolveFeedback'])->name('milestone-feedbacks.resolve');
+
+    // Deliverables
+    Route::get('/teams/{team}/deliverables', [DeliverableController::class, 'index'])->name('deliverables.index');
+    Route::post('/teams/{team}/deliverables', [DeliverableController::class, 'store'])->name('deliverables.store');
+    Route::get('/deliverables/{deliverable}', [DeliverableController::class, 'show'])->name('deliverables.show');
+    Route::post('/deliverables/{deliverable}/revision', [DeliverableController::class, 'requestRevision'])->name('deliverables.revision');
+    Route::post('/deliverables/{deliverable}/accept', [DeliverableController::class, 'accept'])->name('deliverables.accept');
+    Route::post('/deliverables/{deliverable}/reject', [DeliverableController::class, 'reject'])->name('deliverables.reject');
+
+    // Rubrics
+    Route::get('/blocks/{block}/rubrics', [RubricController::class, 'index'])->name('rubrics.index');
+    Route::post('/blocks/{block}/rubrics', [RubricController::class, 'store'])->name('rubrics.store');
+    Route::get('/rubrics/{rubric}', [RubricController::class, 'show'])->name('rubrics.show');
+    Route::put('/rubrics/{rubric}', [RubricController::class, 'update'])->name('rubrics.update');
+
+    // Assessments & attainments
+    Route::post('/teams/{team}/assessments', [AssessmentController::class, 'store'])->name('assessments.store');
+    Route::get('/teams/{team}/assessments', [AssessmentController::class, 'show'])->name('assessments.show');
+    Route::get('/teams/{team}/attainments', [AssessmentController::class, 'attainments'])->name('assessments.attainments');
 });
 
 require __DIR__.'/auth.php';
