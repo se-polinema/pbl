@@ -1,0 +1,172 @@
+<script setup>
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+
+defineProps({
+    block: Object,
+});
+
+const showEnrollForm = ref(false);
+const enrollForm = useForm({
+    student_ids: [],
+    class_name: '',
+});
+
+function submitEnroll(blockId) {
+    enrollForm.post(route('blocks.enroll', blockId), {
+        onSuccess: () => {
+            showEnrollForm.value = false;
+            enrollForm.reset();
+        },
+    });
+}
+</script>
+
+<template>
+    <Head :title="block.name" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex items-center gap-4">
+                <Link :href="route('blocks.index')" class="text-sm text-gray-500 hover:text-gray-700">← Blocks</Link>
+                <h2 class="text-xl font-semibold leading-tight text-gray-800">{{ block.name }}</h2>
+                <span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">{{ block.status }}</span>
+            </div>
+        </template>
+
+        <div class="py-12">
+            <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
+
+                <!-- Block Details -->
+                <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                    <div class="p-6">
+                        <dl class="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+                            <div><dt class="font-medium text-gray-500">Program</dt><dd>{{ block.study_program?.name }}</dd></div>
+                            <div><dt class="font-medium text-gray-500">Term</dt><dd>{{ block.academic_term?.name }}</dd></div>
+                            <div><dt class="font-medium text-gray-500">Coordinator</dt><dd>{{ block.coordinator?.name ?? '—' }}</dd></div>
+                            <div><dt class="font-medium text-gray-500">Max Teams/Project</dt><dd>{{ block.max_teams_per_project }}</dd></div>
+                        </dl>
+                        <p v-if="block.description" class="mt-4 text-sm text-gray-600">{{ block.description }}</p>
+                    </div>
+                </div>
+
+                <!-- Milestones -->
+                <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                    <div class="border-b px-6 py-4">
+                        <h3 class="font-medium">Milestones</h3>
+                    </div>
+                    <div class="p-6">
+                        <table class="min-w-full text-sm">
+                            <thead>
+                                <tr class="text-left text-xs font-medium uppercase text-gray-500">
+                                    <th class="pb-2 pr-4">Label</th>
+                                    <th class="pb-2 pr-4">Due Date</th>
+                                    <th class="pb-2 pr-4">Week</th>
+                                    <th class="pb-2 pr-4">Weight</th>
+                                    <th class="pb-2 pr-4">Status</th>
+                                    <th class="pb-2">Flags</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr v-for="m in block.milestones" :key="m.id">
+                                    <td class="py-2 pr-4 font-medium">{{ m.label }}</td>
+                                    <td class="py-2 pr-4 text-gray-600">{{ m.due_date }}</td>
+                                    <td class="py-2 pr-4 text-gray-600">{{ m.week_offset }}</td>
+                                    <td class="py-2 pr-4 text-gray-600">{{ m.weight }}%</td>
+                                    <td class="py-2 pr-4">
+                                        <span class="rounded-full px-2 text-xs"
+                                            :class="m.status === 'open' ? 'bg-green-100 text-green-700' : m.status === 'closed' ? 'bg-gray-100 text-gray-600' : 'bg-yellow-100 text-yellow-700'">
+                                            {{ m.status }}
+                                        </span>
+                                    </td>
+                                    <td class="py-2 space-x-1">
+                                        <span v-if="m.is_gate" class="rounded bg-red-100 px-1 text-xs text-red-700">gate</span>
+                                        <span v-if="m.is_proposal" class="rounded bg-purple-100 px-1 text-xs text-purple-700">proposal</span>
+                                        <span v-if="m.is_defense" class="rounded bg-orange-100 px-1 text-xs text-orange-700">defense</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bundled Courses & Lecturers -->
+                <div class="grid gap-6 md:grid-cols-2">
+                    <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                        <div class="border-b px-6 py-4">
+                            <h3 class="font-medium">Bundled Courses</h3>
+                        </div>
+                        <ul class="divide-y">
+                            <li v-for="bc in block.block_courses" :key="bc.id" class="px-6 py-3 text-sm">
+                                {{ bc.course?.code }} – {{ bc.course?.name }}
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                        <div class="border-b px-6 py-4">
+                            <h3 class="font-medium">Lecturers</h3>
+                        </div>
+                        <ul class="divide-y">
+                            <li v-for="bl in block.block_lecturers" :key="bl.id" class="px-6 py-3 text-sm">
+                                {{ bl.user?.name }}
+                                <span class="ml-2 text-gray-500">{{ bl.course?.code }}</span>
+                                <span v-if="bl.is_coordinator" class="ml-2 rounded bg-indigo-100 px-1 text-xs text-indigo-700">coord</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Projects -->
+                <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                    <div class="flex items-center justify-between border-b px-6 py-4">
+                        <h3 class="font-medium">Projects</h3>
+                        <Link :href="route('projects.create', { block_id: block.id })" class="text-sm text-indigo-600 hover:text-indigo-800">
+                            + Propose Project
+                        </Link>
+                    </div>
+                    <div class="p-6">
+                        <p v-if="!block.projects?.length" class="text-sm text-gray-500">No projects yet.</p>
+                        <ul v-else class="divide-y">
+                            <li v-for="project in block.projects" :key="project.id" class="flex items-center justify-between py-3">
+                                <div>
+                                    <p class="text-sm font-medium">{{ project.title }}</p>
+                                    <p class="text-xs text-gray-500">{{ project.status }} · {{ project.type }} · {{ project.sharing_mode }}</p>
+                                </div>
+                                <Link :href="route('projects.show', project.id)" class="text-sm text-indigo-600 hover:text-indigo-800">View</Link>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Enrollments -->
+                <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                    <div class="flex items-center justify-between border-b px-6 py-4">
+                        <h3 class="font-medium">Enrolled Students ({{ block.enrollments?.length ?? 0 }})</h3>
+                        <button @click="showEnrollForm = !showEnrollForm" class="text-sm text-indigo-600 hover:text-indigo-800">
+                            + Enroll
+                        </button>
+                    </div>
+                    <div v-if="showEnrollForm" class="border-b p-6">
+                        <p class="mb-2 text-sm text-gray-600">Enter student user IDs (comma-separated) and class name.</p>
+                        <div class="flex gap-3">
+                            <input v-model="enrollForm.class_name" placeholder="Class (e.g. 3B-TI)" class="w-32 rounded-md border-gray-300 text-sm" />
+                            <button @click="submitEnroll(block.id)" :disabled="enrollForm.processing"
+                                class="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50">
+                                Enroll
+                            </button>
+                        </div>
+                        <p class="mt-2 text-xs text-gray-500">Use the API or import feature for bulk enrollment.</p>
+                    </div>
+                    <ul class="divide-y">
+                        <li v-for="e in block.enrollments" :key="e.id" class="flex items-center justify-between px-6 py-3 text-sm">
+                            <span>{{ e.user?.name }}</span>
+                            <span class="text-gray-500">{{ e.class_name ?? '—' }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </AuthenticatedLayout>
+</template>

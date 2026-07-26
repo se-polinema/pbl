@@ -7,9 +7,12 @@ use App\Models\Course;
 use App\Models\Cpl;
 use App\Models\Cpmk;
 use App\Models\Department;
+use App\Models\PblBlock;
 use App\Models\ScheduleTemplate;
 use App\Models\StudyProgram;
 use App\Models\User;
+use App\Services\PblBlockService;
+use App\Services\ProposalService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -54,13 +57,13 @@ class DatabaseSeeder extends Seeder
         );
 
         // --- Courses (TI — PBL subjects) ---
-        $tiCourses = [
+        $tiCourseDefs = [
             ['code' => 'TI601', 'name' => 'Rekayasa Perangkat Lunak', 'credits' => 3, 'semester' => 5, 'is_pbl' => true],
             ['code' => 'TI602', 'name' => 'Basis Data Lanjut',        'credits' => 3, 'semester' => 5, 'is_pbl' => true],
             ['code' => 'TI603', 'name' => 'Pemrograman Web',           'credits' => 3, 'semester' => 5, 'is_pbl' => true],
         ];
         $tiCourseModels = [];
-        foreach ($tiCourses as $data) {
+        foreach ($tiCourseDefs as $data) {
             $tiCourseModels[] = Course::firstOrCreate(
                 ['code' => $data['code']],
                 array_merge($data, ['study_program_id' => $ti->id])
@@ -68,13 +71,13 @@ class DatabaseSeeder extends Seeder
         }
 
         // --- Courses (SIB — PBL subjects) ---
-        $sibCourses = [
+        $sibCourseDefs = [
             ['code' => 'SIB601', 'name' => 'Sistem Informasi Manajemen', 'credits' => 3, 'semester' => 5, 'is_pbl' => true],
             ['code' => 'SIB602', 'name' => 'Analisis Proses Bisnis',     'credits' => 3, 'semester' => 5, 'is_pbl' => true],
             ['code' => 'SIB603', 'name' => 'E-Commerce',                  'credits' => 3, 'semester' => 5, 'is_pbl' => true],
         ];
         $sibCourseModels = [];
-        foreach ($sibCourses as $data) {
+        foreach ($sibCourseDefs as $data) {
             $sibCourseModels[] = Course::firstOrCreate(
                 ['code' => $data['code']],
                 array_merge($data, ['study_program_id' => $sib->id])
@@ -130,7 +133,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // --- Academic Term (current) ---
-        AcademicTerm::firstOrCreate(
+        $term = AcademicTerm::firstOrCreate(
             ['code' => '2025/2026-1'],
             [
                 'name'          => 'Ganjil 2025/2026',
@@ -183,5 +186,48 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Mahasiswa Demo', 'password' => Hash::make('password'), 'nim' => '2341760001', 'auth_provider' => 'local']
         );
         $student->syncRoles(['student']);
+
+        // --- Demo PBL Block (TI, Ganjil 2025/2026) ---
+        if (PblBlock::where('name', 'PBL TI Ganjil 2025/2026')->doesntExist()) {
+            $blockService = app(PblBlockService::class);
+
+            $block = $blockService->createWithTimeline([
+                'study_program_id'     => $ti->id,
+                'academic_term_id'     => $term->id,
+                'schedule_template_id' => $template->id,
+                'coordinator_id'       => $kaprodi->id,
+                'name'                 => 'PBL TI Ganjil 2025/2026',
+                'description'          => 'Blok PBL semester ganjil 2025/2026 untuk program studi Teknik Informatika.',
+                'max_teams_per_project' => 3,
+                'course_ids'           => [$tiCourseModels[0]->id, $tiCourseModels[1]->id, $tiCourseModels[2]->id],
+                'lecturer_assignments' => [
+                    ['user_id' => $lecturer->id, 'course_id' => $tiCourseModels[0]->id, 'is_coordinator' => true],
+                    ['user_id' => $lecturer->id, 'course_id' => $tiCourseModels[1]->id, 'is_coordinator' => false],
+                    ['user_id' => $lecturer->id, 'course_id' => $tiCourseModels[2]->id, 'is_coordinator' => false],
+                ],
+            ]);
+
+            // Enroll demo student into class 3B-TI
+            $blockService->enrollStudents($block, [$student->id], '3B-TI');
+
+            // Create an approved demo project via ProposalService
+            $proposalService = app(ProposalService::class);
+            $proposal = $proposalService->propose($block, $lecturer, [
+                'title'             => 'Sistem Informasi Manajemen Aset Kampus',
+                'description'       => 'Proyek pengembangan sistem informasi untuk manajemen aset kampus berbasis web.',
+                'type'              => 'internal',
+                'sharing_mode'      => 'exclusive',
+                'max_team_size'     => 5,
+                'max_teams'         => 1,
+                'problem_statement' => 'Pengelolaan aset kampus saat ini masih manual dan tidak terintegrasi.',
+                'expected_outcome'  => 'Sistem informasi berbasis web yang dapat mengelola aset kampus secara terpusat.',
+            ]);
+
+            // Approve the proposal
+            $proposalService->approve($proposal, $kaprodi, 'Proposal disetujui. Silakan mulai pengerjaan proyek.');
+
+            // Update block status to 'proposal' (open for project submissions)
+            $block->update(['status' => 'proposal']);
+        }
     }
 }
