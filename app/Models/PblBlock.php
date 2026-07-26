@@ -60,4 +60,9 @@ class PblBlock extends Model
     {
         return $this->hasMany(Project::class);
     }
+
+    public function teams(): HasMany
+    {
+        return $this->hasMany(Team::class, 'pbl_block_id');
+    }
 }

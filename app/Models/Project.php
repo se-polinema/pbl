@@ -69,4 +69,9 @@ class Project extends Model
     {
         return $this->hasOne(ProjectProposal::class)->latestOfMany();
     }
+
+    public function teams(): HasMany
+    {
+        return $this->hasMany(Team::class);
+    }
 }

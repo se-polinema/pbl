@@ -10,9 +10,12 @@ use App\Models\Department;
 use App\Models\PblBlock;
 use App\Models\ScheduleTemplate;
 use App\Models\StudyProgram;
+use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\PblBlockService;
 use App\Services\ProposalService;
+use App\Services\TeamService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -228,6 +231,19 @@ class DatabaseSeeder extends Seeder
 
             // Update block status to 'proposal' (open for project submissions)
             $block->update(['status' => 'proposal']);
+
+            // Create demo team "Tim Alpha" assigned to the approved project
+            $approvedProject = $block->projects()->where('status', 'approved')->first();
+            if ($approvedProject && Team::where('name', 'Tim Alpha')->doesntExist()) {
+                $teamService = app(TeamService::class);
+                $team = $teamService->create($block, $student, [
+                    'name'       => 'Tim Alpha',
+                    'code'       => 'T-01',
+                    'join_mode'  => 'open',
+                    'project_id' => $approvedProject->id,
+                ]);
+                $teamService->assignProject($team, $approvedProject);
+            }
         }
     }
 }

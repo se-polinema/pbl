@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+
+class Team extends Model
+{
+    use HasFactory, SoftDeletes, LogsActivity;
+
+    protected $fillable = [
+        'pbl_block_id', 'project_id', 'name', 'slug', 'code',
+        'status', 'max_members', 'join_mode',
+    ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable();
+    }
+
+    public function block(): BelongsTo
+    {
+        return $this->belongsTo(PblBlock::class, 'pbl_block_id');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(TeamMember::class);
+    }
+
+    public function activeMembers(): HasMany
+    {
+        return $this->hasMany(TeamMember::class);
+    }
+
+    public function leader(): HasOne
+    {
+        return $this->hasOne(TeamMember::class)->where('role', 'leader');
+    }
+
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'team_members')
+            ->withPivot(['role', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    public function isFull(): bool
+    {
+        return $this->members()->count() >= $this->max_members;
+    }
+}

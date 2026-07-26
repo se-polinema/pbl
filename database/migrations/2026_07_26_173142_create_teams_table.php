@@ -1,0 +1,37 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('teams', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('pbl_block_id')->constrained('pbl_blocks')->cascadeOnDelete();
+            $table->foreignId('project_id')->nullable()->constrained('projects')->nullOnDelete();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->string('code', 10)->nullable();
+            $table->enum('status', ['forming', 'active', 'completed'])->default('forming');
+            $table->unsignedTinyInteger('max_members')->default(5);
+            $table->enum('join_mode', ['open', 'lecturer_assign'])->default('open');
+            $table->timestamps();
+            $table->softDeletes();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('team_members');
+        Schema::dropIfExists('teams');
+    }
+};
