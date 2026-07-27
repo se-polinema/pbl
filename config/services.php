@@ -43,8 +43,12 @@ return [
 
     'siakad' => [
         // SKKM auth endpoint. Override via SIAKAD_LOGIN_URL in .env.
-        // Contract: POST form username+password+aksi=login-cek → {"success":bool,"data":{"mhsnama","nm_jenjang_prodi",...}}
+        // Contract: POST form username+password+kd_group+aksi=login-cek → {"success":bool,"data":{"mhsnama","nm_jenjang_prodi",...}}
         'login_url' => env('SIAKAD_LOGIN_URL', 'https://skkm.polinema.ac.id/login/login_aksi.php'),
+
+        // SKKM requires a role/group discriminator alongside username+password.
+        // 3 = MAHASISWA (students). Override via SIAKAD_KD_GROUP if needed.
+        'group' => (int) env('SIAKAD_KD_GROUP', 3),
     ],
 
 ];

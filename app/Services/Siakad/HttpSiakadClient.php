@@ -19,6 +19,7 @@ class HttpSiakadClient implements SiakadClient
                 ->post(config('services.siakad.login_url'), [
                     'username' => $username,
                     'password' => $password,
+                    'kd_group' => config('services.siakad.group'), // 3 = MAHASISWA
                     'aksi'     => 'login-cek',
                 ]);
 

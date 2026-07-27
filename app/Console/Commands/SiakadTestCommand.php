@@ -24,7 +24,8 @@ class SiakadTestCommand extends Command
 {
     protected $signature = 'siakad:test
         {username : The username to test (e.g. NIM or portal username like dian.subhi)}
-        {--endpoint= : Override the default SIAKAD endpoint URL for this run}';
+        {--endpoint= : Override the default SIAKAD endpoint URL for this run}
+        {--group= : Override kd_group (default: config siakad.group = 3 MAHASISWA)}';
 
     protected $description = 'Probe the SIAKAD API with given credentials and dump the raw response (diagnostic only)';
 
@@ -32,6 +33,7 @@ class SiakadTestCommand extends Command
     {
         $username = $this->argument('username');
         $endpoint = $this->option('endpoint') ?: config('services.siakad.login_url');
+        $group    = (int) ($this->option('group') ?? config('services.siakad.group'));
 
         // Hidden interactive prompt — password never captured in shell history
         $password = $this->secret('SIAKAD password (input hidden)');
@@ -44,6 +46,7 @@ class SiakadTestCommand extends Command
         $this->line('');
         $this->line("  <fg=cyan>Endpoint:</> {$endpoint}");
         $this->line("  <fg=cyan>Username:</> {$username}");
+        $this->line("  <fg=cyan>kd_group:</> {$group}");
         $this->line('  Sending request...');
         $this->line('');
 
@@ -55,6 +58,7 @@ class SiakadTestCommand extends Command
                 ->post($endpoint, [
                     'username' => $username,
                     'password' => $password,
+                    'kd_group' => $group,
                     'aksi'     => 'login-cek',
                 ]);
 
