@@ -452,6 +452,72 @@ class DatabaseSeeder extends Seeder
             }
 
             app(\App\Services\ContributionService::class)->recompute($team);
+
+            // ─── Sprint 7 demo ────────────────────────────────────────────────────
+            // Ensure a defense milestone exists
+            $defenseMilestone = $block->milestones()->where('is_defense', true)->first();
+            if (! $defenseMilestone) {
+                $defenseMilestone = \App\Models\Milestone::firstOrCreate(
+                    ['pbl_block_id' => $block->id, 'is_defense' => true],
+                    [
+                        'label'              => 'M3 — Sidang & Expo',
+                        'week_offset'        => 16,
+                        'sort_order'         => 4,
+                        'is_gate'            => true,
+                        'is_proposal'        => false,
+                        'approval_required'  => true,
+                        'weight'             => 40,
+                        'status'             => 'open',
+                        'due_date'           => '2026-01-31',
+                    ]
+                );
+            } else {
+                $defenseMilestone->update(['status' => 'open']);
+            }
+
+            $defenseService = app(\App\Services\DefenseService::class);
+            $expoService    = app(\App\Services\ExpoService::class);
+
+            if ($team->defenses()->doesntExist()) {
+                try {
+                    $defense = $defenseService->schedule($team, $defenseMilestone, [
+                        'scheduled_at'     => '2026-01-20 09:00:00',
+                        'location'         => 'Ruang Sidang 301',
+                        'duration_minutes' => 90,
+                        'panel_user_ids'   => [],
+                    ]);
+
+                    if ($lecturerUser) {
+                        $defenseService->submitScore($defense, $lecturerUser, [
+                            'presentation' => 4,
+                            'q_and_a'      => 3,
+                            'innovation'   => 4,
+                            'impact'       => 4,
+                        ], 'Presentasi sangat baik, inovasi menonjol.');
+                        $defenseService->setVerdict($defense, 'pass', 'Proyek memenuhi semua kriteria kelulusan.');
+                    }
+
+                    $expoService->submitVisitorFeedback($team, [
+                        'visitor_name' => 'Ahmad Santoso',
+                        'organization' => 'PT Teknologi Nusantara',
+                        'rating'       => 5,
+                        'comment'      => 'Proyek yang sangat relevan untuk industri!',
+                    ]);
+
+                    $expoService->submitIndustryFeedback($team, [
+                        'contact_name' => 'Dewi Pratiwi',
+                        'organization' => 'CV Digital Solusi',
+                        'rating'       => 4,
+                        'comment'      => 'Potensial untuk dikembangkan lebih lanjut.',
+                    ]);
+
+                    $origSvc = app(\App\Services\OriginalityService::class);
+                    $check   = $origSvc->submitCheck($team);
+                    $origSvc->pollCheck($check);
+                } catch (\DomainException $e) {
+                    // Skip if already seeded
+                }
+            }
         }
     }
 }

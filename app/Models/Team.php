@@ -132,4 +132,19 @@ class Team extends Model
     {
         return $this->hasMany(Contribution::class);
     }
+
+    public function defenses(): HasMany
+    {
+        return $this->hasMany(Defense::class);
+    }
+
+    public function expoFeedbacks(): HasMany
+    {
+        return $this->hasMany(ExpoFeedback::class);
+    }
+
+    public function originalityChecks(): HasMany
+    {
+        return $this->hasMany(OriginalityCheck::class);
+    }
 }

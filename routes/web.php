@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\DefenseController;
+use App\Http\Controllers\ExpoController;
+use App\Http\Controllers\OriginalityController;
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ConsultationController;
@@ -134,6 +137,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/analytics/blocks/{pblBlock}', [AnalyticsController::class, 'block'])->name('analytics.block');
     Route::get('/analytics/programs/{studyProgram}', [AnalyticsController::class, 'program'])->name('analytics.program');
     Route::get('/analytics/departments/{department}', [AnalyticsController::class, 'department'])->name('analytics.department');
+
+    // Defense (Sidang)
+    Route::get('/teams/{team}/milestones/{milestone}/defense', [DefenseController::class, 'show'])->name('defense.show');
+    Route::post('/teams/{team}/milestones/{milestone}/defense/schedule', [DefenseController::class, 'schedule'])->name('defense.schedule');
+    Route::post('/defenses/{defense}/score', [DefenseController::class, 'score'])->name('defense.score');
+    Route::post('/defenses/{defense}/verdict', [DefenseController::class, 'verdict'])->name('defense.verdict');
+
+    // Expo
+    Route::get('/teams/{team}/expo', [ExpoController::class, 'show'])->name('expo.show');
+    Route::post('/teams/{team}/expo/feedback', [ExpoController::class, 'feedback'])->name('expo.feedback');
+    Route::post('/teams/{team}/expo/industry-feedback', [ExpoController::class, 'industryFeedback'])->name('expo.industry-feedback');
+
+    // Originality
+    Route::get('/teams/{team}/originality', [OriginalityController::class, 'show'])->name('originality.show');
+    Route::post('/teams/{team}/originality/submit', [OriginalityController::class, 'submit'])->name('originality.submit');
+    Route::post('/teams/{team}/originality/{check}/poll', [OriginalityController::class, 'poll'])->name('originality.poll');
 });
 
 require __DIR__.'/auth.php';
