@@ -41,4 +41,10 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    'siakad' => [
+        // Library member auth API. Override via SIAKAD_LOGIN_URL in .env.
+        // API contract: POST {"memberId","password"} → {"success":bool,"access_token","user_info":{"member_name",...}}
+        'login_url' => env('SIAKAD_LOGIN_URL', 'https://opac.polinema.ac.id/api/auth/login'),
+    ],
+
 ];

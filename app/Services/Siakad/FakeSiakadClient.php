@@ -7,19 +7,17 @@ class FakeSiakadClient implements SiakadClient
 {
     private array $validCredentials = [];
 
-    public function seed(string $nim, string $password, array $data = []): static
+    public function seed(string $username, string $password, array $data = []): static
     {
-        $this->validCredentials[$nim . ':' . $password] = array_merge([
-            'nim'   => $nim,
-            'name'  => 'Student ' . $nim,
-            'email' => $nim . '@student.polinema.ac.id',
-            'prodi' => 'Teknik Informatika',
+        $this->validCredentials[$username . ':' . $password] = array_merge([
+            'nim'  => $username,
+            'name' => 'Student ' . $username,
         ], $data);
         return $this;
     }
 
-    public function verify(string $nim, #[\SensitiveParameter] string $password): ?array
+    public function verify(string $username, #[\SensitiveParameter] string $password): ?array
     {
-        return $this->validCredentials[$nim . ':' . $password] ?? null;
+        return $this->validCredentials[$username . ':' . $password] ?? null;
     }
 }

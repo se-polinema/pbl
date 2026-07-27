@@ -4,9 +4,10 @@ namespace App\Contracts;
 interface SiakadClient
 {
     /**
-     * Verify student credentials against the SIAKAD API.
-     * Returns student data array on success, null on failure.
+     * Verify credentials against the library member API.
+     * $username accepts a NIM (students) or Portal Polinema account (staff).
+     * Returns ['nim', 'name'] on success, null on failure.
      * The password is NEVER stored or logged.
      */
-    public function verify(string $nim, #[\SensitiveParameter] string $password): ?array;
+    public function verify(string $username, #[\SensitiveParameter] string $password): ?array;
 }
