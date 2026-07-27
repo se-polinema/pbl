@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\PblBlock;
+use App\Services\TeachingEvaluationService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class TeachingEvaluationController extends Controller
+{
+    public function __construct(private TeachingEvaluationService $service) {}
+
+    public function index(PblBlock $pblBlock)
+    {
+        $student   = auth()->user();
+        $lecturers = $pblBlock->blockLecturers()->with('user', 'course')->get();
+
+        return Inertia::render('TeachingEvaluation/Index', [
+            'block'             => $pblBlock->load('academicTerm', 'studyProgram'),
+            'lecturers'         => $lecturers,
+            'status'            => $this->service->evaluationStatus($pblBlock, $student),
+            'blockQuestions'    => $this->service->blockQuestions(),
+            'lecturerQuestions' => $this->service->lecturerQuestions(),
+        ]);
+    }
+
+    public function storeBlock(Request $request, PblBlock $pblBlock)
+    {
+        $request->validate([
+            'responses.overall'     => 'required|integer|between:1,5',
+            'responses.relevance'   => 'required|integer|between:1,5',
+            'responses.methodology' => 'required|integer|between:1,5',
+            'responses.support'     => 'required|integer|between:1,5',
+            'responses.comment'     => 'nullable|string',
+        ]);
+
+        try {
+            $this->service->submitBlockEval($pblBlock, auth()->user(), $request->input('responses'));
+        } catch (\DomainException $e) {
+            return back()->withErrors(['message' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Evaluasi PBL berhasil dikirim.');
+    }
+
+    public function storeLecturer(Request $request, PblBlock $pblBlock)
+    {
+        $request->validate([
+            'lecturer_id'                => 'required|integer|exists:users,id',
+            'responses.teaching_quality' => 'required|integer|between:1,5',
+            'responses.feedback_quality' => 'required|integer|between:1,5',
+            'responses.availability'     => 'required|integer|between:1,5',
+            'responses.comment'          => 'nullable|string',
+        ]);
+
+        try {
+            $lecturer = \App\Models\User::findOrFail($request->lecturer_id);
+            $this->service->submitLecturerEval(
+                $pblBlock, auth()->user(), $lecturer, $request->input('responses')
+            );
+        } catch (\DomainException $e) {
+            return back()->withErrors(['message' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Evaluasi dosen berhasil dikirim.');
+    }
+}

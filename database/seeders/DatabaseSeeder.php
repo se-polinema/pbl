@@ -519,5 +519,48 @@ class DatabaseSeeder extends Seeder
                 }
             }
         }
+
+        // ─── Sprint 8 demo ────────────────────────────────────────────────────
+        $block       = \App\Models\PblBlock::first();
+        $studentUser = \App\Models\User::where('email', 'mahasiswa@polinema.ac.id')->first();
+        $kaprodiUser = \App\Models\User::where('email', 'kaprodi.ti@polinema.ac.id')->first()
+            ?? \App\Models\User::where('email', 'dosen@polinema.ac.id')->first();
+
+        if ($block && $studentUser && $kaprodiUser) {
+            $evalSvc   = app(\App\Services\TeachingEvaluationService::class);
+            $reportSvc = app(\App\Services\ObeReportService::class);
+
+            try {
+                $evalSvc->submitBlockEval($block, $studentUser, [
+                    'overall'     => 4,
+                    'relevance'   => 5,
+                    'methodology' => 4,
+                    'support'     => 4,
+                    'comment'     => 'PBL sangat membantu pengembangan kompetensi profesional.',
+                ]);
+
+                $blockLecturers = $block->blockLecturers()->with('user')->get();
+                foreach ($blockLecturers as $bl) {
+                    if ($bl->user) {
+                        try {
+                            $evalSvc->submitLecturerEval($block, $studentUser, $bl->user, [
+                                'teaching_quality' => 4,
+                                'feedback_quality' => 4,
+                                'availability'     => 5,
+                                'comment'          => 'Dosen sangat responsif.',
+                            ]);
+                        } catch (\DomainException) {}
+                    }
+                }
+
+                $reportSvc->generate(
+                    $block,
+                    $kaprodiUser,
+                    "1. Tingkatkan jumlah minggu untuk fase pengembangan proyek.\n2. Tambah sesi bimbingan terjadwal.\n3. Perluas kolaborasi dengan industri untuk proyek berikutnya."
+                );
+            } catch (\DomainException) {
+                // Already seeded
+            }
+        }
     }
 }

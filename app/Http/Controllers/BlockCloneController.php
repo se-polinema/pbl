@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AcademicTerm;
+use App\Models\PblBlock;
+use App\Services\BlockCloneService;
+use Illuminate\Http\Request;
+
+class BlockCloneController extends Controller
+{
+    public function __construct(private BlockCloneService $service) {}
+
+    public function store(Request $request, PblBlock $pblBlock)
+    {
+        $request->validate([
+            'academic_term_id' => 'required|integer|exists:academic_terms,id',
+            'name'             => 'nullable|string|max:255',
+        ]);
+
+        try {
+            $newBlock = $this->service->clone(
+                $pblBlock,
+                AcademicTerm::findOrFail($request->academic_term_id),
+                $request->input('name')
+            );
+        } catch (\DomainException $e) {
+            return back()->withErrors(['message' => $e->getMessage()]);
+        }
+
+        return redirect()->route('blocks.show', $newBlock)
+            ->with('success', 'Blok berhasil di-clone ke semester baru.');
+    }
+}

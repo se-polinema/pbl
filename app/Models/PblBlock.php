@@ -77,4 +77,14 @@ class PblBlock extends Model
     {
         return $this->hasMany(Rubric::class, 'pbl_block_id');
     }
+
+    public function teachingEvaluations(): HasMany
+    {
+        return $this->hasMany(TeachingEvaluation::class);
+    }
+
+    public function obeReport()
+    {
+        return $this->hasOne(ObeReport::class);
+    }
 }

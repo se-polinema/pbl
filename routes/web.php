@@ -153,6 +153,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/teams/{team}/originality', [OriginalityController::class, 'show'])->name('originality.show');
     Route::post('/teams/{team}/originality/submit', [OriginalityController::class, 'submit'])->name('originality.submit');
     Route::post('/teams/{team}/originality/{check}/poll', [OriginalityController::class, 'poll'])->name('originality.poll');
+
+    // Teaching Evaluations
+    Route::get('/blocks/{pblBlock}/teaching-evaluation', [\App\Http\Controllers\TeachingEvaluationController::class, 'index'])->name('teaching-evaluations.index');
+    Route::post('/blocks/{pblBlock}/teaching-evaluation/block', [\App\Http\Controllers\TeachingEvaluationController::class, 'storeBlock'])->name('teaching-evaluations.block');
+    Route::post('/blocks/{pblBlock}/teaching-evaluation/lecturer', [\App\Http\Controllers\TeachingEvaluationController::class, 'storeLecturer'])->name('teaching-evaluations.lecturer');
+
+    // OBE Reports
+    Route::get('/blocks/{pblBlock}/obe-report', [\App\Http\Controllers\ObeReportController::class, 'show'])->name('obe-reports.show');
+    Route::post('/blocks/{pblBlock}/obe-report/generate', [\App\Http\Controllers\ObeReportController::class, 'generate'])->name('obe-reports.generate');
+    Route::post('/obe-reports/{obeReport}/finalize', [\App\Http\Controllers\ObeReportController::class, 'finalize'])->name('obe-reports.finalize');
+
+    // Block Clone
+    Route::post('/blocks/{pblBlock}/clone', [\App\Http\Controllers\BlockCloneController::class, 'store'])->name('blocks.clone');
 });
 
 require __DIR__.'/auth.php';
