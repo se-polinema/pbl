@@ -28,6 +28,7 @@ class HttpSiakadClient implements SiakadClient
                 'username' => $username,
                 'status'   => $response->status(),
                 'success'  => $success,
+                'body'     => $response->json() ?? $response->body(),
             ]);
 
             if ($success === true) {
