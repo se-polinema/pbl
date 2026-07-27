@@ -13,23 +13,27 @@ class HttpSiakadClient implements SiakadClient
     {
         try {
             $response = Http::timeout(self::TIMEOUT)
+                ->asForm()
                 ->acceptJson()
+                ->withHeader('X-Requested-With', 'XMLHttpRequest')
                 ->post(config('services.siakad.login_url'), [
-                    'memberId' => $username,
+                    'username' => $username,
                     'password' => $password,
+                    'aksi'     => 'login-cek',
                 ]);
 
             if ($response->json('success') === true) {
-                $info = $response->json('user_info') ?? [];
+                $data = $response->json('data') ?? [];
                 return [
-                    'nim'  => $username,
-                    'name' => $info['member_name'] ?? '',
+                    'nim'   => $username,
+                    'name'  => $data['mhsnama'] ?? '',
+                    'prodi' => $data['nm_jenjang_prodi'] ?? '',
                 ];
             }
 
             return null;
         } catch (\Exception $e) {
-            Log::warning('Library auth verification failed', [
+            Log::warning('SKKM auth verification failed', [
                 'username' => $username,
                 'error'    => $e->getMessage(),
             ]);

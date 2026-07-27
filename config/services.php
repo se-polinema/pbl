@@ -42,9 +42,9 @@ return [
     ],
 
     'siakad' => [
-        // Library member auth API. Override via SIAKAD_LOGIN_URL in .env.
-        // API contract: POST {"memberId","password"} → {"success":bool,"access_token","user_info":{"member_name",...}}
-        'login_url' => env('SIAKAD_LOGIN_URL', 'https://opac.polinema.ac.id/api/auth/login'),
+        // SKKM auth endpoint. Override via SIAKAD_LOGIN_URL in .env.
+        // Contract: POST form username+password+aksi=login-cek → {"success":bool,"data":{"mhsnama","nm_jenjang_prodi",...}}
+        'login_url' => env('SIAKAD_LOGIN_URL', 'https://skkm.polinema.ac.id/login/login_aksi.php'),
     ],
 
 ];

@@ -49,10 +49,13 @@ class SiakadTestCommand extends Command
 
         try {
             $response = Http::timeout(10)
+                ->asForm()
                 ->acceptJson()
+                ->withHeader('X-Requested-With', 'XMLHttpRequest')
                 ->post($endpoint, [
-                    'memberId' => $username,
+                    'username' => $username,
                     'password' => $password,
+                    'aksi'     => 'login-cek',
                 ]);
 
             // Release the password from memory immediately
@@ -67,7 +70,6 @@ class SiakadTestCommand extends Command
             ));
             $this->line('');
 
-            // API-level success flag (library API uses "success", not "status")
             $apiSuccess = $response->json('success');
             if ($apiSuccess !== null) {
                 $flag = $apiSuccess ? '<fg=green>true</>' : '<fg=red>false</>';
