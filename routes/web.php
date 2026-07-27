@@ -22,10 +22,21 @@ use App\Http\Controllers\RubricController;
 use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\SiakadLoginController;
+use App\Http\Controllers\StudentImportController;
 use App\Http\Controllers\Showcase\ShowcaseController;
 use App\Http\Controllers\Showcase\ClapController;
 use App\Http\Controllers\Showcase\CommentController;
 use Illuminate\Support\Facades\Route;
+
+// Google OAuth
+Route::get('auth/google', [GoogleController::class, 'redirect'])->name('auth.google');
+Route::get('auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+
+// SIAKAD Student Login
+Route::get('login/siakad', [SiakadLoginController::class, 'show'])->name('login.siakad')->middleware('guest');
+Route::post('login/siakad', [SiakadLoginController::class, 'login'])->name('login.siakad.post')->middleware('guest');
 
 // Public Showcase (no auth required)
 Route::get('/', [ShowcaseController::class, 'home'])->name('showcase.home');
@@ -190,6 +201,10 @@ Route::middleware('auth')->group(function () {
 
     // Audit Log
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+
+    // Student CSV Import
+    Route::get('/blocks/{pblBlock}/import-students', [StudentImportController::class, 'show'])->name('students.import');
+    Route::post('/blocks/{pblBlock}/import-students', [StudentImportController::class, 'import'])->name('students.import.post');
 });
 
 require __DIR__.'/auth.php';
