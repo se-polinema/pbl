@@ -1,0 +1,14 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class ProjectClap extends Model
+{
+    protected $fillable = ['project_id', 'ip_hash', 'clap_count', 'last_clapped_at'];
+
+    protected $casts = ['last_clapped_at' => 'datetime'];
+
+    public function project() { return $this->belongsTo(Project::class); }
+}

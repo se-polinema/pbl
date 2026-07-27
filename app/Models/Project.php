@@ -75,4 +75,12 @@ class Project extends Model
     {
         return $this->hasMany(Team::class);
     }
+
+    public function showcase()  { return $this->hasOne(ProjectShowcase::class); }
+    public function claps()     { return $this->hasMany(ProjectClap::class); }
+    public function comments()  { return $this->hasMany(ProjectComment::class); }
+    public function follows()   { return $this->hasMany(ProjectFollow::class); }
+
+    public function isPublic(): bool   { return in_array($this->visibility, ['public', 'featured']); }
+    public function isFeatured(): bool { return $this->visibility === 'featured'; }
 }

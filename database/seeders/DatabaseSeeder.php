@@ -15,8 +15,10 @@ use App\Models\StudyProgram;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\GitIdentity;
+use App\Models\ProjectShowcase;
 use App\Models\Repository;
 use App\Services\ConsultationService;
+use App\Services\ShowcaseService;
 use App\Services\DeliverableService;
 use App\Services\EvidenceVerifier;
 use App\Services\GradingService;
@@ -560,6 +562,33 @@ class DatabaseSeeder extends Seeder
                 );
             } catch (\DomainException) {
                 // Already seeded
+            }
+        }
+
+        // ─── Sprint 9 demo: Public Showcase ───────────────────────────────────
+        $block = \App\Models\PblBlock::first();
+        if ($block) {
+            $showcaseSvc    = app(ShowcaseService::class);
+            $completedProject = $block->projects()->where('status', 'completed')->first()
+                ?? $block->projects()->where('status', 'approved')->first();
+
+            if ($completedProject && ! $completedProject->showcase()->exists()) {
+                try {
+                    $showcaseSvc->publish($completedProject, [
+                        'tagline'         => 'Solusi terpadu manajemen aset kampus berbasis web.',
+                        'cover_image_url' => null,
+                        'story'           => [
+                            'problem'    => 'Pengelolaan aset kampus masih manual dan terfragmentasi di berbagai unit.',
+                            'solution'   => 'Sistem informasi berbasis Laravel + Vue.js dengan RFID integration untuk tracking real-time.',
+                            'impact'     => 'Efisiensi pengelolaan meningkat 60%, laporan aset otomatis dapat dihasilkan dalam hitungan detik.',
+                            'tech_stack' => ['Laravel 13', 'Vue.js 3', 'PostgreSQL', 'Inertia.js', 'Tailwind CSS'],
+                        ],
+                    ]);
+
+                    $showcaseSvc->feature($completedProject, 1);
+                } catch (\DomainException) {
+                    // Already showcased
+                }
             }
         }
     }

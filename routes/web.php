@@ -15,21 +15,22 @@ use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectFollowController;
 use App\Http\Controllers\RubricController;
+use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
-use Illuminate\Foundation\Application;
+use App\Http\Controllers\Showcase\ShowcaseController;
+use App\Http\Controllers\Showcase\ClapController;
+use App\Http\Controllers\Showcase\CommentController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin'       => Route::has('login'),
-        'canRegister'    => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion'     => PHP_VERSION,
-    ]);
-});
+// Public Showcase (no auth required)
+Route::get('/', [ShowcaseController::class, 'home'])->name('showcase.home');
+Route::get('/showcase', [ShowcaseController::class, 'browse'])->name('showcase.browse');
+Route::get('/showcase/{slug}', [ShowcaseController::class, 'show'])->name('showcase.show');
+Route::post('/showcase/{project}/clap', [ClapController::class, 'store'])->name('showcase.clap');
+Route::post('/showcase/{project}/comments', [CommentController::class, 'store'])->name('showcase.comments.store');
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
@@ -166,6 +167,18 @@ Route::middleware('auth')->group(function () {
 
     // Block Clone
     Route::post('/blocks/{pblBlock}/clone', [\App\Http\Controllers\BlockCloneController::class, 'store'])->name('blocks.clone');
+
+    // Showcase Curation (staff/kaprodi/kajur)
+    Route::post('/projects/{project}/showcase/publish', [ShowcaseCurationController::class, 'publish'])->name('showcase.publish');
+    Route::post('/projects/{project}/showcase/feature', [ShowcaseCurationController::class, 'feature'])->name('showcase.feature');
+    Route::post('/projects/{project}/showcase/unfeature', [ShowcaseCurationController::class, 'unfeature'])->name('showcase.unfeature');
+    Route::get('/showcase/moderation/pending', [ShowcaseCurationController::class, 'pendingComments'])->name('showcase.moderation');
+    Route::post('/showcase/comments/{projectComment}/approve', [ShowcaseCurationController::class, 'approveComment'])->name('showcase.comments.approve');
+    Route::post('/showcase/comments/{projectComment}/reject', [ShowcaseCurationController::class, 'rejectComment'])->name('showcase.comments.reject');
+
+    // Project Follows
+    Route::post('/projects/{project}/follow', [ProjectFollowController::class, 'store'])->name('projects.follow');
+    Route::delete('/projects/{project}/follow', [ProjectFollowController::class, 'destroy'])->name('projects.unfollow');
 });
 
 require __DIR__.'/auth.php';

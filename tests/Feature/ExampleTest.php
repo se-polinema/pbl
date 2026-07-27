@@ -1,7 +1,10 @@
 <?php
 
 it('returns a successful response', function () {
-    $response = $this->get('/');
+    $manifest = public_path('build/manifest.json');
+    $version  = file_exists($manifest) ? hash_file('xxh128', $manifest) : '';
 
-    $response->assertStatus(200);
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $version])
+         ->get('/')
+         ->assertStatus(200);
 });

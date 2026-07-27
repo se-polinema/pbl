@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers\Showcase;
+
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\StudyProgram;
+use App\Services\ShowcaseService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class ShowcaseController extends Controller
+{
+    public function __construct(private ShowcaseService $service) {}
+
+    public function home()
+    {
+        return Inertia::render('Public/Showcase/Home', [
+            'featured' => $this->service->featured(),
+            'trending' => $this->service->trending(6),
+            'stats'    => $this->service->stats(),
+        ]);
+    }
+
+    public function browse(Request $request)
+    {
+        return Inertia::render('Public/Showcase/Browse', [
+            'projects' => $this->service->browse($request->only(['search', 'program_id', 'sort'])),
+            'programs' => StudyProgram::select('id', 'name', 'code')->get(),
+            'filters'  => $request->only(['search', 'program_id', 'sort']),
+        ]);
+    }
+
+    public function show(string $slug)
+    {
+        $project = Project::where('slug', $slug)
+            ->whereIn('visibility', ['public', 'featured'])
+            ->with([
+                'showcase',
+                'pblBlock.studyProgram',
+                'pblBlock.academicTerm',
+                'teams.users',
+                'projectCourses.course',
+            ])
+            ->firstOrFail();
+
+        $this->service->recordView($project);
+
+        return Inertia::render('Public/Showcase/ProjectPage', [
+            'project'  => $project,
+            'comments' => $project->comments()->where('status', 'approved')->latest()->get(),
+            'myClaps'  => 0,
+        ]);
+    }
+}
