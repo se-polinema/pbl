@@ -11,7 +11,7 @@ class ConsultationService
 {
     public function schedule(Team $team, User $lecturer, Milestone $milestone, array $data): Consultation
     {
-        return Consultation::create([
+        $consultation = Consultation::create([
             'team_id'      => $team->id,
             'lecturer_id'  => $lecturer->id,
             'milestone_id' => $milestone->id,
@@ -19,6 +19,12 @@ class ConsultationService
             'topic'        => $data['topic'],
             'status'       => 'scheduled',
         ]);
+
+        foreach ($team->users as $member) {
+            $member->notify(new \App\Notifications\ConsultationScheduled($consultation));
+        }
+
+        return $consultation;
     }
 
     public function markHeld(Consultation $consultation, array $data): Consultation

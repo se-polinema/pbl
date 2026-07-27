@@ -424,6 +424,34 @@ class DatabaseSeeder extends Seeder
                     'topic'        => 'Review dokumen proposal dan rencana pengembangan',
                 ]);
             }
+
+            // --- Sprint 6: Peer/Self assessment + contribution recompute ---
+            if ($proposalMilestone && \App\Models\PeerAssessment::where('team_id', $team->id)->doesntExist()) {
+                $peerService = app(\App\Services\PeerAssessmentService::class);
+                try {
+                    $peerService->submitPeer($proposalMilestone, $studentUser, $lecturerUser, $team, [
+                        'contribution' => 4,
+                        'communication' => 3,
+                        'quality' => 4,
+                        'comment' => 'Sangat aktif berkontribusi.',
+                    ]);
+                } catch (\DomainException $e) {
+                    // Lecturer may not be a team member — skip gracefully
+                }
+                $peerService->submitSelf($proposalMilestone, $studentUser, $team, [
+                    'contribution' => 3,
+                    'communication' => 3,
+                    'quality' => 3,
+                ]);
+                $peerService->submitReflection($proposalMilestone, $studentUser, $team, [
+                    'what_went_well'   => 'Kerja sama tim berjalan baik.',
+                    'what_to_improve'  => 'Manajemen waktu perlu diperbaiki.',
+                    'learning_outcome' => 'Memahami proses analisis kebutuhan sistem.',
+                    'rating'           => 4,
+                ]);
+            }
+
+            app(\App\Services\ContributionService::class)->recompute($team);
         }
     }
 }

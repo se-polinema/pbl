@@ -80,6 +80,8 @@ class LogbookService
             'verified_by_id' => $lecturer->id,
         ]);
 
+        $logbook->fresh()->user->notify(new \App\Notifications\LogbookVerified($logbook));
+
         return $logbook->fresh();
     }
 

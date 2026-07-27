@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\ContributionController;
+use App\Http\Controllers\PeerAssessmentController;
 use App\Http\Controllers\DeliverableController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MilestoneController;
@@ -117,6 +120,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+    // Peer / Self / Reflection
+    Route::get('/teams/{team}/milestones/{milestone}/peer-assessments', [PeerAssessmentController::class, 'index'])->name('peer-assessments.index');
+    Route::post('/teams/{team}/milestones/{milestone}/peer-assessments', [PeerAssessmentController::class, 'storePeer'])->name('peer-assessments.store');
+    Route::post('/teams/{team}/milestones/{milestone}/self-assessment', [PeerAssessmentController::class, 'storeSelf'])->name('self-assessments.store');
+    Route::post('/teams/{team}/milestones/{milestone}/reflection', [PeerAssessmentController::class, 'storeReflection'])->name('reflections.store');
+
+    // Contributions
+    Route::get('/teams/{team}/contributions', [ContributionController::class, 'show'])->name('contributions.show');
+
+    // Analytics
+    Route::get('/analytics/blocks/{pblBlock}', [AnalyticsController::class, 'block'])->name('analytics.block');
+    Route::get('/analytics/programs/{studyProgram}', [AnalyticsController::class, 'program'])->name('analytics.program');
+    Route::get('/analytics/departments/{department}', [AnalyticsController::class, 'department'])->name('analytics.department');
 });
 
 require __DIR__.'/auth.php';

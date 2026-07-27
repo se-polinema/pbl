@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Milestone;
+use App\Models\Team;
+use App\Models\User;
+use App\Services\PeerAssessmentService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class PeerAssessmentController extends Controller
+{
+    public function __construct(private PeerAssessmentService $service) {}
+
+    public function index(Team $team, Milestone $milestone)
+    {
+        $authUser = auth()->user();
+        $members  = $team->users()->get();
+
+        return Inertia::render('PeerAssessment/Index', [
+            'team'             => $team->load('project'),
+            'milestone'        => $milestone,
+            'members'          => $members,
+            'completionStatus' => $this->service->completionStatus($milestone, $team),
+            'myPeerGiven'      => $team->peerAssessments()
+                ->where('evaluator_id', $authUser->id)
+                ->where('milestone_id', $milestone->id)
+                ->get(),
+            'mySelf'       => $team->selfAssessments()
+                ->where('user_id', $authUser->id)
+                ->where('milestone_id', $milestone->id)
+                ->first(),
+            'myReflection' => $team->reflections()
+                ->where('user_id', $authUser->id)
+                ->where('milestone_id', $milestone->id)
+                ->first(),
+        ]);
+    }
+
+    public function storePeer(Request $request, Team $team, Milestone $milestone)
+    {
+        $request->validate([
+            'evaluatee_id'           => 'required|integer|exists:users,id',
+            'responses.contribution'  => 'required|integer|between:1,4',
+            'responses.communication' => 'required|integer|between:1,4',
+            'responses.quality'       => 'required|integer|between:1,4',
+            'responses.comment'       => 'nullable|string',
+        ]);
+
+        try {
+            $evaluatee = User::findOrFail($request->evaluatee_id);
+            $this->service->submitPeer(
+                $milestone,
+                auth()->user(),
+                $evaluatee,
+                $team,
+                $request->input('responses')
+            );
+        } catch (\DomainException $e) {
+            return back()->withErrors(['message' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Peer assessment submitted.');
+    }
+
+    public function storeSelf(Request $request, Team $team, Milestone $milestone)
+    {
+        $request->validate([
+            'responses.contribution'  => 'required|integer|between:1,4',
+            'responses.communication' => 'required|integer|between:1,4',
+            'responses.quality'       => 'required|integer|between:1,4',
+            'responses.comment'       => 'nullable|string',
+        ]);
+
+        try {
+            $this->service->submitSelf(
+                $milestone,
+                auth()->user(),
+                $team,
+                $request->input('responses')
+            );
+        } catch (\DomainException $e) {
+            return back()->withErrors(['message' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Self assessment submitted.');
+    }
+
+    public function storeReflection(Request $request, Team $team, Milestone $milestone)
+    {
+        $request->validate([
+            'responses.what_went_well'   => 'required|string',
+            'responses.what_to_improve'  => 'required|string',
+            'responses.learning_outcome' => 'required|string',
+            'responses.rating'           => 'nullable|integer|between:1,5',
+        ]);
+
+        try {
+            $this->service->submitReflection(
+                $milestone,
+                auth()->user(),
+                $team,
+                $request->input('responses')
+            );
+        } catch (\DomainException $e) {
+            return back()->withErrors(['message' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Reflection submitted.');
+    }
+}
