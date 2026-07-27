@@ -22,7 +22,14 @@ class HttpSiakadClient implements SiakadClient
                     'aksi'     => 'login-cek',
                 ]);
 
-            if ($response->json('success') === true) {
+            $success = $response->json('success');
+            Log::debug('SKKM auth response', [
+                'username' => $username,
+                'status'   => $response->status(),
+                'success'  => $success,
+            ]);
+
+            if ($success === true) {
                 $data = $response->json('data') ?? [];
                 return [
                     'nim'   => $username,

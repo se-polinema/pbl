@@ -23,6 +23,10 @@ const submit = () => {
             <p class="text-sm text-gray-500 mt-1">Gunakan NIM dan password SIAKAD Polinema</p>
         </div>
 
+        <div v-if="form.errors.nim" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {{ form.errors.nim }}
+        </div>
+
         <form @submit.prevent="submit" class="space-y-4">
             <div>
                 <label for="nim" class="block text-sm font-medium text-gray-700 mb-1">NIM</label>
