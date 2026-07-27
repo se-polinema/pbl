@@ -58,4 +58,29 @@ class User extends Authenticatable
     {
         return $this->hasMany(Logbook::class);
     }
+
+    public function peerAssessmentsGiven(): HasMany
+    {
+        return $this->hasMany(PeerAssessment::class, 'evaluator_id');
+    }
+
+    public function peerAssessmentsReceived(): HasMany
+    {
+        return $this->hasMany(PeerAssessment::class, 'evaluatee_id');
+    }
+
+    public function selfAssessments(): HasMany
+    {
+        return $this->hasMany(SelfAssessment::class);
+    }
+
+    public function reflections(): HasMany
+    {
+        return $this->hasMany(Reflection::class);
+    }
+
+    public function contributions(): HasMany
+    {
+        return $this->hasMany(Contribution::class);
+    }
 }

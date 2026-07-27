@@ -112,4 +112,24 @@ class Team extends Model
     {
         return $this->hasMany(Consultation::class);
     }
+
+    public function peerAssessments(): HasMany
+    {
+        return $this->hasMany(PeerAssessment::class);
+    }
+
+    public function selfAssessments(): HasMany
+    {
+        return $this->hasMany(SelfAssessment::class);
+    }
+
+    public function reflections(): HasMany
+    {
+        return $this->hasMany(Reflection::class);
+    }
+
+    public function contributions(): HasMany
+    {
+        return $this->hasMany(Contribution::class);
+    }
 }
