@@ -1,6 +1,14 @@
 <template>
     <PublicLayout>
-        <Head title="PBL Showcase" />
+        <Head title="PBL Showcase — Inovasi Mahasiswa JTI Polinema">
+            <meta name="description" content="Temukan proyek-proyek PBL terbaik dari Teknik Informatika dan Sistem Informasi Bisnis Polinema." />
+            <meta property="og:title" content="PBL Showcase — Inovasi Mahasiswa JTI Polinema" />
+            <meta property="og:description" content="Temukan proyek-proyek PBL terbaik dari Teknik Informatika dan Sistem Informasi Bisnis Polinema." />
+            <meta property="og:type" content="website" />
+            <meta name="twitter:card" content="summary" />
+            <meta name="twitter:title" content="PBL Showcase — Inovasi Mahasiswa JTI Polinema" />
+            <meta name="twitter:description" content="Temukan proyek-proyek PBL terbaik dari Teknik Informatika dan Sistem Informasi Bisnis Polinema." />
+        </Head>
 
         <!-- Hero -->
         <section class="bg-indigo-600 text-white py-20 px-4">

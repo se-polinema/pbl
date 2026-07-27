@@ -1,6 +1,15 @@
 <template>
     <PublicLayout>
-        <Head :title="project.title" />
+        <Head :title="project.title">
+            <meta name="description" :content="project.showcase?.tagline ?? project.title" />
+            <meta property="og:title" :content="project.title" />
+            <meta property="og:description" :content="project.showcase?.tagline ?? project.title" />
+            <meta property="og:type" content="article" />
+            <meta v-if="project.showcase?.cover_image_url" property="og:image" :content="project.showcase.cover_image_url" />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:title" :content="project.title" />
+            <meta name="twitter:description" :content="project.showcase?.tagline ?? project.title" />
+        </Head>
 
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             <!-- Cover -->

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DefenseController;
 use App\Http\Controllers\ExpoController;
 use App\Http\Controllers\OriginalityController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectFollowController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
@@ -179,6 +181,15 @@ Route::middleware('auth')->group(function () {
     // Project Follows
     Route::post('/projects/{project}/follow', [ProjectFollowController::class, 'store'])->name('projects.follow');
     Route::delete('/projects/{project}/follow', [ProjectFollowController::class, 'destroy'])->name('projects.unfollow');
+
+    // Reports
+    Route::get('/blocks/{pblBlock}/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/blocks/{pblBlock}/reports/grades.xlsx', [ReportController::class, 'gradeExcel'])->name('reports.grades');
+    Route::get('/teams/{team}/reports/logbook.xlsx', [ReportController::class, 'logbookExcel'])->name('reports.logbook');
+    Route::get('/blocks/{pblBlock}/reports/obe.pdf', [ReportController::class, 'obePdf'])->name('reports.obe-pdf');
+
+    // Audit Log
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
 });
 
 require __DIR__.'/auth.php';
