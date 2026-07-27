@@ -21,7 +21,10 @@ class BlockController extends Controller
 
     public function index(): Response
     {
+        $termId = app(\App\Services\TermContext::class)->currentId();
+
         $blocks = PblBlock::with(['studyProgram', 'academicTerm', 'coordinator'])
+            ->when($termId, fn ($q) => $q->forTerm($termId))
             ->latest()
             ->paginate(15);
 

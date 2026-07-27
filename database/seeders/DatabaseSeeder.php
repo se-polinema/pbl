@@ -15,8 +15,14 @@ use App\Models\StudyProgram;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\GitIdentity;
+use App\Models\Logbook;
+use App\Models\Project;
+use App\Models\ProjectComment;
 use App\Models\ProjectShowcase;
 use App\Models\Repository;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Activity;
 use App\Services\ConsultationService;
 use App\Services\ShowcaseService;
 use App\Services\DeliverableService;
@@ -147,7 +153,7 @@ class DatabaseSeeder extends Seeder
             $cpmk->cpls()->syncWithoutDetaching(collect($cpls)->pluck('id')->toArray());
         }
 
-        // --- Academic Term (current) ---
+        // --- Academic Term (current, ganjil — active) ---
         $term = AcademicTerm::firstOrCreate(
             ['code' => '2025/2026-1'],
             [
@@ -157,6 +163,19 @@ class DatabaseSeeder extends Seeder
                 'start_date'    => '2025-09-01',
                 'end_date'      => '2026-01-31',
                 'is_active'     => true,
+            ]
+        );
+
+        // --- Academic Term (upcoming, genap — inactive, for semester-selector demo) ---
+        AcademicTerm::firstOrCreate(
+            ['code' => '2025/2026-2'],
+            [
+                'name'          => 'Genap 2025/2026',
+                'semester_type' => 'genap',
+                'academic_year' => 2026,
+                'start_date'    => '2026-02-01',
+                'end_date'      => '2026-07-31',
+                'is_active'     => false,
             ]
         );
 
@@ -566,7 +585,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // ─── Sprint 9 demo: Public Showcase ───────────────────────────────────
-        $block = \App\Models\PblBlock::first();
+        $block = PblBlock::first();
         if ($block) {
             $showcaseSvc    = app(ShowcaseService::class);
             $completedProject = $block->projects()->where('status', 'completed')->first()
@@ -589,6 +608,123 @@ class DatabaseSeeder extends Seeder
                 } catch (\DomainException) {
                     // Already showcased
                 }
+            }
+        }
+
+        // ─── Pagination demo data ──────────────────────────────────────────────
+        // Ensures every paginated list exceeds its page-1 threshold so pagination
+        // can be exercised visually and in automated tests. All blocks are guarded
+        // by a count() check for idempotency (re-running the seeder is safe).
+        $pgBlock     = PblBlock::where('name', 'PBL TI Ganjil 2025/2026')->first();
+        $pgTeam      = Team::where('code', 'T-01')->first();
+        $pgStudent   = User::where('email', 'mahasiswa@polinema.ac.id')->first();
+        $pgLectr     = User::where('email', 'dosen@polinema.ac.id')->first();
+        $pgTi        = StudyProgram::where('code', 'TI')->first();
+        $pgSib       = StudyProgram::where('code', 'SIB')->first();
+        $pgTerm      = AcademicTerm::where('code', '2025/2026-1')->first();
+        $pgTermGenap = AcademicTerm::where('code', '2025/2026-2')->first();
+        $pgTpl       = ScheduleTemplate::where('name', 'PBL 16 Minggu (Standard)')->first();
+        $pgKaprodi   = User::where('email', 'kaprodi.ti@polinema.ac.id')->first();
+
+        // 1. Blocks — page size 15, need 16+. Split ~half between ganjil and genap
+        //    so the semester-selector filter visibly changes the Blocks list.
+        if (PblBlock::count() < 17 && $pgTi && $pgSib && $pgTerm && $pgTpl && $pgKaprodi) {
+            $needed = 17 - PblBlock::count();
+            for ($i = 0; $i < $needed; $i++) {
+                // Even-indexed blocks → ganjil term; odd-indexed → genap term (if it exists).
+                $termForBlock = ($i % 2 === 0 || ! $pgTermGenap)
+                    ? $pgTerm->id
+                    : $pgTermGenap->id;
+                PblBlock::factory()->create([
+                    'study_program_id'     => $i % 2 === 0 ? $pgTi->id : $pgSib->id,
+                    'academic_term_id'     => $termForBlock,
+                    'schedule_template_id' => $pgTpl->id,
+                    'coordinator_id'       => $pgKaprodi->id,
+                    'status'               => 'setup',
+                ]);
+            }
+        }
+
+        // 2. Public showcase projects — browse page size 12, projects index page size 15; create 16
+        if (Project::where('visibility', 'public')->count() < 16 && $pgBlock && $pgLectr) {
+            $needed = 16 - Project::where('visibility', 'public')->count();
+            for ($i = 0; $i < $needed; $i++) {
+                $pub = Project::factory()->create([
+                    'pbl_block_id'     => $pgBlock->id,
+                    'status'           => 'completed',
+                    'visibility'       => 'public',
+                    'proposed_by_id'   => $pgLectr->id,
+                    'proposed_by_role' => 'lecturer',
+                ]);
+                ProjectShowcase::factory()
+                    ->when($i < 3, fn($f) => $f->featured())
+                    ->create([
+                        'project_id'   => $pub->id,
+                        'published_at' => now()->subDays($i + 1),
+                    ]);
+            }
+        }
+
+        // 3. Teams — page size 15, need 16+
+        if (Team::count() < 17 && $pgBlock) {
+            $needed = 17 - Team::count();
+            Team::factory()->count($needed)->create([
+                'pbl_block_id' => $pgBlock->id,
+            ]);
+        }
+
+        // 4. Logbooks for demo team — page size 20, need 22+
+        if ($pgTeam && $pgStudent && $pgBlock && $pgTeam->logbooks()->count() < 22) {
+            $milestone = $pgBlock->milestones()->first();
+            if ($milestone) {
+                $needed = 22 - $pgTeam->logbooks()->count();
+                Logbook::factory()->count($needed)->create([
+                    'team_id'      => $pgTeam->id,
+                    'user_id'      => $pgStudent->id,
+                    'milestone_id' => $milestone->id,
+                ]);
+            }
+        }
+
+        // 5. Notifications for demo student — page size 20, need 25+
+        if ($pgStudent && $pgStudent->notifications()->count() < 25) {
+            $needed = 25 - $pgStudent->notifications()->count();
+            $rows   = [];
+            for ($i = 0; $i < $needed; $i++) {
+                $rows[] = [
+                    'id'              => (string) Str::uuid(),
+                    'type'            => \App\Notifications\LogbookVerified::class,
+                    'notifiable_type' => User::class,
+                    'notifiable_id'   => $pgStudent->id,
+                    'data'            => json_encode(['message' => 'Logbook #' . ($i + 1) . ' telah diverifikasi.']),
+                    'read_at'         => $i < 10 ? now()->subHours($i + 1)->toDateTimeString() : null,
+                    'created_at'      => now()->subMinutes($needed - $i)->toDateTimeString(),
+                    'updated_at'      => now()->subMinutes($needed - $i)->toDateTimeString(),
+                ];
+            }
+            DB::table('notifications')->insert($rows);
+        }
+
+        // 6. Pending guestbook comments — page size 20, need 25+
+        $firstPublicProject = Project::where('visibility', 'public')->first();
+        if ($firstPublicProject && ProjectComment::where('status', 'pending')->count() < 25) {
+            $needed = 25 - ProjectComment::where('status', 'pending')->count();
+            ProjectComment::factory()->count($needed)->create([
+                'project_id' => $firstPublicProject->id,
+                // factory default: status = 'pending'
+            ]);
+        }
+
+        // 7. Audit-log rows — page size 50, need 55+
+        if (Activity::count() < 55 && $pgLectr && $pgBlock) {
+            $needed = 55 - Activity::count();
+            for ($i = 0; $i < $needed; $i++) {
+                $causer  = $i % 2 === 0 ? $pgLectr : ($pgStudent ?? $pgLectr);
+                $subject = $i % 3 === 0 ? $pgBlock  : ($pgTeam  ?? $pgBlock);
+                activity()
+                    ->causedBy($causer)
+                    ->performedOn($subject)
+                    ->log('Pagination demo activity #' . ($i + 1));
             }
         }
     }

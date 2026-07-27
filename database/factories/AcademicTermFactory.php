@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class AcademicTermFactory extends Factory
@@ -11,7 +12,9 @@ class AcademicTermFactory extends Factory
         $year = $this->faker->numberBetween(2023, 2026);
 
         return [
-            'code'          => $year . '/' . ($year + 1) . '-' . $this->faker->numberBetween(1, 2),
+            // Append a random suffix so each factory call produces a unique code,
+            // even when many blocks are created in a single test.
+            'code'          => $year . '/' . ($year + 1) . '-' . $this->faker->numberBetween(1, 2) . '-' . Str::random(4),
             'name'          => 'Ganjil ' . $year . '/' . ($year + 1),
             'semester_type' => 'ganjil',
             'academic_year' => $year,

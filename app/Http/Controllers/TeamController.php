@@ -22,10 +22,15 @@ class TeamController extends Controller
     public function index(Request $request): Response
     {
         $blockId = $request->query('block_id');
+        $termId  = app(\App\Services\TermContext::class)->currentId();
+
         $teams = Team::with(['block', 'project', 'leader.user'])
-            ->when($blockId, fn($q) => $q->where('pbl_block_id', $blockId))
+            // A direct block filter takes priority over the term filter.
+            ->when($blockId, fn ($q) => $q->where('pbl_block_id', $blockId))
+            ->when(! $blockId && $termId, fn ($q) => $q->forTerm($termId))
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return Inertia::render('Teams/Index', [
             'teams'   => $teams,

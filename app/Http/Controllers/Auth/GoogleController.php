@@ -34,19 +34,25 @@ class GoogleController extends Controller
 
         if (! $user) {
             $user = User::create([
-                'name'          => $googleUser->getName(),
-                'email'         => $googleUser->getEmail(),
-                'google_id'     => $googleUser->getId(),
-                'avatar'        => $googleUser->getAvatar(),
-                'auth_provider' => 'google',
-                'password'      => null,
+                'name'              => $googleUser->getName(),
+                'email'             => $googleUser->getEmail(),
+                'google_id'         => $googleUser->getId(),
+                'avatar'            => $googleUser->getAvatar(),
+                'auth_provider'     => 'google',
+                'password'          => null,
+                'email_verified_at' => now(),
             ]);
+            $user->assignRole('lecturer');
         } else {
-            $user->update([
+            $updates = [
                 'google_id'     => $googleUser->getId(),
                 'avatar'        => $googleUser->getAvatar(),
                 'auth_provider' => 'google',
-            ]);
+            ];
+            if (! $user->hasVerifiedEmail()) {
+                $updates['email_verified_at'] = now();
+            }
+            $user->update($updates);
         }
 
         Auth::login($user, remember: true);

@@ -66,6 +66,21 @@ defineProps({
                                 </tr>
                             </tbody>
                         </table>
+
+                        <!-- Pagination -->
+                        <div v-if="blocks.last_page > 1" class="mt-6 flex justify-center gap-2">
+                            <Link
+                                v-for="link in blocks.links"
+                                :key="link.label"
+                                :href="link.url ?? '#'"
+                                v-html="link.label"
+                                :class="[
+                                    'rounded px-3 py-1 text-sm',
+                                    link.active ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50',
+                                    !link.url ? 'cursor-default opacity-50' : '',
+                                ]"
+                            />
+                        </div>
                     </div>
                 </div>
             </div>

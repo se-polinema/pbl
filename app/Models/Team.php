@@ -147,4 +147,14 @@ class Team extends Model
     {
         return $this->hasMany(OriginalityCheck::class);
     }
+
+    // ── Query scopes ─────────────────────────────────────────────────────────
+
+    /**
+     * Filter teams to those whose block belongs to a specific academic term.
+     */
+    public function scopeForTerm($query, int $termId): void
+    {
+        $query->whereHas('block', fn ($b) => $b->where('academic_term_id', $termId));
+    }
 }

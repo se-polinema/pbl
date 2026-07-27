@@ -24,6 +24,8 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\SiakadLoginController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\StudentImportController;
 use App\Http\Controllers\Showcase\ShowcaseController;
 use App\Http\Controllers\Showcase\ClapController;
@@ -45,11 +47,14 @@ Route::get('/showcase/{slug}', [ShowcaseController::class, 'show'])->name('showc
 Route::post('/showcase/{project}/clap', [ClapController::class, 'store'])->name('showcase.clap');
 Route::post('/showcase/{project}/comments', [CommentController::class, 'store'])->name('showcase.comments.store');
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    // Semester switcher — writes active_term_id to session
+    Route::post('/semester', [SemesterController::class, 'update'])->name('semester.update');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

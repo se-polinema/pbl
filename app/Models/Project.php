@@ -83,4 +83,14 @@ class Project extends Model
 
     public function isPublic(): bool   { return in_array($this->visibility, ['public', 'featured']); }
     public function isFeatured(): bool { return $this->visibility === 'featured'; }
+
+    // ── Query scopes ─────────────────────────────────────────────────────────
+
+    /**
+     * Filter projects to those belonging to blocks in a specific academic term.
+     */
+    public function scopeForTerm($query, int $termId): void
+    {
+        $query->whereHas('pblBlock', fn ($b) => $b->where('academic_term_id', $termId));
+    }
 }

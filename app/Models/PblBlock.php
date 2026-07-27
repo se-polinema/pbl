@@ -87,4 +87,15 @@ class PblBlock extends Model
     {
         return $this->hasOne(ObeReport::class);
     }
+
+    // ── Query scopes ─────────────────────────────────────────────────────────
+
+    /**
+     * Filter blocks to those belonging to a specific academic term.
+     * Usage: PblBlock::forTerm($termId) or ->when($id, fn($q)=>$q->forTerm($id))
+     */
+    public function scopeForTerm($query, int $termId): void
+    {
+        $query->where('academic_term_id', $termId);
+    }
 }

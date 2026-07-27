@@ -17,4 +17,14 @@ class ProjectComment extends Model
 
     public function project() { return $this->belongsTo(Project::class); }
     public function user()    { return $this->belongsTo(User::class); }
+
+    // ── Query scopes ─────────────────────────────────────────────────────────
+
+    /**
+     * Filter comments to those on projects belonging to a specific academic term.
+     */
+    public function scopeForTerm($query, int $termId): void
+    {
+        $query->whereHas('project.pblBlock', fn ($b) => $b->where('academic_term_id', $termId));
+    }
 }

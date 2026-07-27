@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -47,6 +48,38 @@ class User extends Authenticatable
     public function isLecturer(): bool
     {
         return $this->hasRole('lecturer');
+    }
+
+    public function isApprover(): bool
+    {
+        return $this->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur']);
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->hasAnyRole(['program_coordinator', 'kaprodi', 'kajur']);
+    }
+
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'team_members')
+            ->withPivot(['role', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    public function coordinatedBlocks(): HasMany
+    {
+        return $this->hasMany(PblBlock::class, 'coordinator_id');
+    }
+
+    public function mentoredProjects(): HasMany
+    {
+        return $this->hasMany(Project::class, 'mentor_id');
+    }
+
+    public function activeTeam(): ?Team
+    {
+        return $this->teams()->whereIn('teams.status', ['active', 'setup'])->latest('team_members.joined_at')->first();
     }
 
     public function gitIdentities(): HasMany

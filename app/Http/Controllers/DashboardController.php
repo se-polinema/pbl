@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Consultation;
+use App\Models\Deliverable;
+use App\Models\Logbook;
+use App\Models\Milestone;
+use App\Models\MilestoneGate;
+use App\Models\ProjectProposal;
+use App\Models\Task;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+
+        // ─── Common (all roles) ───────────────────────────────────────────
+        $recentNotifications = $user->notifications()
+            ->take(5)
+            ->get()
+            ->map(fn ($n) => [
+                'id'      => $n->id,
+                'message' => data_get($n->data, 'message', 'New notification'),
+                'time'    => $n->created_at->diffForHumans(),
+                'read'    => $n->read_at !== null,
+            ]);
+
+        $payload = [
+            'unreadCount'          => $user->unreadNotifications()->count(),
+            'recentNotifications'  => $recentNotifications,
+        ];
+
+        // ─── Student ─────────────────────────────────────────────────────
+        if ($user->isStudent()) {
+            $team = $user->activeTeam()?->load(['block.academicTerm', 'project', 'members']);
+
+            $teamIds = $team ? [$team->id] : [];
+
+            $upcomingMilestones = $team
+                ? Milestone::where('pbl_block_id', $team->pbl_block_id)
+                    ->whereDate('due_date', '>=', now())
+                    ->orderBy('due_date')
+                    ->take(4)
+                    ->get(['id', 'label', 'due_date', 'is_gate', 'is_defense', 'status'])
+                : collect();
+
+            $myTasks = Task::where('assigned_to_id', $user->id)
+                ->where('column', '!=', 'done')
+                ->orderBy('due_date')
+                ->take(5)
+                ->get(['id', 'title', 'due_date', 'priority', 'column'])
+                ->map(fn ($t) => [
+                    'id'       => $t->id,
+                    'title'    => $t->title,
+                    'due_date' => $t->due_date?->format('d M'),
+                    'priority' => $t->priority,
+                    'overdue'  => $t->due_date && $t->due_date->isPast(),
+                    'column'   => $t->column,
+                ]);
+
+            $logbookStats = [
+                'submitted' => $user->logbooks()->where('status', 'submitted')->count(),
+                'verified'  => $user->logbooks()->where('status', 'verified')->count(),
+                'rejected'  => $user->logbooks()->where('status', 'rejected')->count(),
+                'total'     => $user->logbooks()->count(),
+            ];
+
+            $contribution = $user->contributions()
+                ->when($team, fn ($q) => $q->where('team_id', $team->id))
+                ->latest('computed_at')
+                ->first(['contribution_factor', 'logbook_hours', 'tasks_completed', 'peer_score']);
+
+            $payload += [
+                'student' => [
+                    'team'                => $team ? [
+                        'id'           => $team->id,
+                        'name'         => $team->name ?? ('Team #' . $team->id),
+                        'status'       => $team->status,
+                        'memberCount'  => $team->members()->count(),
+                        'block'        => $team->block?->name,
+                        'term'         => $team->block?->academicTerm?->name,
+                        'project'      => $team->project?->title,
+                    ] : null,
+                    'upcomingMilestones'  => $upcomingMilestones,
+                    'myTasks'             => $myTasks,
+                    'logbookStats'        => $logbookStats,
+                    'contribution'        => $contribution,
+                ],
+            ];
+        }
+
+        // ─── Approver tier (lecturer / coordinator / kaprodi / kajur) ────
+        if ($user->isApprover()) {
+            $termId = app(\App\Services\TermContext::class)->currentId();
+
+            // Blocks this user coordinates or teaches in, scoped to the active term.
+            $ownBlockIds = $user->coordinatedBlocks()
+                ->when($termId, fn ($q) => $q->where('academic_term_id', $termId))
+                ->pluck('id');
+
+            // BlockLecturer doesn't expose a pblBlock() relationship yet,
+            // so scope via a sub-select rather than whereHas.
+            $termBlockIds = $termId
+                ? \App\Models\PblBlock::where('academic_term_id', $termId)->pluck('id')
+                : null;
+
+            $taughtBlockIds = \App\Models\BlockLecturer::where('user_id', $user->id)
+                ->when($termBlockIds, fn ($q) => $q->whereIn('pbl_block_id', $termBlockIds))
+                ->pluck('pbl_block_id');
+
+            $allBlockIds = $ownBlockIds->merge($taughtBlockIds)->unique()->values();
+
+            $teamIds = \App\Models\Team::whereIn('pbl_block_id', $allBlockIds)
+                ->pluck('id');
+
+            $payload += [
+                'approver' => [
+                    'logbooksToVerify'     => Logbook::whereIn('team_id', $teamIds)
+                        ->where('status', 'submitted')
+                        ->count(),
+                    'gatesToApprove'       => MilestoneGate::whereIn('team_id', $teamIds)
+                        ->where('status', 'pending')
+                        ->count(),
+                    'deliverablesUnderReview' => Deliverable::whereIn('team_id', $teamIds)
+                        ->where('status', 'under_review')
+                        ->count(),
+                    'proposalsToReview'    => ProjectProposal::whereIn('status', ['submitted', 'under_review'])
+                        ->count(),
+                    'upcomingConsultations' => Consultation::where('lecturer_id', $user->id)
+                        ->where('scheduled_at', '>=', now())
+                        ->orderBy('scheduled_at')
+                        ->take(5)
+                        ->get(['id', 'topic', 'scheduled_at', 'team_id'])
+                        ->map(fn ($c) => [
+                            'id'           => $c->id,
+                            'topic'        => $c->topic ?? 'Consultation',
+                            'scheduled_at' => $c->scheduled_at->format('d M H:i'),
+                            'team_id'      => $c->team_id,
+                        ]),
+                    'mentoredProjectsCount' => $user->mentoredProjects()->count(),
+                    'blocksCount'           => $allBlockIds->count(),
+                    'teamsCount'            => $teamIds->count(),
+                ],
+            ];
+        }
+
+        // ─── Staff analytics (coordinator / kaprodi / kajur) ─────────────
+        if ($user->isStaff()) {
+            try {
+                $analytics = app(\App\Services\AnalyticsService::class);
+
+                // Use the first coordinated block in the active term for analytics.
+                $staffTermId = app(\App\Services\TermContext::class)->currentId();
+                $block = $user->coordinatedBlocks()
+                    ->when($staffTermId, fn ($q) => $q->where('academic_term_id', $staffTermId))
+                    ->with('studyProgram.department')
+                    ->first();
+
+                $payload += [
+                    'staff' => [
+                        'blockSummary'   => $block ? $analytics->blockSummary($block) : null,
+                        'programSummary' => $block?->studyProgram
+                            ? $analytics->programSummary($block->studyProgram)
+                            : null,
+                        'deptSummary'    => ($user->hasRole('kajur') && $block?->studyProgram?->department)
+                            ? $analytics->departmentSummary($block->studyProgram->department)
+                            : null,
+                    ],
+                ];
+            } catch (\Throwable) {
+                $payload += ['staff' => null];
+            }
+        }
+
+        return Inertia::render('Dashboard', $payload);
+    }
+}

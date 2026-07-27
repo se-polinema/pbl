@@ -18,7 +18,10 @@ class ProjectController extends Controller
 
     public function index(Request $request): Response
     {
+        $termId = app(\App\Services\TermContext::class)->currentId();
+
         $projects = Project::with(['pblBlock', 'proposedBy', 'latestProposal'])
+            ->when($termId, fn ($q) => $q->forTerm($termId))
             ->latest()
             ->paginate(15);
 

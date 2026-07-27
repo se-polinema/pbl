@@ -50,8 +50,11 @@ class ShowcaseCurationController extends Controller
 
     public function pendingComments()
     {
+        $termId = app(\App\Services\TermContext::class)->currentId();
+
         return Inertia::render('Showcase/Moderation', [
             'comments' => ProjectComment::where('status', 'pending')
+                ->when($termId, fn ($q) => $q->forTerm($termId))
                 ->with('project', 'user')
                 ->latest()
                 ->paginate(20),
