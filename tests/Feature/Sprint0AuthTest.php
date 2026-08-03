@@ -15,6 +15,8 @@ beforeEach(function () {
     foreach (['student', 'lecturer', 'program_coordinator', 'kaprodi', 'kajur'] as $r) {
         Role::firstOrCreate(['name' => $r, 'guard_name' => 'web']);
     }
+    // Enable SIAKAD routes for the test suite regardless of the env flag.
+    config(['services.siakad.enabled' => true]);
     RateLimiter::clear('siakad-login:1234');
     RateLimiter::clear('siakad-login:2341760001');
     RateLimiter::clear('siakad-login:9999999999');

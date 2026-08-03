@@ -42,6 +42,10 @@ return [
     ],
 
     'siakad' => [
+        // Whether the SIAKAD/SKKM student login is enabled. Off by default; flip via SIAKAD_LOGIN_ENABLED=true.
+        // When false: the "Login Mahasiswa" button is hidden and the routes return 404.
+        'enabled' => filter_var(env('SIAKAD_LOGIN_ENABLED', false), FILTER_VALIDATE_BOOL),
+
         // SKKM auth endpoint. Override via SIAKAD_LOGIN_URL in .env.
         // Contract: POST form username+password+kd_group+aksi=login-cek → {"success":bool,"data":{"mhsnama","nm_jenjang_prodi",...}}
         'login_url' => env('SIAKAD_LOGIN_URL', 'https://skkm.polinema.ac.id/login/login_aksi.php'),

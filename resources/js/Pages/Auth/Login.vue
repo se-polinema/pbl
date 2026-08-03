@@ -14,6 +14,10 @@ defineProps({
     status: {
         type: String,
     },
+    siakadEnabled: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const form = useForm({
@@ -114,10 +118,12 @@ const submit = () => {
                     </svg>
                     Masuk dengan Google Polinema
                 </a>
-                <a :href="route('login.siakad')"
-                    class="flex items-center justify-center gap-3 w-full border border-indigo-200 rounded-lg px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 transition">
-                    🎓 Login Mahasiswa (SIAKAD)
-                </a>
+                <template v-if="siakadEnabled">
+                    <a :href="route('login.siakad')"
+                        class="flex items-center justify-center gap-3 w-full border border-indigo-200 rounded-lg px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 transition">
+                        🎓 Login Mahasiswa (SIAKAD)
+                    </a>
+                </template>
             </div>
         </div>
     </GuestLayout>
