@@ -60,6 +60,11 @@ class User extends Authenticatable
         return $this->hasAnyRole(['program_coordinator', 'kaprodi', 'kajur']);
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->hasRole('admin');
+    }
+
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class, 'team_members')

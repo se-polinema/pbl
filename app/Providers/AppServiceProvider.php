@@ -9,6 +9,7 @@ use App\Services\Git\GitHubProvider;
 use App\Services\Originality\FakeOriginalityProvider;
 use App\Services\Siakad\HttpSiakadClient;
 use App\Services\TermContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,5 +31,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Override the siakad.enabled config from the DB settings table when available.
+        // Falls back to env/config default when the table doesn't exist yet (first migration
+        // run, test environments that don't seed settings).
+        try {
+            $val = DB::table('settings')->where('key', 'siakad_login_enabled')->value('value');
+            if ($val !== null) {
+                config(['services.siakad.enabled' => (bool) (int) $val]);
+            }
+        } catch (\Throwable) {
+            // DB not ready — ignore; config default stays in effect.
+        }
     }
 }

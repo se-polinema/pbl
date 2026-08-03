@@ -22,6 +22,7 @@ use App\Http\Controllers\RubricController;
 use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\SiakadLoginController;
 use App\Http\Controllers\DashboardController;
@@ -206,6 +207,12 @@ Route::middleware('auth')->group(function () {
 
     // Audit Log
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+
+    // Admin
+    Route::prefix('admin')->group(function () {
+        Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
+        Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+    });
 
     // Student CSV Import
     Route::get('/blocks/{pblBlock}/import-students', [StudentImportController::class, 'show'])->name('students.import');

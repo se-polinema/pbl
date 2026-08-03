@@ -6,6 +6,7 @@ import {
     Bell,
     ShieldCheck,
     ScrollText,
+    Settings2,
 } from 'lucide-vue-next';
 
 export const STAFF = ['lecturer', 'program_coordinator', 'kaprodi', 'kajur'];
@@ -27,6 +28,13 @@ export const menuGroups = [
         items: [
             { label: 'Moderation', routeName: 'showcase.moderation', icon: ShieldCheck },
             { label: 'Audit Log',  routeName: 'audit-log.index',     icon: ScrollText },
+        ],
+    },
+    {
+        heading: 'Admin',
+        roles: ['admin'],
+        items: [
+            { label: 'Settings', routeName: 'admin.settings', icon: Settings2 },
         ],
     },
 ];

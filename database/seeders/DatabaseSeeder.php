@@ -46,7 +46,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // --- Roles ---
-        $roles = ['student', 'lecturer', 'program_coordinator', 'kaprodi', 'kajur'];
+        $roles = ['student', 'lecturer', 'program_coordinator', 'kaprodi', 'kajur', 'admin'];
         foreach ($roles as $role) {
             Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         }
@@ -220,6 +220,15 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Mahasiswa Demo', 'password' => Hash::make('password'), 'nim' => '2341760001', 'auth_provider' => 'local']
         );
         $student->syncRoles(['student']);
+
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@polinema.ac.id'],
+            ['name' => 'Admin Demo', 'password' => Hash::make('password'), 'auth_provider' => 'local']
+        );
+        $admin->syncRoles(['admin']);
+
+        // --- Default Settings ---
+        \App\Models\Setting::set('siakad_login_enabled', '1');
 
         // --- Demo PBL Block (TI, Ganjil 2025/2026) ---
         if (PblBlock::where('name', 'PBL TI Ganjil 2025/2026')->doesntExist()) {
