@@ -55,6 +55,7 @@ class DashboardController extends Controller
                     ->orderBy('due_date')
                     ->take(4)
                     ->get(['id', 'label', 'due_date', 'is_gate', 'is_defense', 'status'])
+                    ->map(fn (Milestone $m) => [...$m->only(['id', 'label', 'is_gate', 'is_defense', 'status']), 'due_date' => $m->due_date?->format('d M')])
                 : collect();
 
             $myTasks = Task::where('assigned_to_id', $user->id)

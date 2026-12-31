@@ -127,7 +127,7 @@ const totalPendingActions = computed(() => {
                 />
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <!-- My Team -->
                 <DashboardSection title="My Team">
                     <div v-if="student?.team" class="space-y-3">
@@ -286,7 +286,7 @@ const totalPendingActions = computed(() => {
                     color="green" sub="as mentor" />
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <!-- Action queues -->
                 <DashboardSection title="Needs Your Action">
                     <div v-if="totalPendingActions > 0" class="space-y-0.5">

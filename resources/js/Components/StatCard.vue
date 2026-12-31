@@ -32,7 +32,7 @@ const colorMap = {
                 <p class="mt-1 text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
                     {{ value }}
                 </p>
-                <p v-if="sub" class="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{{ sub }}</p>
+                <p v-if="sub" class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ sub }}</p>
             </div>
             <div :class="['flex h-12 w-12 shrink-0 items-center justify-center rounded-xl', colorMap[color] ?? colorMap.indigo]">
                 <component :is="icon" :size="22" />

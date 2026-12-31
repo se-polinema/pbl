@@ -157,9 +157,9 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 
 ### Mobile
 
-- NAV-25: Below 1024px the sidebar becomes a drawer opened from the top bar; the drawer traps focus, closes on Escape and on navigation, and its open and close buttons have accessible names.
+- NAV-25: Below 1024px the whole menu is a bottom sheet opened from the bottom bar; it traps focus, closes on Escape, on a tap outside and on navigation, and its open and close buttons have accessible names. It also holds the text size and theme settings (D67).
 - NAV-26: Hub tabs scroll horizontally with the active tab kept in view.
-- NAV-27: The bottom navigation bar is removed unless the mock review (PRD-09) keeps it; if kept, it shows at most four role-specific destinations plus More.
+- NAV-27: Below 1024px a bottom bar shows Home, three destinations chosen by role, and Menu. There is no other menu button (D67).
 
 ### Public shell
 

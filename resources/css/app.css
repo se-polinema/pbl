@@ -150,6 +150,23 @@
         @apply z-50 rounded-md border border-border bg-surface-raised p-1 text-sm text-text shadow-lg;
     }
 
+    /* The bottom sheet slides up when it opens. */
+    .ui-sheet[data-state='open'] {
+        animation: ui-sheet-up 180ms ease-out;
+    }
+
+    @keyframes ui-sheet-up {
+        from {
+            transform: translateY(100%);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ui-sheet[data-state='open'] {
+            animation: none;
+        }
+    }
+
     .ui-option {
         @apply relative flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 outline-none;
     }

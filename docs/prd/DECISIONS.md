@@ -111,6 +111,7 @@ Added 2026-12-31.
 | D64 | The program coordinator keeps management actions only; deliverable and logbook review stay with block lecturers. | 16 |
 | D65 | The defense verdict is set by the block coordinator lecturer. | 16 |
 | D66 | Program coordinator and heads export final grades only after the block is completed. | 16 |
+| D67 | Below 1024px a bottom bar and a bottom sheet replace the drawer opened from the top bar. | 07 |
 
 D62, D64 and D65 narrow D4, D8 and D18.
 

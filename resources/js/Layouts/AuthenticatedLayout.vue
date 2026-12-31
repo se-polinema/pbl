@@ -5,9 +5,10 @@ import Sidebar from '@/Components/Sidebar.vue';
 import NotificationBell from '@/Components/NotificationBell.vue';
 import SemesterSelector from '@/Components/SemesterSelector.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import BottomBar from '@/Components/BottomBar.vue';
 import TextSizeControl from '@/Components/TextSizeControl.vue';
 import { Avatar, Drawer, DropdownMenu } from '@/Components/ui';
-import { ChevronDown, LogOut, Menu, User } from '@lucide/vue';
+import { ChevronDown, LogOut, User } from '@lucide/vue';
 
 const page = usePage();
 const showSidebar = ref(false);
@@ -29,23 +30,13 @@ watch(() => page.url, () => { showSidebar.value = false; });
             <Sidebar variant="desktop" />
         </aside>
 
-        <!-- Mobile drawer: the only navigation below 1024px (PRD-07 NAV-25, NAV-27) -->
+        <!-- Below 1024px: the whole menu as a bottom sheet, opened from the bottom bar (PRD-07 NAV-25) -->
         <Drawer v-model:open="showSidebar" title="Menu">
             <Sidebar variant="drawer" @close="showSidebar = false" />
         </Drawer>
 
         <div class="flex min-w-0 flex-1 flex-col lg:pl-60">
-            <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-2 sm:px-4 lg:px-6">
-                <button
-                    type="button"
-                    aria-label="Open menu"
-                    :aria-expanded="showSidebar"
-                    class="focus-ring inline-flex h-11 w-11 items-center justify-center rounded text-muted hover:bg-surface-sunken hover:text-text lg:hidden"
-                    @click="showSidebar = true"
-                >
-                    <Menu :size="20" aria-hidden="true" />
-                </button>
-
+            <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 lg:px-6">
                 <!-- Page title (from #header slot). Pages not yet migrated set their own
                      colors, some without a dark variant, so the token color wins here. -->
                 <div class="min-w-0 flex-1 truncate [&_h2]:!text-base [&_h2]:!text-text">
@@ -55,8 +46,11 @@ watch(() => page.url, () => { showSidebar.value = false; });
                 <div class="flex items-center gap-1">
                     <SemesterSelector />
                     <NotificationBell />
-                    <TextSizeControl />
-                    <ThemeToggle />
+                    <!-- On a phone these two are in the menu sheet. -->
+                    <div class="hidden gap-1 lg:flex">
+                        <TextSizeControl />
+                        <ThemeToggle />
+                    </div>
 
                     <DropdownMenu :items="userItems">
                         <template #trigger>
@@ -80,9 +74,11 @@ watch(() => page.url, () => { showSidebar.value = false; });
                 </div>
             </header>
 
-            <main class="flex-1">
+            <main class="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
                 <slot />
             </main>
         </div>
+
+        <BottomBar :menu-open="showSidebar" @open-menu="showSidebar = true" />
     </div>
 </template>
