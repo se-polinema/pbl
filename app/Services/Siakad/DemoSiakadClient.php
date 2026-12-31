@@ -28,6 +28,27 @@ class DemoSiakadClient implements SiakadClient
             return null;
         }
 
-        return ['nim' => $user->nim, 'name' => $user->name];
+        return self::profile($user);
+    }
+
+    /**
+     * SIAKAD is where a name comes from, so it has one for an account without.
+     *
+     * @return array{nim: string, name: string}
+     */
+    public static function profile(User $user): array
+    {
+        return ['nim' => $user->nim, 'name' => $user->name ?: 'Mahasiswa Simulasi '.self::number($user->nim)];
+    }
+
+    /** NIM of the demo student with that number. */
+    public static function nim(int $number): string
+    {
+        return self::NIM_PREFIX.str_pad((string) $number, 8, '0', STR_PAD_LEFT);
+    }
+
+    public static function number(string $nim): int
+    {
+        return (int) substr($nim, strlen(self::NIM_PREFIX));
     }
 }

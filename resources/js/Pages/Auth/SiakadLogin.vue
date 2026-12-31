@@ -1,6 +1,12 @@
 <script setup>
 import { useForm, Link, Head } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
+import DemoStudentChooser from '@/Components/DemoStudentChooser.vue';
+
+defineProps({
+    // Sent only by the simulated SIAKAD of a developer machine.
+    demoStudents: { type: Array, default: null },
+});
 
 const form = useForm({
     nim:      '',
@@ -15,7 +21,7 @@ const submit = () => {
 </script>
 
 <template>
-    <GuestLayout>
+    <GuestLayout :wide="demoStudents !== null">
         <Head title="Login Mahasiswa — SIAKAD" />
 
         <div class="mb-6 text-center">
@@ -50,6 +56,8 @@ const submit = () => {
                 {{ form.processing ? 'Memverifikasi...' : 'Masuk' }}
             </button>
         </form>
+
+        <DemoStudentChooser v-if="demoStudents" :students="demoStudents" class="mt-6" />
 
         <div class="mt-6 border-t border-gray-100 pt-5 text-center text-sm text-gray-500">
             <Link :href="route('login')" class="text-indigo-600 hover:underline">Other sign-in options</Link>

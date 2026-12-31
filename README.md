@@ -59,7 +59,114 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## Demo data
 
-`php artisan migrate:fresh --seed` creates roles and default settings everywhere. In `local` and `testing` it also builds the demo scenario (finished, running and new PBL blocks) with accounts under `@demo.test`: `admin`, `kajur`, `kaprodi`, `coordinator`, `lecturer1` to `lecturer5` and `student1` to `student62`. They share the password in `DEMO_PASSWORD`; when it is empty the seeder generates one and prints it. To try the SIAKAD login as a demo student (NIM `9900000001` for `student1`), set `SIAKAD_DRIVER=demo`. Demo staff have no Google account: set `DEMO_STAFF_LOGIN=true` and sign in at `/login/partner` (the demo admin can use that form without it). To try the Google button offline, set `DEMO_GOOGLE_LOGIN=true`: it opens a local account chooser instead of Google. All three switches are ignored outside `local` and `testing`. Run `php artisan storage:link` to see the seeded files and covers.
+`php artisan migrate:fresh --seed` creates roles and default settings everywhere. In `local` and `testing` it also builds the demo scenario (finished, running and new PBL blocks) with accounts under `@demo.test`: `admin`, `kajur`, `kaprodi`, `coordinator`, `lecturer1` to `lecturer5` and `student1` to `student69`. They share the password in `DEMO_PASSWORD`; when it is empty the seeder generates one and prints it. To try the SIAKAD login as a demo student (NIM `9900000001` for `student1`), set `SIAKAD_DRIVER=demo`. Demo staff have no Google account: set `DEMO_STAFF_LOGIN=true` and sign in at `/login/partner` (the demo admin can use that form without it). To try the Google button offline, set `DEMO_GOOGLE_LOGIN=true`: it opens a local account chooser instead of Google. All three switches are ignored outside `local` and `testing`. Run `php artisan storage:link` to see the seeded files and covers.
+
+### Demo students by situation
+
+With `SIAKAD_DRIVER=demo` and SIAKAD sign-in switched on, `/login/siakad` also lists the demo students with their class and situation; one click signs in. To switch SIAKAD sign-in on for a seeded database use the admin settings (the demo seeder already does). The NIM and `DEMO_PASSWORD` form works as well, except for the deactivated account, which is refused either way.
+
+**Account**
+
+| Situation | NIM |
+| --- | --- |
+| Never signed in | 9900000063 |
+| No name until first sign-in | 9900000064 |
+| Enrolled in no block | 9900000065 |
+| In a finished and a running block | 9900000066 |
+| Deactivated, sign-in refused | 9900000067 |
+
+**Block phase**
+
+| Situation | NIM |
+| --- | --- |
+| Block in setup | 9900000068 |
+| Block taking proposals | 9900000037 |
+| Block active | 9900000001 |
+| Block in grading | 9900000057 |
+| Block completed | 9900000021 |
+
+**Team**
+
+| Situation | NIM |
+| --- | --- |
+| No team | 9900000047 |
+| Forming open team | 9900000037 |
+| Lecturer-assigned team | 9900000043 |
+| Team leader | 9900000001 |
+| Team member | 9900000002 |
+| Other class than the open teams, join refused | 9900000069 |
+
+**Project**
+
+| Situation | NIM |
+| --- | --- |
+| No project or proposal | 9900000047 |
+| Own proposal in draft | 9900000046 |
+| Own proposal submitted | 9900000037 |
+| Own proposal under review | 9900000049 |
+| Own proposal to be revised | 9900000042 |
+| Own proposal rejected | 9900000040 |
+| Team project approved | 9900000002 |
+| Industry project | 9900000049 |
+
+**Logbook**
+
+| Situation | NIM |
+| --- | --- |
+| In a team, no logbook | 9900000038 |
+| Logbook draft | 9900000002 |
+| Logbook submitted | 9900000001 |
+| Logbooks verified | 9900000004 |
+| Logbook rejected | 9900000003 |
+
+**Work**
+
+| Situation | NIM |
+| --- | --- |
+| Tasks in every column | 9900000001 |
+| No task assigned | 9900000004 |
+| Deliverable not submitted | 9900000057 |
+| Deliverable submitted | 9900000001 |
+| Deliverable to be revised | 9900000011 |
+| Deliverable accepted | 9900000021 |
+| Deliverable rejected | 9900000016 |
+| Gate pending | 9900000001 |
+| Gate approved | 9900000021 |
+| Gate rejected | 9900000011 |
+
+**Assessment**
+
+| Situation | NIM |
+| --- | --- |
+| Peer and self assessment done | 9900000001 |
+| Peer and self assessment missing | 9900000016 |
+| High contribution | 9900000001 |
+| Low contribution | 9900000005 |
+| Grades hidden | 9900000002 |
+| Grades released | 9900000021 |
+
+**Closing**
+
+| Situation | NIM |
+| --- | --- |
+| Consultation scheduled | 9900000001 |
+| Consultation held | 9900000006 |
+| Consultation cancelled | 9900000016 |
+| Defense scheduled | 9900000001 |
+| Defense passed | 9900000021 |
+| Defense: revise | 9900000033 |
+| Defense failed | 9900000057 |
+| Has expo feedback | 9900000021 |
+| Published showcase | 9900000021 |
+
+**Notifications**
+
+| Situation | NIM |
+| --- | --- |
+| Unread notifications | 9900000001 |
+| No notifications | 9900000063 |
+
+The labels describe the freshly seeded data; signing in and working changes it. `php artisan migrate:fresh --seed` restores it. The application records no sign-ins, and some of these states have no screen that produces them yet (blocks past setup, a draft proposal, a proposal under review or sent back, an account without a name, a deactivated student): the seeder writes them directly.
 
 ## Accounts
 

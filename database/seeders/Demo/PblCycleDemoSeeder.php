@@ -169,7 +169,7 @@ class PblCycleDemoSeeder extends Seeder
         ];
     }
 
-    /** One proposal for every proposal status, from a lecturer, student teams and an industry contact. */
+    /** One proposal for every proposal status, from a lecturer and students; one is with an industry partner. */
     private function newBlockProposals(DemoWorld $world, ProposalService $service): void
     {
         $block    = $world->blocks['new'];
@@ -186,7 +186,7 @@ class PblCycleDemoSeeder extends Seeder
         $rows = [
             // title, problem, proposer, status, project status, review note, extra
             ['Aplikasi Jadwal Laboratorium', 'Jadwal praktikum sulit dicek di luar lab.', $lecturer, ProposalStatus::Approved, null, 'Disetujui.', []],
-            ['Sistem Pelacakan Pengiriman Sampel', 'Status sampel uji tidak bisa dipantau pelanggan.', $lecturer, ProposalStatus::UnderReview, ProjectStatus::Reviewing, 'Sedang dibahas dengan mitra.', $industry],
+            ['Sistem Pelacakan Pengiriman Sampel', 'Status sampel uji tidak bisa dipantau pelanggan.', $students[12], ProposalStatus::UnderReview, ProjectStatus::Reviewing, 'Sedang dibahas dengan mitra.', $industry],
             ['Chatbot Informasi PKL', 'Pertanyaan yang sama soal PKL dijawab berulang kali.', $students[0], ProposalStatus::Submitted, null, null, []],
             ['Game Edukasi Keamanan Siber', 'Materi keamanan terasa abstrak bagi mahasiswa baru.', $students[3], ProposalStatus::Rejected, null, 'Ruang lingkup terlalu luas untuk satu semester.', []],
             ['Marketplace Jasa Mahasiswa', 'Jasa mahasiswa dipromosikan lewat grup tanpa rekam jejak.', $students[5], ProposalStatus::RevisionRequested, ProjectStatus::Proposed, 'Perjelas pengguna sasaran dan batasan transaksi.', []],

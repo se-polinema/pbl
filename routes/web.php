@@ -52,6 +52,8 @@ Route::middleware(['guest', 'throttle:oauth'])->group(function () {
 // SIAKAD Student Login
 Route::get('login/siakad', [SiakadLoginController::class, 'show'])->name('login.siakad')->middleware('guest');
 Route::post('login/siakad', [SiakadLoginController::class, 'login'])->name('login.siakad.post')->middleware(['guest', 'throttle:siakad-login']);
+// 404 unless the demo driver is on, which is possible only in local and testing.
+Route::post('login/siakad/demo', [SiakadLoginController::class, 'demo'])->name('login.siakad.demo')->middleware(['guest', 'throttle:oauth']);
 
 // Public Showcase (no auth required)
 Route::get('/', [ShowcaseController::class, 'home'])->name('showcase.home');

@@ -74,7 +74,7 @@ class DemoWorld
 
     public static function nim(int $number): string
     {
-        return DemoSiakadClient::NIM_PREFIX.str_pad((string) $number, 8, '0', STR_PAD_LEFT);
+        return DemoSiakadClient::nim($number);
     }
 
     public function user(string $key): User

@@ -5,6 +5,7 @@ use App\Enums\CommentStatus;
 use App\Enums\ConsultationStatus;
 use App\Enums\DefenseStatus;
 use App\Enums\DefenseVerdict;
+use App\Enums\DemoCondition;
 use App\Enums\DeliverableStatus;
 use App\Enums\DeliverableVersionStatus;
 use App\Enums\EvidenceVerificationStatus;
@@ -107,7 +108,19 @@ it('seeds the whole scenario', function () {
         ->and(Models\User::role('student')->where('nim', 'not like', '99%')->count())->toBe(0);
     expect(Illuminate\Support\Facades\Hash::check(config('demo.password'), demoUser('admin')->password))->toBeTrue();
 
+    // Except those who have never signed in, so that the states without notifications exist.
+    $unsigned = [
+        DemoWorld::nim(DemoCondition::NeverSignedIn->student()),
+        DemoWorld::nim(DemoCondition::NameEmpty->student()),
+    ];
+
     foreach (Models\User::all() as $user) {
+        if (in_array($user->nim, $unsigned, true)) {
+            expect($user->notifications()->count())->toBe(0, $user->email);
+
+            continue;
+        }
+
         expect($user->unreadNotifications()->count())->toBeGreaterThan(0, $user->email)
             ->and($user->readNotifications()->count())->toBeGreaterThan(0, $user->email);
     }

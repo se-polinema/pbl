@@ -45,6 +45,8 @@ class DemoSeeder extends Seeder
                 LogbookDemoSeeder::class,
                 SubmissionsDemoSeeder::class,
                 AssessmentDemoSeeder::class,
+                // Before reporting, which gives every account in the world its notifications.
+                ConditionDemoSeeder::class,
                 ReportingDemoSeeder::class,
                 ShowcaseDemoSeeder::class,
             ]));
@@ -66,9 +68,10 @@ class DemoSeeder extends Seeder
                 fn (string $key) => [DemoWorld::email($key), $world->user($key)->getRoleNames()->implode(', ')],
                 ['admin', 'kajur', 'kaprodi', 'coordinator', 'lecturer1', 'lecturer2', 'lecturer3', 'lecturer4', 'lecturer5'],
             ),
-            [DemoWorld::email('student1').' … '.DemoWorld::email('student'.DemoWorld::STUDENTS), 'student'],
+            [DemoWorld::email('student1').' … '.DemoWorld::email('student'.ConditionDemoSeeder::lastStudent()), 'student'],
         ]);
         $this->command?->info('Password for all demo accounts: '.$world->password);
+        $this->command?->info('README.md lists which student to use for which situation.');
         $this->command?->info('Students sign in through SIAKAD (SIAKAD_DRIVER=demo, NIM '.DemoWorld::nim(1).' …). '
             .'Staff use /login/partner after setting DEMO_STAFF_LOGIN=true; the admin can always use it.');
     }
