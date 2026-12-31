@@ -9,6 +9,7 @@ export { default as ConfirmHost } from './ConfirmHost.vue';
 export { default as DataTable } from './DataTable.vue';
 export { default as DateInput } from './DateInput.vue';
 export { default as Dialog } from './Dialog.vue';
+export { default as Drawer } from './Drawer.vue';
 export { default as DropdownMenu } from './DropdownMenu.vue';
 export { default as EmptyState } from './EmptyState.vue';
 export { default as Field } from './Field.vue';

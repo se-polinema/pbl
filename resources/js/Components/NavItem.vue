@@ -14,23 +14,15 @@ const isActive = computed(() => route().current(props.routeName));
 <template>
     <Link
         :href="route(routeName)"
+        :aria-current="isActive ? 'page' : undefined"
         :class="[
-            'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150',
+            'focus-ring flex h-9 items-center gap-2.5 rounded px-2.5 text-sm touch:h-11',
             isActive
-                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-gray-100',
+                ? 'bg-accent-subtle font-semibold text-accent'
+                : 'text-muted hover:bg-surface-sunken hover:text-text',
         ]"
     >
-        <component
-            :is="icon"
-            :size="18"
-            :class="[
-                'shrink-0 transition-colors',
-                isActive
-                    ? 'text-indigo-600 dark:text-indigo-400'
-                    : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300',
-            ]"
-        />
+        <component :is="icon" :size="18" class="shrink-0" aria-hidden="true" />
         <span>{{ label }}</span>
     </Link>
 </template>

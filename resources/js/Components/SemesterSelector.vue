@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import { usePage, router } from '@inertiajs/vue3';
-import { CalendarDays, Check } from '@lucide/vue';
-import Dropdown from '@/Components/Dropdown.vue';
+import { CalendarDays, ChevronDown } from '@lucide/vue';
+import { DropdownMenu } from '@/Components/ui';
 
 const page = usePage();
 
@@ -19,61 +19,28 @@ function switchTerm(termId) {
         preserveState: false,
     });
 }
+
+const items = computed(() => terms.value.map((term) => ({
+    label: term.label,
+    checked: term.id === activeTermId.value,
+    hint: term.is_active ? 'Active' : '',
+    onSelect: () => switchTerm(term.id),
+})));
 </script>
 
 <template>
-    <!-- Hide entirely when there is only one term (nothing to switch). -->
-    <Dropdown
-        v-if="terms.length > 1"
-        align="right"
-        width="56"
-        content-classes="py-1 bg-white dark:bg-gray-800"
-    >
+    <!-- Hidden when there is only one term (nothing to switch). -->
+    <DropdownMenu v-if="terms.length > 1" :items="items" heading="Semester">
         <template #trigger>
             <button
-                class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-                :title="activeTerm?.label"
+                type="button"
+                class="focus-ring inline-flex h-9 items-center gap-1.5 rounded px-2 text-sm font-semibold text-text hover:bg-surface-sunken touch:h-11 touch:min-w-11"
+                :aria-label="`Semester: ${activeTerm?.label ?? 'none'}`"
             >
-                <CalendarDays :size="15" class="shrink-0 text-gray-400 dark:text-gray-500" />
-                <span class="hidden whitespace-nowrap sm:block">
-                    {{ activeTerm?.label ?? '—' }}
-                </span>
+                <CalendarDays :size="18" class="shrink-0 text-muted" aria-hidden="true" />
+                <span class="hidden whitespace-nowrap sm:block">{{ activeTerm?.label ?? '—' }}</span>
+                <ChevronDown :size="14" class="hidden shrink-0 text-muted sm:block" aria-hidden="true" />
             </button>
         </template>
-
-        <template #content>
-            <p class="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                Semester
-            </p>
-            <div class="max-h-60 overflow-y-auto">
-                <button
-                    v-for="term in terms"
-                    :key="term.id"
-                    class="flex w-full items-start gap-2 px-4 py-2 text-left text-sm transition"
-                    :class="term.id === activeTermId
-                        ? 'font-semibold text-indigo-700 dark:text-indigo-300'
-                        : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700/60'"
-                    @click="switchTerm(term.id)"
-                >
-                    <Check
-                        v-if="term.id === activeTermId"
-                        :size="14"
-                        class="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-400"
-                    />
-                    <span v-else class="mt-0.5 inline-block h-3.5 w-3.5 shrink-0" />
-
-                    <div class="min-w-0 flex-1">
-                        <div class="truncate">{{ term.label }}</div>
-                    </div>
-
-                    <span
-                        v-if="term.is_active"
-                        class="mt-0.5 shrink-0 rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-700 dark:bg-green-500/20 dark:text-green-400"
-                    >
-                        Active
-                    </span>
-                </button>
-            </div>
-        </template>
-    </Dropdown>
+    </DropdownMenu>
 </template>

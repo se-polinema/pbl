@@ -7,11 +7,12 @@ const { theme, toggleTheme } = useTheme();
 
 <template>
     <button
+        type="button"
+        class="focus-ring inline-flex h-9 w-9 items-center justify-center rounded text-muted hover:bg-surface-sunken hover:text-text touch:h-11 touch:w-11"
+        :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
         @click="toggleTheme"
-        class="inline-flex items-center rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-        :title="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
     >
-        <Sun v-if="theme === 'dark'" :size="20" />
-        <Moon v-else :size="20" />
+        <Sun v-if="theme === 'dark'" :size="20" aria-hidden="true" />
+        <Moon v-else :size="20" aria-hidden="true" />
     </button>
 </template>

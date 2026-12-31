@@ -49,14 +49,3 @@ export function visibleGroups(can) {
         .map(g => ({ ...g, items: g.items.filter(i => !i.can || can[i.can]) }))
         .filter(g => g.items.length > 0);
 }
-
-/**
- * The 4 primary destinations shown in the mobile bottom navigation bar.
- * The 5th slot is a "More" button handled by BottomNav.vue itself.
- */
-export const bottomNavItems = [
-    { label: 'Home',     routeName: 'dashboard',     icon: LayoutDashboard },
-    { label: 'Blocks',   routeName: 'blocks.index',  icon: Boxes },
-    { label: 'Projects', routeName: 'projects.index', icon: FolderKanban },
-    { label: 'Teams',    routeName: 'teams.index',   icon: Users },
-];
