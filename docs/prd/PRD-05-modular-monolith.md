@@ -87,7 +87,7 @@ Developers only. End users must notice nothing.
 - MOD-15: `ShowcaseService` changes project visibility through a Teams contract (`ProjectVisibility::publish`, `feature`, `unfeature`), not by writing `projects`.
 - MOD-16: `BlockCloneService` clones rubrics through an Assessment contract (`RubricCloner`), and survey attachments through a Survey contract.
 - MOD-17: Student import enrolls through `PblCycle`'s enrollment service.
-- MOD-18: `ContributionService` reads logbook, task and commit statistics through read contracts (`Logbook\Contracts\LogbookStats`, `Workspace\Contracts\TaskStats`) returning data objects.
+- MOD-18: `ContributionService` reads logbook, task and commit statistics (for the logbook: counted hours as defined in PRD-14 LOG-34) through read contracts (`Logbook\Contracts\LogbookStats`, `Workspace\Contracts\TaskStats`) returning data objects.
 - MOD-19: `AnalyticsService` and the dashboard obtain their figures from per-module read contracts (one `*Stats` or `*Summary` contract per module they read).
 - MOD-20: `OriginalityProvider` accepts a `DocumentToCheck` data object and returns an `OriginalityResult` data object.
 - MOD-21: Each rubric criterion references its CPMK through a `rubric_criteria` table with a foreign key to `cpmks`; `GradingService` no longer reads `cpmk_id` from JSON. (Shared with PRD-10.)

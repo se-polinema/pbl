@@ -103,7 +103,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 
 ### G. Lecturer activity insight
 
-- FEAT-42: The following lecturer actions are recorded as activity events with actor, block, team where applicable and timestamp: logbook reviewed (each review of a weekly logbook, with or without decision; PRD-14), deliverable accepted, rejected or sent for revision, milestone feedback given, gate decided, consultation held, assessment graded, defense score submitted, expo assessment submitted, milestone survey completed.
+- FEAT-42: The following lecturer actions are recorded as activity events with actor, block, team where applicable and timestamp: logbook reviewed (each review of a weekly logbook, with or without decision, together with the per-week state on time, late or missed; PRD-14 LOG-27b), deliverable accepted, rejected or sent for revision, milestone feedback given, gate decided, consultation held, assessment graded, defense score submitted, expo assessment submitted, milestone survey completed.
 - FEAT-43: A report per block lists each lecturer of the block with counts per action type, the median response time from submission to lecturer action for logbooks and deliverables, and the date of last activity.
 - FEAT-44: The report is visible to program_coordinator, kaprodi and kajur within their scope; a lecturer sees only their own row; students and partners cannot access it.
 - FEAT-45: The report can be filtered by term, block and date range and exported to Excel with formula-injection-safe cells.

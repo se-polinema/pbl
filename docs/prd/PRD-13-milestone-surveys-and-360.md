@@ -157,7 +157,7 @@ Because obligations exist only for closed milestones, work inside a milestone is
 
 ### Notifications and surfaces
 
-- SURV-43: When obligations are created, each obligated user receives a notification linking to the pending-obligations page; reminders follow while the obligation is pending. Timing, channels, digests and preferences are defined in PRD-15.
+- SURV-43: When obligations are created, each obligated user receives a notification linking to the pending-obligations page; reminders follow while the obligation is pending. Reminders are notifications inside the application; timing, grouping and preferences are defined in PRD-15.
 - SURV-44: The pending-obligations page lists, per block and milestone, each pending form with a direct link, and is reachable from the sidebar with a count.
 - SURV-45: The student and lecturer dashboards show pending obligations at the top of the work queue.
 - SURV-46: The block hub has a Surveys tab showing, per milestone, the attached templates, due dates, completion rate per audience, the list of pending people (subject to SURV-39) and waivers.
@@ -259,7 +259,7 @@ Aggregations are computed by SQL grouped by question with the minimum-count rule
 
 | Risk | Mitigation |
 |---|---|
-| A blocked lecturer stalls students (logbooks unverified, gates undecided) | Gate is per person, so other lecturers of the block can act; coordinator sees blocked lecturers on the Surveys tab and dashboard; reminders; waiver path |
+| A blocked lecturer stalls students (logbooks unreviewed, gates undecided) | Gate is per person, so other lecturers of the block can act; coordinator sees blocked lecturers on the Surveys tab and dashboard; reminders; waiver path |
 | Students rush through forms to get unblocked | Short default templates (target under three minutes); required questions limited; straight-lining detectable in the 360 matrix by lecturers |
 | Retaliation or collusion in peer ratings | Rater identity hidden from students (SURV-32, SURV-33); results released only when the team's 360 is complete; lecturers see the matrix |
 | Small teams make ratings identifiable | Distribution hidden under three raters; comments shared only if enabled |

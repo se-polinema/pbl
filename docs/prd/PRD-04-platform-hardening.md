@@ -99,7 +99,7 @@ Developers and operators mainly. Staff are protected from malicious exports; pub
 - HARD-25: The repository access token (column `repositories.token_encrypted`, to be renamed `token`) uses the `encrypted` cast, is in `$hidden`, and is never included in an Inertia prop.
 - HARD-26: `Setting` supports an `is_secret` flag; secret values use an encrypted cast and are never shared with the frontend.
 - HARD-27: Settings are cached, and boot does not query the database on every request.
-- HARD-27a: The deployment runs the Laravel scheduler (cron entry for `schedule:run`) and a queue worker under a process supervisor, and uses a real mailer with SPF and DKIM set for the sending domain; reminders (PRD-15) and queued evidence verification depend on all three.
+- HARD-27a: The deployment runs the Laravel scheduler (cron entry for `schedule:run`) and a queue worker under a process supervisor; reminders (PRD-15, delivered inside the application only) and queued evidence verification depend on both. A real mailer is needed only for partner account flows (PRD-03 SEC-1a).
 
 ### Seeder
 

@@ -76,10 +76,22 @@ Added 2026-12-31, after the review session.
 | D38 | A student may mark a day as without PBL activity (full day of classes, sick and similar). | 14 |
 | D39 | The menu is ordered by frequency of use. | 07 |
 | D40 | The dashboard shows shortcuts to what the user still has to complete. | 07 |
-| D41 | The platform has a reminder feature. | 15 |
+| D41 | The platform has a reminder feature, delivered in the web application as notifications. | 15 |
+| D42 | Reminders use no email, chat or browser push. Users who do not open the application are handled by escalation to the staff queue and by manual reminders. | 15 |
+| D43 | Every lecturer of the block is expected to review every submitted weekly logbook. A missing review never blocks the student; it is recorded as evidence that the lecturer did not check that week. | 14, 11 |
+| D44 | Logbook hours count in the contribution factor from submission. Only a week with an open revision request is held back until resubmission. | 14, 00 |
+| D45 | A lecturer who adds no review (comment or decision) within 7 days of submission has missed that week; a later review is possible and shown as late. | 14, 11 |
+| D46 | Every working day (Monday to Friday) needs an activity or a no-activity mark before a week can be submitted. | 14 |
+| D47 | Late entries and weeks never submitted are shown to lecturers and not penalized in the formula. | 14 |
+| D48 | The menu order is fixed per role, not adaptive per user. | 07 |
+| D49 | Teammates see each other's weekly logbook status only, not content. | 14, 02 |
+| D50 | Logbook defaults: late after 2 days; week due at the end of the following Monday; at most 12 hours per day; weekends optional. A coordinator may change them per block. | 14 |
+| D51 | No proof for `sick` or `leave`. | 14 |
+| D52 | Reminder defaults: student logbook reminder 19:00; staff grouped notification 07:00; nothing created 21:00 to 06:00; escalation after 3 unanswered reminders, by listing only. | 15 |
+| D53 | Any block lecturer may request revision on a week until the block reaches `grading`, also after others approved it. | 14 |
 
-Author's readings that the owner has not confirmed, each listed as an open question in its PRD: a week is verified with one approval and no open revision request; every working day must be accounted for before a week is submitted; the menu order is fixed per role and not adaptive per user; reminders use in-application and email channels with the default timings of PRD-15.
+D42 to D53 settle what were the author's unconfirmed readings in the first versions of PRD-07, PRD-14 and PRD-15; D43 and D44 replace the earlier assumption that one approval verifies a week and that only verified hours count.
 
 ## Still open
 
-Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); penalty for late or missing logbook weeks, late thresholds, the verified rule (PRD-14); reminder hours, chat channel, campus mail service (PRD-15).
+Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); completeness of the no-activity reasons (PRD-14); whether a channel outside the application is needed after the pilot, and whether kajur receives notifications (PRD-15); student Logbook menu target and grouping of the lecturer review queue (PRD-07).

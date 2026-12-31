@@ -45,7 +45,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin, industry partner 
 
 - NAV-1: `resources/js/app.js` assigns `AuthenticatedLayout` by default to every page under `Pages/` except auth pages (`GuestLayout`; `Pages/Auth/` today, `Pages/Identity/Auth/` after PRD-09 PAGE-3a), public showcase pages (`PublicLayout`; `Pages/Public/` today, `Pages/Showcase/Public/` after the move) and pages that set `layout` explicitly.
 - NAV-2: No page component wraps itself in a layout component in its template; pages pass title, breadcrumbs and actions through `PageHeader`.
-- NAV-3: The shell consists of a fixed sidebar (256px, collapsible to icons) on viewports of 1024px and wider, and a top bar containing the term selector, the notification bell with unread count (notifications and reminders, PRD-15), the locale switch, the theme toggle and the user menu.
+- NAV-3: The shell consists of a fixed sidebar (256px, collapsible to icons) on viewports of 1024px and wider, and a top bar containing the term selector, the notification bell with unread count (notifications and reminders, refreshed while the page is open; PRD-15), the locale switch, the theme toggle and the user menu.
 - NAV-4: A "Skip to content" link is the first focusable element of the shell.
 
 ### Sidebar
@@ -124,8 +124,8 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 | Role | "To complete" items |
 |---|---|
 | Student | Today's logbook not filled (fill or mark no PBL activity); unaccounted days this week; week not submitted; week needing revision; pending survey and 360 per milestone; deliverables due or in revision; submission blocked by a teammate's pending form (names shown); tasks assigned to me and due; consultation to confirm, upcoming, or below the block minimum; team invitations (self-formation); grades released |
-| Lecturer | Own pending survey; weekly logbooks awaiting review (never reviewed first); resubmitted weeks whose revision I requested; deliverables awaiting review; assessments to grade for my courses; milestone gates awaiting decision; consultation requests and consultations today; defense or expo scoring assigned to me; items escalated from students (PRD-15) |
-| Coordinator | Proposals awaiting approval; milestones due to open or close; waiver requests; teams blocked by pending obligations; lecturers blocked by a pending survey; students not yet in a team; stale revision requests; verdicts to set; blocks in setup with missing configuration; partner data to enter; items escalated from lecturers |
+| Lecturer | Own pending survey; weekly logbooks I have not reviewed (oldest first, those past 7 days marked as missed); resubmitted weeks whose revision I requested; deliverables awaiting review; assessments to grade for my courses; milestone gates awaiting decision; consultation requests and consultations today; defense or expo scoring assigned to me; items escalated from students (PRD-15) |
+| Coordinator | Proposals awaiting approval; milestones due to open or close; waiver requests; teams blocked by pending obligations; lecturers blocked by a pending survey; lecturers with missed logbook reviews; students not yet in a team; stale revision requests; verdicts to set; blocks in setup with missing configuration; partner data to enter; items escalated from lecturers |
 | Kaprodi, kajur | Kaprodi: projects to approve, OBE reports to finalize. Kajur has nothing to complete and the page opens on the overview. Both: program or department overview by block (progress, attainment); lecturer activity outliers; survey trend summary |
 | Admin | Staff accounts to create or complete (missing program or department, PRD-03); system settings status; failed jobs and import errors; recent audit-log events |
 | Partner (active) | Briefs awaiting coordinator decision; deliverables awaiting my feedback; scoring sessions (defense, expo) assigned to me |
@@ -218,7 +218,7 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 
 Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 
-- The menu is ordered by frequency of use.
+- The menu is ordered by frequency of use, fixed per role and not adaptive per user.
 - The dashboard gives shortcuts to what the user still has to complete.
 
 ## Open questions
@@ -227,10 +227,10 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 2. For a user holding several roles (for example lecturer and program_coordinator), is the dashboard chosen by highest role or is a role switch needed?
 3. Should students see the Projects list of other blocks or only their own?
 4. Does kajur need a distinct dashboard from kaprodi, or the same page scoped to department?
-5. Is the sidebar order fixed per role (assumed) or should it adapt to each user's own usage?
+5. (Decided: fixed per role.)
 6. Does the student's Logbook sidebar item open today's entry form or the week view?
 7. Should the lecturer review queue be grouped by block or by type of item?
-8. Are the per-role orders in the sidebar table right? They are estimates until pilot usage is measured (NAV-5f).
+8. (Decided: the per-role orders stand as estimates and are corrected from measured use, NAV-5f.)
 
 ## Out of scope
 

@@ -219,7 +219,7 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
 - Defense verdict by a coordinator; no panel chair.
 - Showcase comments require login; claps stay anonymous and throttled.
 - After a team is active, only a block lecturer or coordinator changes membership, with a logged reason.
-- Logbook review replaces verify and reject: any block lecturer adds a review; only its author edits it or closes its revision request; a coordinator closes stale requests and reopens weeks (PRD-14).
+- Logbook review replaces verify and reject: any block lecturer adds a review; only its author edits it or closes its revision request; a coordinator closes stale requests and reopens weeks; teammates, the leader included, see weekly status only (PRD-14).
 
 ## Open questions
 

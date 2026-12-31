@@ -79,7 +79,7 @@ An industry partner is in one of two modes:
 
 ### Stage 5: Review
 
-- PROC-19: Weekly logbooks are reviewed by the lecturers of the block as equals: each may comment and may approve or request revision, and all reviews are kept. A week is verified when at least one lecturer approved it and no revision request is open; a revision request is followed by resubmission.
+- PROC-19: Weekly logbooks are reviewed by the lecturers of the block as equals: each may comment and may approve or request revision, and all reviews are kept. Every lecturer of the block is expected to review every week; a missing review never blocks the student and is recorded as evidence that the lecturer did not check (no review within 7 days counts as missed). Logbook hours count from submission; only a week with an open revision request is held back until it is resubmitted. A week is `verified` when every lecturer of the block approved it.
 - PROC-20: Deliverables are reviewed (accept, reject, request revision) by any lecturer of the block; a deliverable belongs to a milestone, not to a course. Grading it is separate (PROC-26).
 - PROC-21: Milestone gates are decided by a lecturer of the block; milestones are opened and closed by a coordinator. "Coordinator" means the `program_coordinator` of the block's study program or the lecturer flagged as coordinator of that block; both have the same powers for that block.
 - PROC-21a: Kaprodi approves projects, creates and configures blocks and finalizes OBE reports, and otherwise only reads within the study program; kajur only reads within the department; admin manages the platform and reads everything but takes no academic decision (no verifying, accepting, gate decision, grading, scoring or verdict).
@@ -133,7 +133,7 @@ Values are the enum values in the migrations, each matched to its table on 2026-
 | Milestone (`milestones.status`) | `upcoming`, `open`, `closed` | Verified in migration. Flags: `is_gate`, `is_proposal`, `is_defense`, `approval_required`. |
 | Milestone gate (`milestone_gates.status`) | `pending`, `approved`, `rejected` | Verified in migration. |
 | Milestone feedback (`milestone_feedbacks.status`) | `open`, `acknowledged`, `resolved` | Verified in migration. |
-| Logbook (weekly) | `draft`, `submitted`, `needs_revision`, `verified` | Today `draft`, `submitted`, `verified`, `rejected`; changed by PRD-14. Derived from reviews. |
+| Logbook (weekly) | `draft`, `submitted`, `needs_revision`, `verified` | Today `draft`, `submitted`, `verified`, `rejected`; changed by PRD-14. Derived from reviews; `verified` means approved by every lecturer of the block and is not required for hours to count. |
 | Logbook review decision | `approve`, `request_revision` | Optional; a review may be a comment only. |
 | No-activity day reason | `full_class_day`, `sick`, `leave`, `other` | PRD-14. |
 | Logbook evidence verification | `pending`, `verified`, `failed`, `manual` | Evidence types: `git_commit`, `file`, `url`, `task_ref`. |
@@ -194,8 +194,8 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
 - Expo and partner scores are feedback only.
 - The progress gate is hard for lecturers as well as students, and a team cannot submit a deliverable while any member has a pending survey or 360.
 - The logbook is recorded daily and submitted weekly; late recording is allowed and flagged; a day without PBL activity is marked with a reason (PRD-14).
-- Lecturers review weekly logbooks as equals, with several reviews per week; rejection becomes revise and resubmit (PRD-14).
-- Users are reminded of what they still have to complete (PRD-15).
+- Lecturers review weekly logbooks as equals, each expected to review every week; a missing review does not block the student and is recorded against the lecturer; hours count from submission unless a revision is open; rejection becomes revise and resubmit (PRD-14).
+- Users are reminded of what they still have to complete through notifications inside the web application (PRD-15).
 
 ## Open questions
 
