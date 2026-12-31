@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Enums\MilestoneStatus;
 use App\Enums\TaskColumn;
 use App\Http\Requests\StoreTaskRequest;
@@ -34,11 +35,18 @@ class TaskController extends Controller
             ->get()
             ->groupBy('column');
 
+        $can = Abilities::of(['manage' => ['create', [Task::class, $team]]]);
+        $team->load('members.user', 'project');
+
+        $presenter = UserPresenter::for($request->user(), $team->block, $team);
+        $presenter->on($tasks->flatten(1), 'assignedTo');
+        $presenter->on($team, 'members.user');
+
         return Inertia::render('Tasks/Board', [
-            'team'      => $team->load('members.user', 'project'),
+            'team'      => $team,
             'milestone' => $milestone,
             'tasks'     => $tasks,
-            'can'       => Abilities::of(['manage' => ['create', [Task::class, $team]]]),
+            'can'       => $can,
         ]);
     }
 

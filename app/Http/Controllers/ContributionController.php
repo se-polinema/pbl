@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Enums\ContributionScope;
 use App\Models\Contribution;
 use App\Models\Team;
@@ -28,13 +29,16 @@ class ContributionController extends Controller
         $own          = auth()->id();
         $projectGrade = $this->grading->integratedProjectScore($team);
 
+        $contributions = $team->contributions()
+            ->where('scope', ContributionScope::Overall)
+            ->when(! $seesAll, fn ($q) => $q->where('user_id', $own))
+            ->with('user')
+            ->get();
+        UserPresenter::for(auth()->user(), $team->block, $team)->on($contributions, 'user');
+
         return Inertia::render('Contributions/Show', [
             'team'             => $team->load('project'),
-            'contributions'    => $team->contributions()
-                ->where('scope', ContributionScope::Overall)
-                ->when(! $seesAll, fn ($q) => $q->where('user_id', $own))
-                ->with('user')
-                ->get(),
+            'contributions'    => $contributions,
             'individualGrades' => $this->contributions->individualGrades($team, $projectGrade)
                 ->when(! $seesAll, fn ($grades) => $grades->where('user_id', $own))
                 ->values(),

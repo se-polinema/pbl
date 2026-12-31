@@ -9,4 +9,10 @@ return [
     */
     'password' => env('DEMO_PASSWORD'),
 
+    /*
+    | Lets seeded demo staff (@demo.test) use the email and password form, as
+    | they have no Google account. Ignored outside `local` and `testing`.
+    */
+    'staff_login' => filter_var(env('DEMO_STAFF_LOGIN', false), FILTER_VALIDATE_BOOL),
+
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Models\Assessment;
 use App\Models\Deliverable;
 use App\Models\Team;
@@ -46,10 +47,17 @@ class DeliverableController extends Controller
             ? $deliverable->assessments()->with('rubric.course', 'evaluator')->get()
             : $deliverable->assessments()->getRelated()->newCollection());
 
+        $can = Abilities::of(['review' => ['review', $deliverable]]);
+
+        UserPresenter::for(auth()->user(), $team->block, $team)->on(
+            $deliverable,
+            'versions.submittedBy', 'versions.reviewer', 'revisionRequests.requestedBy', 'assessments.evaluator',
+        );
+
         return Inertia::render('Deliverables/Show', [
             'deliverable' => $deliverable,
             'team'        => $team->load('project'),
-            'can'         => Abilities::of(['review' => ['review', $deliverable]]),
+            'can'         => $can,
         ]);
     }
 

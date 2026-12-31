@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Enums\BlockStatus;
 use App\Enums\ProposalStatus;
 use App\Http\Requests\ApproveProposalRequest;
@@ -32,6 +33,10 @@ class ProjectController extends Controller
             ->tap(fn ($q) => app(Scope::class)->visibleProjects($q, $request->user()))
             ->latest()
             ->paginate(15);
+
+        foreach ($projects as $project) {
+            UserPresenter::for($request->user(), $project->pblBlock)->on($project, 'proposedBy');
+        }
 
         return Inertia::render('Projects/Index', [
             'projects' => $projects,
@@ -79,11 +84,14 @@ class ProjectController extends Controller
             'latestProposal',
         ]);
 
+        $can = ['review' => $project->latestProposal !== null && Gate::allows('review', $project->latestProposal)];
+
+        UserPresenter::for(auth()->user(), $project->pblBlock)
+            ->on($project, 'proposedBy', 'mentor', 'proposals.proposer', 'proposals.reviewer');
+
         return Inertia::render('Projects/Show', [
             'project' => $project,
-            'can'     => [
-                'review' => $project->latestProposal !== null && Gate::allows('review', $project->latestProposal),
-            ],
+            'can'     => $can,
         ]);
     }
 

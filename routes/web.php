@@ -26,6 +26,7 @@ use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StaffUserController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\SiakadLoginController;
 use App\Http\Controllers\DashboardController;
@@ -37,18 +38,20 @@ use App\Http\Controllers\Showcase\CommentController;
 use Illuminate\Support\Facades\Route;
 
 // Google OAuth
-Route::get('auth/google', [GoogleController::class, 'redirect'])->name('auth.google');
-Route::get('auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+Route::middleware(['guest', 'throttle:oauth'])->group(function () {
+    Route::get('auth/google', [GoogleController::class, 'redirect'])->name('auth.google');
+    Route::get('auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+});
 
 // SIAKAD Student Login
 Route::get('login/siakad', [SiakadLoginController::class, 'show'])->name('login.siakad')->middleware('guest');
-Route::post('login/siakad', [SiakadLoginController::class, 'login'])->name('login.siakad.post')->middleware('guest');
+Route::post('login/siakad', [SiakadLoginController::class, 'login'])->name('login.siakad.post')->middleware(['guest', 'throttle:siakad-login']);
 
 // Public Showcase (no auth required)
 Route::get('/', [ShowcaseController::class, 'home'])->name('showcase.home');
 Route::get('/showcase', [ShowcaseController::class, 'browse'])->name('showcase.browse');
 Route::get('/showcase/{slug}', [ShowcaseController::class, 'show'])->name('showcase.show');
-Route::post('/showcase/{project}/clap', [ClapController::class, 'store'])->name('showcase.clap');
+Route::post('/showcase/{project}/clap', [ClapController::class, 'store'])->name('showcase.clap')->middleware('throttle:showcase-clap');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
@@ -56,7 +59,8 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 
 // Signed-in users of every role. Each action authorizes itself through a policy
 // (PRD-02); role middleware below is only the second line of defense.
-Route::middleware(['auth'])->scopeBindings()->group(function () {
+// `verified` only ever holds back partners, the one group that confirms by mail.
+Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     // Staff-only areas. Registered first so /blocks/create precedes /blocks/{block}.
     Route::middleware('role:lecturer|program_coordinator|kaprodi|kajur|admin')->group(function () {
         Route::get('/blocks/create', [BlockController::class, 'create'])->name('blocks.create');
@@ -112,6 +116,11 @@ Route::middleware(['auth'])->scopeBindings()->group(function () {
         Route::prefix('admin')->group(function () {
             Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
             Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+
+            Route::get('/staff', [StaffUserController::class, 'index'])->name('admin.staff.index');
+            Route::post('/staff', [StaffUserController::class, 'store'])->name('admin.staff.store');
+            Route::post('/staff/import', [StaffUserController::class, 'import'])->name('admin.staff.import');
+            Route::patch('/staff/{user}', [StaffUserController::class, 'update'])->name('admin.staff.update');
         });
     });
 
@@ -217,7 +226,7 @@ Route::middleware(['auth'])->scopeBindings()->group(function () {
     Route::delete('/projects/{project}/follow', [ProjectFollowController::class, 'destroy'])->name('projects.unfollow');
 
     // Showcase comments need a sign-in and stay moderated (D20).
-    Route::post('/showcase/{project}/comments', [CommentController::class, 'store'])->name('showcase.comments.store');
+    Route::post('/showcase/{project}/comments', [CommentController::class, 'store'])->name('showcase.comments.store')->middleware('throttle:showcase-comment');
 });
 
 require __DIR__.'/auth.php';

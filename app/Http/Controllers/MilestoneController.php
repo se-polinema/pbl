@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Models\ChecklistItem;
 use App\Models\Milestone;
 use App\Models\MilestoneFeedback;
@@ -49,16 +50,21 @@ class MilestoneController extends Controller
             return [$team->id => $this->milestoneService->checklistProgress($milestone, $team)];
         });
 
+        $can = [
+            'open'        => Gate::allows('open', $milestone),
+            'close'       => Gate::allows('close', $milestone),
+            'decideGate'  => app(Scope::class)->manages($user, $block),
+            'addFeedback' => Gate::allows('addFeedback', $milestone),
+        ];
+
+        // Gate and feedback authors are staff: students get their names only.
+        UserPresenter::for($user, $block)->on($milestone, 'gates.approvedBy', 'feedbacks.givenBy');
+
         return Inertia::render('Milestones/Show', [
             'milestone'         => $milestone,
             'teams'             => $teams,
             'checklistProgress' => $checklistProgress,
-            'can'               => [
-                'open'        => Gate::allows('open', $milestone),
-                'close'       => Gate::allows('close', $milestone),
-                'decideGate'  => app(Scope::class)->manages($user, $block),
-                'addFeedback' => Gate::allows('addFeedback', $milestone),
-            ],
+            'can'               => $can,
         ]);
     }
 

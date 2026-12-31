@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Enums\CommentStatus;
 use App\Models\PblBlock;
 use App\Models\Project;
@@ -64,14 +65,15 @@ class ShowcaseCurationController extends Controller
 
         $termId = app(\App\Services\TermContext::class)->currentId();
 
-        return Inertia::render('Showcase/Moderation', [
-            'comments' => ProjectComment::where('status', CommentStatus::Pending)
-                ->when($termId, fn ($q) => $q->forTerm($termId))
-                ->unless(auth()->user()->isAdmin(), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('pbl_block_id', $this->curatedBlockIds())))
-                ->with('project', 'user')
-                ->latest()
-                ->paginate(20),
-        ]);
+        $comments = ProjectComment::where('status', CommentStatus::Pending)
+            ->when($termId, fn ($q) => $q->forTerm($termId))
+            ->unless(auth()->user()->isAdmin(), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('pbl_block_id', $this->curatedBlockIds())))
+            ->with('project', 'user')
+            ->latest()
+            ->paginate(20);
+        UserPresenter::for(auth()->user())->on($comments->getCollection(), 'user');
+
+        return Inertia::render('Showcase/Moderation', ['comments' => $comments]);
     }
 
     public function approveComment(ProjectComment $projectComment)

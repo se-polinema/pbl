@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Enums\DefenseVerdict;
 use App\Models\Defense;
 use App\Models\Milestone;
@@ -39,18 +40,23 @@ class DefenseController extends Controller
             }
         }
 
+        $can = [
+            'schedule' => Gate::allows('schedule', [Defense::class, $team]),
+            'score'    => $defense !== null && Gate::allows('score', $defense),
+            'verdict'  => $defense !== null && Gate::allows('verdict', $defense),
+        ];
+
+        $presenter = UserPresenter::for(auth()->user(), $team->block, $team);
+        $presenter->on($defense?->scores, 'panelist');
+
         return Inertia::render('Defense/Show', [
             'team'         => $team->load('project'),
             'milestone'    => $milestone,
             'defense'      => $defense,
             'averageScore' => $average,
             'criteria'     => $this->service->criteria(),
-            'members'      => $team->users()->get(),
-            'can'          => [
-                'schedule' => Gate::allows('schedule', [Defense::class, $team]),
-                'score'    => $defense !== null && Gate::allows('score', $defense),
-                'verdict'  => $defense !== null && Gate::allows('verdict', $defense),
-            ],
+            'members'      => $presenter->many($team->users()->get()),
+            'can'          => $can,
         ]);
     }
 

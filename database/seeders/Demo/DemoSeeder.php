@@ -69,5 +69,7 @@ class DemoSeeder extends Seeder
             [DemoWorld::email('student1').' … '.DemoWorld::email('student'.DemoWorld::STUDENTS), 'student'],
         ]);
         $this->command?->info('Password for all demo accounts: '.$world->password);
+        $this->command?->info('Students sign in through SIAKAD (SIAKAD_DRIVER=demo, NIM '.DemoWorld::nim(1).' …). '
+            .'Staff use /login/partner after setting DEMO_STAFF_LOGIN=true; the admin can always use it.');
     }
 }

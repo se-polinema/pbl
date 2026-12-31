@@ -12,6 +12,11 @@ defineProps({
     status: {
         type: String,
     },
+    // Accounts from Google or SIAKAD are identified by their address.
+    emailLocked: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const user = usePage().props.auth.user;
@@ -30,7 +35,7 @@ const form = useForm({
             </h2>
 
             <p class="mt-1 text-sm text-gray-600">
-                Update your account's profile information and email address.
+                Update your account's profile information.
             </p>
         </header>
 
@@ -62,6 +67,8 @@ const form = useForm({
                     type="email"
                     class="mt-1 block w-full"
                     v-model="form.email"
+                    :readonly="emailLocked"
+                    :class="{ 'bg-gray-100': emailLocked }"
                     required
                     autocomplete="username"
                 />
@@ -69,7 +76,7 @@ const form = useForm({
                 <InputError class="mt-2" :message="form.errors.email" />
             </div>
 
-            <div v-if="mustVerifyEmail && user.email_verified_at === null">
+            <div v-if="mustVerifyEmail">
                 <p class="mt-2 text-sm text-gray-800">
                     Your email address is unverified.
                     <Link

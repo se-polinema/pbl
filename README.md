@@ -59,4 +59,13 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## Demo data
 
-`php artisan migrate:fresh --seed` creates roles and default settings everywhere. In `local` and `testing` it also builds the demo scenario (finished, running and new PBL blocks) with accounts under `@demo.test`: `admin`, `kajur`, `kaprodi`, `coordinator`, `lecturer1` to `lecturer5` and `student1` to `student62`. They share the password in `DEMO_PASSWORD`; when it is empty the seeder generates one and prints it. To try the SIAKAD login as a demo student (NIM `9900000001` for `student1`), set `SIAKAD_DRIVER=demo`. Run `php artisan storage:link` to see the seeded files and covers.
+`php artisan migrate:fresh --seed` creates roles and default settings everywhere. In `local` and `testing` it also builds the demo scenario (finished, running and new PBL blocks) with accounts under `@demo.test`: `admin`, `kajur`, `kaprodi`, `coordinator`, `lecturer1` to `lecturer5` and `student1` to `student62`. They share the password in `DEMO_PASSWORD`; when it is empty the seeder generates one and prints it. To try the SIAKAD login as a demo student (NIM `9900000001` for `student1`), set `SIAKAD_DRIVER=demo`. Demo staff have no Google account: set `DEMO_STAFF_LOGIN=true` and sign in at `/login/partner` (the demo admin can use that form without it). Both switches are ignored outside `local` and `testing`. Run `php artisan storage:link` to see the seeded files and covers.
+
+## Accounts
+
+There is no self-registration.
+
+- Students sign in through SIAKAD only. Their accounts come from the student import of a PBL block.
+- Staff sign in with Google only. An admin creates them first under **Staff accounts** (`/admin/staff`); Google sign-in links to that row and never creates one.
+- The password form at `/login/partner` is for invited industry partners and one break-glass admin. Create that admin, or reset its password, with `php artisan admin:create you@example.org`.
+

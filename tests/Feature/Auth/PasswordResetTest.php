@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Spatie\Permission\Models\Role;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
 
@@ -14,6 +15,7 @@ test('reset password link can be requested', function () {
     Notification::fake();
 
     $user = User::factory()->create();
+    $user->assignRole(Role::findOrCreate('industry_partner'));
 
     $this->post('/forgot-password', ['email' => $user->email]);
 
@@ -24,6 +26,7 @@ test('reset password screen can be rendered', function () {
     Notification::fake();
 
     $user = User::factory()->create();
+    $user->assignRole(Role::findOrCreate('industry_partner'));
 
     $this->post('/forgot-password', ['email' => $user->email]);
 
@@ -40,6 +43,7 @@ test('password can be reset with valid token', function () {
     Notification::fake();
 
     $user = User::factory()->create();
+    $user->assignRole(Role::findOrCreate('industry_partner'));
 
     $this->post('/forgot-password', ['email' => $user->email]);
 

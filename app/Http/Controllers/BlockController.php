@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\MemberUserResource;
+use App\Http\Resources\User\UserPresenter;
 use App\Http\Requests\EnrollStudentsRequest;
 use App\Http\Requests\StoreBlockRequest;
 use App\Models\AcademicTerm;
@@ -34,6 +36,10 @@ class BlockController extends Controller
             ->latest()
             ->paginate(15);
 
+        foreach ($blocks as $block) {
+            UserPresenter::for(auth()->user(), $block)->on($block, 'coordinator');
+        }
+
         return Inertia::render('Blocks/Index', [
             'blocks' => $blocks,
             'can'    => Abilities::of(['create' => ['create', PblBlock::class]]),
@@ -50,7 +56,7 @@ class BlockController extends Controller
                 ->get(['id', 'name', 'code', 'department_id']),
             'academicTerms'     => AcademicTerm::where('is_active', true)->get(['id', 'name', 'code']),
             'scheduleTemplates' => ScheduleTemplate::with('milestones')->get(),
-            'lecturers'         => User::role('lecturer')->get(['id', 'name', 'nip']),
+            'lecturers'         => MemberUserResource::collection(User::role('lecturer')->get())->resolve(),
             'courses'           => Course::where('is_pbl', true)->with('studyProgram')->get(['id', 'code', 'name', 'study_program_id']),
         ]);
     }
@@ -85,15 +91,20 @@ class BlockController extends Controller
             ->with('latestProposal')
             ->get());
 
+        $can = Abilities::of([
+            'viewEnrollments' => ['viewEnrollments', $block],
+            'enroll'          => ['enroll', $block],
+            'import'          => ['import', $block],
+            'clone'           => ['clone', $block],
+            'propose'         => ['propose', [Project::class, $block]],
+        ]);
+
+        UserPresenter::for(auth()->user(), $block)
+            ->on($block, 'coordinator', 'blockLecturers.user', 'enrollments.user');
+
         return Inertia::render('Blocks/Show', [
             'block' => $block,
-            'can'   => Abilities::of([
-                'viewEnrollments' => ['viewEnrollments', $block],
-                'enroll'          => ['enroll', $block],
-                'import'          => ['import', $block],
-                'clone'           => ['clone', $block],
-                'propose'         => ['propose', [Project::class, $block]],
-            ]),
+            'can'   => $can,
         ]);
     }
 

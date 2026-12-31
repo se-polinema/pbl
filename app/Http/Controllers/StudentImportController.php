@@ -44,13 +44,14 @@ class StudentImportController extends Controller
                     $this->blocks->enrollStudents($pblBlock, $import->studentIds(), $request->input('class_name'));
                 }
             });
-        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
+        } catch (\Maatwebsite\Excel\Validators\ValidationException|\DomainException $e) {
             return back()->withErrors(['file' => 'File tidak valid: ' . $e->getMessage()]);
         }
 
-        $imported = $import->importedCount();
-        $skipped  = $import->skippedCount();
+        $rejected = $import->rejected();
+        $summary  = "Import selesai: {$import->importedCount()} mahasiswa baru, {$import->skippedCount()} dilewati, "
+            .count($rejected).' ditolak.';
 
-        return back()->with('success', "Import selesai: {$imported} mahasiswa baru, {$skipped} dilewati.");
+        return back()->with('success', $summary)->with('rejected', $rejected);
     }
 }

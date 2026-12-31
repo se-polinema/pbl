@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Enums\ProjectStatus;
 use App\Enums\TeamJoinMode;
 use App\Enums\TeamStatus;
@@ -54,6 +55,10 @@ class TeamController extends Controller
                     $team->setRelation('project', $team->project?->setVisible(['id', 'title']));
                 }
 
+                if ($team->relationLoaded('leader') && $team->leader) {
+                    UserPresenter::for($user, $team->block, $team)->on($team->leader, 'user');
+                }
+
                 return $team;
             });
 
@@ -104,17 +109,21 @@ class TeamController extends Controller
 
         $team->load(['block', 'project', 'members.user']);
 
-        $user = auth()->user();
+        $user      = auth()->user();
+        $presenter = UserPresenter::for($user, $team->block, $team);
+
+        $members = $team->members->map(fn($m) => [
+            'id'        => $m->id,
+            'user'      => $presenter->present($m->user),
+            'role'      => $m->role,
+            'joined_at' => $m->joined_at,
+            'can'       => ['remove' => $user->can('removeMember', [$team, $m->user])],
+        ]);
+        $presenter->on($team, 'members.user');
 
         return Inertia::render('Teams/Show', [
             'team'    => $team,
-            'members' => $team->members->map(fn($m) => [
-                'id'        => $m->id,
-                'user'      => $m->user->only(['id', 'name', 'nim']),
-                'role'      => $m->role,
-                'joined_at' => $m->joined_at,
-                'can'       => ['remove' => $user->can('removeMember', [$team, $m->user])],
-            ]),
+            'members' => $members,
             'can'     => Abilities::of([
                 'join'               => ['join', $team],
                 'leave'              => ['leave', $team],

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Http\Resources\User\MemberUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -33,6 +35,15 @@ class AuditLogController extends Controller
         }
 
         $logs = $query->paginate(50)->withQueryString();
+
+        // Accounts appear as resources, like everywhere else (SEC-16).
+        foreach ($logs as $log) {
+            foreach (['causer', 'subject'] as $relation) {
+                if ($log->{$relation} instanceof User) {
+                    $log->setRelation($relation, collect((new MemberUserResource($log->{$relation}))->resolve()));
+                }
+            }
+        }
 
         return Inertia::render('AuditLog/Index', [
             'logs'    => $logs,

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\PublicUserResource;
+use App\Http\Resources\User\UserPresenter;
 use App\Models\Consultation;
 use App\Models\Milestone;
 use App\Models\Team;
@@ -27,6 +29,7 @@ class ConsultationController extends Controller
                 'hold'   => ['hold', $consultation],
                 'cancel' => ['cancel', $consultation],
             ])));
+        UserPresenter::for($request->user(), $team->block, $team)->on($consultations, 'lecturer');
         $milestones    = Milestone::where('pbl_block_id', $team->pbl_block_id)->orderBy('sort_order')->get();
 
         return Inertia::render('Consultations/Index', [
@@ -35,7 +38,8 @@ class ConsultationController extends Controller
             'milestones'    => $milestones,
             // Only a student's request has to name a lecturer.
             'lecturers'     => $this->asksForLecturer($request, $team)
-                ? $team->block->blockLecturers()->with('user')->get()->pluck('user')->unique('id')->values()->map->only(['id', 'name'])
+                ? $team->block->blockLecturers()->with('user')->get()->pluck('user')->unique('id')->values()
+                    ->map(fn (User $lecturer) => (new PublicUserResource($lecturer))->resolve())
                 : [],
             'can'           => Abilities::of(['create' => ['create', [Consultation::class, $team]]]),
         ]);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Models\PblBlock;
 use App\Models\TeachingEvaluation;
 use App\Models\User;
@@ -20,6 +21,8 @@ class TeachingEvaluationController extends Controller
 
         $student   = auth()->user();
         $lecturers = $pblBlock->blockLecturers()->with('user', 'course')->get();
+
+        UserPresenter::for($student, $pblBlock)->on($lecturers, 'user');
 
         return Inertia::render('TeachingEvaluation/Index', [
             'block'             => $pblBlock->load('academicTerm', 'studyProgram'),

@@ -17,7 +17,8 @@ class DemoSiakadClient implements SiakadClient
 
     public function verify(string $username, #[\SensitiveParameter] string $password): ?array
     {
-        if (! str_starts_with($username, self::NIM_PREFIX)) {
+        // The container binds this class in local and testing only; this holds if that changes.
+        if (! app()->environment(['local', 'testing']) || ! str_starts_with($username, self::NIM_PREFIX)) {
             return null;
         }
 

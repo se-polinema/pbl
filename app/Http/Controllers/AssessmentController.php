@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Models\Assessment;
 use App\Models\Rubric;
 use App\Models\Team;
@@ -48,6 +49,8 @@ class AssessmentController extends Controller
 
         $assessments     = $team->assessments()->with('rubric.course', 'evaluator')->get();
         $integratedScore = $this->grading->integratedProjectScore($team);
+
+        UserPresenter::for(auth()->user(), $team->block, $team)->on($assessments, 'evaluator');
 
         return Inertia::render('Assessments/Show', [
             'team'            => $team->load('project'),

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +18,8 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         return Inertia::render('Profile/Edit', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => ! $request->user()->hasVerifiedEmail(),
+            'usesPassword' => $request->user()->usesPassword(),
             'status' => session('status'),
         ]);
     }
@@ -45,6 +45,9 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Student and staff accounts are managed by an admin.
+        abort_unless($request->user()->usesPassword(), 403);
+
         $request->validate([
             'password' => ['required', 'current_password'],
         ]);

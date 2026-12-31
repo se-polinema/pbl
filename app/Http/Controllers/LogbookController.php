@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Enums\EvidenceType;
 use App\Models\Logbook;
 use App\Models\Milestone;
@@ -50,6 +51,8 @@ class LogbookController extends Controller
             ])->values();
 
         $milestones = Milestone::where('pbl_block_id', $team->pbl_block_id)->orderBy('sort_order')->get();
+
+        UserPresenter::for($user, $team->block, $team)->on($logbooks->getCollection(), 'user');
 
         return Inertia::render('Logbook/Index', [
             'team'             => $team->load('project'),

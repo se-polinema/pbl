@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 /** What earlier demo seeders created, under the names later ones look it up by. */
 class DemoWorld
 {
-    public const DOMAIN = 'demo.test';
+    public const DOMAIN = User::DEMO_DOMAIN;
 
     public const STUDENTS = 62;
 

@@ -39,6 +39,8 @@ return [
         'client_id'     => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect'      => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+        // Workspace domain of staff accounts; checked against the ID token's hd claim.
+        'staff_domain'  => env('GOOGLE_STAFF_DOMAIN', 'polinema.ac.id'),
     ],
 
     'siakad' => [

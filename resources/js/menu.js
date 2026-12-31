@@ -7,6 +7,7 @@ import {
     ShieldCheck,
     ScrollText,
     Settings2,
+    UserCog,
 } from 'lucide-vue-next';
 
 export const menuGroups = [
@@ -30,7 +31,8 @@ export const menuGroups = [
     {
         heading: 'Admin',
         items: [
-            { label: 'Settings', routeName: 'admin.settings', icon: Settings2, can: 'manageSettings' },
+            { label: 'Staff accounts', routeName: 'admin.staff.index', icon: UserCog,   can: 'manageStaff' },
+            { label: 'Settings',       routeName: 'admin.settings',    icon: Settings2, can: 'manageSettings' },
         ],
     },
 ];

@@ -22,7 +22,7 @@
         </script>
 
         <!-- Scripts -->
-        @routes
+        @routes(\App\Support\Access\ZiggyGroups::for(auth()->user()))
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
     </head>

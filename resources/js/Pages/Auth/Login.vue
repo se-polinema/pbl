@@ -5,7 +5,8 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 defineProps({
     canResetPassword: {
@@ -18,7 +19,14 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    // The email and password form: invited partners and the administrator only.
+    passwordForm: {
+        type: Boolean,
+        default: false,
+    },
 });
+
+const rememberGoogle = ref(false);
 
 const form = useForm({
     email: '',
@@ -41,7 +49,14 @@ const submit = () => {
             {{ status }}
         </div>
 
-        <form @submit.prevent="submit">
+        <InputError class="mb-4" :message="usePage().props.errors.google" />
+
+        <form v-if="passwordForm" @submit.prevent="submit">
+            <p class="mb-4 text-sm text-gray-600">
+                For invited industry partners and the administrator. Students and staff use the
+                <Link :href="route('login')" class="underline hover:text-gray-900">other sign-in options</Link>.
+            </p>
+
             <div>
                 <InputLabel for="email" value="Email" />
 
@@ -101,14 +116,9 @@ const submit = () => {
             </div>
         </form>
 
-        <div class="mt-6">
-            <div class="relative flex items-center">
-                <div class="flex-1 border-t border-gray-200"></div>
-                <span class="mx-3 text-xs text-gray-400">atau</span>
-                <div class="flex-1 border-t border-gray-200"></div>
-            </div>
+        <div v-else>
             <div class="mt-4 space-y-2">
-                <a :href="route('auth.google')"
+                <a :href="route('auth.google', rememberGoogle ? { remember: 1 } : {})"
                     class="flex items-center justify-center gap-3 w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition">
                     <svg class="w-4 h-4" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -118,6 +128,10 @@ const submit = () => {
                     </svg>
                     Masuk dengan Google Polinema
                 </a>
+                <label class="flex items-center">
+                    <Checkbox name="remember_google" v-model:checked="rememberGoogle" />
+                    <span class="ms-2 text-sm text-gray-600">Remember me</span>
+                </label>
                 <template v-if="siakadEnabled">
                     <a :href="route('login.siakad')"
                         class="flex items-center justify-center gap-3 w-full border border-indigo-200 rounded-lg px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 transition">
@@ -125,6 +139,11 @@ const submit = () => {
                     </a>
                 </template>
             </div>
+            <p class="mt-6 text-center text-xs text-gray-500">
+                <Link :href="route('login.partner')" class="underline hover:text-gray-900">
+                    Industry partner or administrator sign-in
+                </Link>
+            </p>
         </div>
     </GuestLayout>
 </template>

@@ -201,5 +201,17 @@ function authorizationMatrix(): array
         'audit-log.index' => $get(fn () => route('audit-log.index'), ['admin']),
         'admin.settings' => $get(fn () => route('admin.settings'), ['admin']),
         'admin.settings.update' => $post(fn () => route('admin.settings.update'), ['admin'], fn () => ['siakad_login_enabled' => true]),
+
+        // Staff accounts
+        'admin.staff.index' => $get(fn () => route('admin.staff.index'), ['admin']),
+        'admin.staff.store' => $post(fn () => route('admin.staff.store'), ['admin'], fn () => [
+            'name' => 'New', 'email' => 'new@polinema.ac.id', 'roles' => ['lecturer'],
+        ]),
+        'admin.staff.import' => $post(fn () => route('admin.staff.import'), ['admin'], fn () => [
+            'file' => UploadedFile::fake()->createWithContent('staff.csv', "name,email,roles\nNew,new@polinema.ac.id,lecturer\n"),
+        ]),
+        'admin.staff.update' => $row('PATCH', fn ($w) => route('admin.staff.update', $w->lecturer), ['admin'], fn () => [
+            'name' => 'Renamed', 'roles' => ['lecturer'],
+        ]),
     ];
 }

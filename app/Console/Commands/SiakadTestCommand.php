@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\Http;
  *
  * Usage:
  *   php artisan siakad:test <username>
- *   php artisan siakad:test <username> --endpoint=https://other.host/path
+ *
+ * Runs in the local environment only, against the configured endpoint only.
  *
  * This command can be deleted once the login flow is updated and tested.
  */
@@ -24,15 +25,20 @@ class SiakadTestCommand extends Command
 {
     protected $signature = 'siakad:test
         {username : The username to test (e.g. NIM or portal username like dian.subhi)}
-        {--endpoint= : Override the default SIAKAD endpoint URL for this run}
         {--group= : Override kd_group (default: config siakad.group = 3 MAHASISWA)}';
 
     protected $description = 'Probe the SIAKAD API with given credentials and dump the raw response (diagnostic only)';
 
     public function handle(): int
     {
+        if (! app()->environment('local')) {
+            $this->error('siakad:test sends real credentials and prints the reply; it runs in the local environment only.');
+
+            return self::FAILURE;
+        }
+
         $username = $this->argument('username');
-        $endpoint = $this->option('endpoint') ?: config('services.siakad.login_url');
+        $endpoint = config('services.siakad.login_url');
         $group    = (int) ($this->option('group') ?? config('services.siakad.group'));
 
         // Hidden interactive prompt — password never captured in shell history

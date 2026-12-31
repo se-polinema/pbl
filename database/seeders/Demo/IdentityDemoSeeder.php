@@ -57,7 +57,7 @@ class IdentityDemoSeeder extends Seeder
 
     private function account(DemoWorld $world, string $hash, string $key, string $role, array $attributes): void
     {
-        // User logs every fillable attribute, password hash included (PRD-03), so creation is not logged.
+        // Seeding is not something the audit log needs to tell.
         $user = activity()->withoutLogging(fn () => User::create($attributes + [
             'email'    => DemoWorld::email($key),
             'password' => $hash,

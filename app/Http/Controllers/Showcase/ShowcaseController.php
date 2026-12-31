@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Showcase;
 
+use App\Http\Resources\User\PublicUserResource;
 use App\Enums\CommentStatus;
 use App\Enums\ProjectVisibility;
 use App\Http\Controllers\Controller;
@@ -47,6 +48,12 @@ class ShowcaseController extends Controller
             ->firstOrFail();
 
         $this->service->recordView($project);
+
+        // SEC-17: anonymous visitors get the public fields of team members only.
+        foreach ($project->teams as $team) {
+            $team->setRelation('users', $team->users->toBase()
+                ->map(fn ($user) => collect((new PublicUserResource($user))->resolve())));
+        }
 
         return Inertia::render('Public/Showcase/ProjectPage', [
             'project'  => $project,

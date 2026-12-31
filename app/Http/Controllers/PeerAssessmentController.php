@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Models\Milestone;
 use App\Models\PeerAssessment;
 use App\Models\Team;
@@ -20,7 +21,7 @@ class PeerAssessmentController extends Controller
         Gate::authorize('viewOwn', [PeerAssessment::class, $team]);
 
         $authUser = auth()->user();
-        $members  = $team->users()->get();
+        $members  = UserPresenter::for($authUser, $team->block, $team)->many($team->users()->get());
 
         return Inertia::render('PeerAssessment/Index', [
             'team'             => $team->load('project'),
