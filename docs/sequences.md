@@ -34,15 +34,16 @@ sequenceDiagram
     GradingService->>GradingService: recomputeAttainments(team)
 
     note over GradingService: CPMK Rollup
-    GradingService->>Assessment: load all assessments for team\n(with rubric.course.cpmks)
+    GradingService->>Assessment: load all assessments for team\n(with rubric)
     loop per assessment
-        loop per criterion in rubric.definition
-            GradingService->>GradingService: acc cpmk_scores[cpmk_id]\n+= (score/4)*100 * (weight/total_weight)
+        loop per cpmk_id in rubric.definition
+            GradingService->>GradingService: score = (Σ score×weight / Σ weight) × 25\nover the criteria mapped to this CPMK only
         end
     end
     loop per cpmk_id
-        GradingService->>CpmkAttainment: updateOrCreate\n[team_id, cpmk_id]\n→ {score: avg, computed_at: now()}
+        GradingService->>CpmkAttainment: updateOrCreate\n[team_id, cpmk_id]\n→ {score: mean over assessments, computed_at: now()}
     end
+    GradingService->>CpmkAttainment: delete the team's rows nothing feeds any more
 
     note over GradingService: CPL Rollup
     GradingService->>CpmkAttainment: load all CpmkAttainments with cpmk.cpls
@@ -50,6 +51,7 @@ sequenceDiagram
         GradingService->>GradingService: avg all CPMK scores mapping to this CPL
         GradingService->>CplAttainment: updateOrCreate\n[team_id, cpl_id] → {score, computed_at}
     end
+    GradingService->>CplAttainment: delete the team's rows nothing feeds any more
 
     GradingService-->>AssessmentController: Assessment
     AssessmentController-->>Lecturer: redirect back with flash
