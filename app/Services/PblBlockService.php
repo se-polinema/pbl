@@ -86,6 +86,23 @@ class PblBlockService
     }
 
     /** A student who is already enrolled keeps their class. */
+    /**
+     * Students who can be added to the block by hand: those of its study
+     * program, or of none yet, who are not already enrolled.
+     *
+     * @return \Illuminate\Support\Collection<int, array{id: string, name: ?string, nim: ?string}>
+     */
+    public function enrollCandidates(PblBlock $block): \Illuminate\Support\Collection
+    {
+        return \App\Models\User::role('student')
+            ->where(fn ($q) => $q->where('study_program_id', $block->study_program_id)->orWhereNull('study_program_id'))
+            ->whereNotIn('id', Enrollment::where('pbl_block_id', $block->id)->select('user_id'))
+            ->orderBy('name')
+            ->get(['id', 'name', 'nim'])
+            ->map(fn ($user) => $user->only(['id', 'name', 'nim']))
+            ->values();
+    }
+
     public function enrollStudents(PblBlock $block, array $studentIds, ClassGroup $classGroup): void
     {
         if (! $classGroup->fits($block)) {

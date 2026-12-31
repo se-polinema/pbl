@@ -1,10 +1,11 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
-defineProps({
+const props = defineProps({
     block: Object,
+    candidates: { type: Array, default: () => [] },
     classGroups: { type: Array, default: () => [] },
     can: Object,
 });
@@ -15,11 +16,21 @@ const enrollForm = useForm({
     class_group_id: null,
 });
 
+const search = ref('');
+const matches = computed(() => {
+    const term = search.value.trim().toLowerCase();
+
+    return term
+        ? props.candidates.filter((s) => `${s.name ?? ''} ${s.nim ?? ''}`.toLowerCase().includes(term))
+        : props.candidates;
+});
+
 function submitEnroll(blockId) {
     enrollForm.post(route('blocks.enroll', blockId), {
         onSuccess: () => {
             showEnrollForm.value = false;
             enrollForm.reset();
+            search.value = '';
         },
     });
 }
@@ -151,20 +162,33 @@ function submitEnroll(blockId) {
                         </button>
                     </div>
                     <div v-if="showEnrollForm" class="border-b p-6">
-                        <p class="mb-2 text-sm text-gray-600">Enter student user IDs (comma-separated) and pick their class.</p>
+                        <p class="mb-2 text-sm text-gray-600">Pick the students and their class. For a whole class at once, use the import.</p>
+                        <input v-model="search" type="search" aria-label="Search students" placeholder="Search name or NIM"
+                            class="mb-2 w-full rounded-md border-gray-300 text-sm" />
+                        <ul class="mb-3 max-h-56 overflow-y-auto rounded-md border border-gray-200">
+                            <li v-for="student in matches" :key="student.id">
+                                <label class="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-gray-50">
+                                    <input v-model="enrollForm.student_ids" type="checkbox" :value="student.id" class="rounded border-gray-300 text-indigo-600" />
+                                    <span class="flex-1">{{ student.name ?? '(no name yet)' }}</span>
+                                    <span class="text-xs text-gray-500">{{ student.nim }}</span>
+                                </label>
+                            </li>
+                            <li v-if="!matches.length" class="px-3 py-2 text-sm text-gray-500">
+                                {{ candidates.length ? 'No student matches.' : 'Every student of this program is already enrolled.' }}
+                            </li>
+                        </ul>
                         <div class="flex gap-3">
                             <select v-model="enrollForm.class_group_id" aria-label="Class" class="w-40 rounded-md border-gray-300 text-sm">
                                 <option :value="null" disabled>Class</option>
                                 <option v-for="classGroup in classGroups" :key="classGroup.id" :value="classGroup.id">{{ classGroup.name }}</option>
                             </select>
-                            <button @click="submitEnroll(block.id)" :disabled="enrollForm.processing"
+                            <button @click="submitEnroll(block.id)" :disabled="enrollForm.processing || !enrollForm.student_ids.length || !enrollForm.class_group_id"
                                 class="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50">
-                                Enroll
+                                Enroll {{ enrollForm.student_ids.length || '' }}
                             </button>
                         </div>
                         <p v-for="(message, field) in enrollForm.errors" :key="field" class="mt-2 text-xs text-red-600">{{ message }}</p>
                         <p v-if="!classGroups.length" class="mt-2 text-xs text-gray-500">This program and term have no class yet. Import students to create one, or ask the program coordinator.</p>
-                        <p class="mt-2 text-xs text-gray-500">Use the API or import feature for bulk enrollment.</p>
                     </div>
                     <ul class="divide-y">
                         <li v-for="e in block.enrollments" :key="e.id" class="flex items-center justify-between px-6 py-3 text-sm">

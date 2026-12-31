@@ -107,6 +107,7 @@ class BlockController extends Controller
             'block'       => $block,
             'classGroups' => $can['enroll'] ? ClassGroup::forBlock($block)->orderBy('name')->get(['id', 'name']) : [],
             'can'         => $can,
+            'candidates'  => $can['enroll'] ? $this->blockService->enrollCandidates($block) : [],
         ]);
     }
 
