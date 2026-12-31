@@ -12,6 +12,9 @@ class ProjectFollowController extends Controller
 
     public function store(Request $request, Project $project)
     {
+        // Private projects are not revealed to exist (AUTH-8).
+        abort_unless($project->isPublic(), 404);
+
         try {
             $this->service->follow($project, $request->user());
         } catch (\DomainException $e) {

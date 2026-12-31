@@ -7,6 +7,7 @@ use App\Enums\TeamJoinMode;
 use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
 use App\Models\AcademicTerm;
+use App\Models\BlockLecturer;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Enrollment;
@@ -167,6 +168,7 @@ test('lecturer can assign enrolled student to team', function () {
     $service = app(TeamService::class);
 
     $team   = Team::factory()->forBlock($env['block']->id)->create();
+    BlockLecturer::create(['pbl_block_id' => $env['block']->id, 'user_id' => $env['lecturer']->id, 'course_id' => Course::factory()->create()->id]);
     $member = $service->assignMember($team, $env['student'], $env['lecturer']);
 
     expect($member->role)->toBe(TeamRole::Member);

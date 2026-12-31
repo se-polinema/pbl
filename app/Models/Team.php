@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\TeamRole;
 use App\Enums\TeamJoinMode;
+use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -69,6 +69,12 @@ class Team extends Model
     public function isFull(): bool
     {
         return $this->members()->count() >= $this->max_members;
+    }
+
+    /** Milestones of the team's block; lets {team}/{milestone} bindings be scoped. */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(Milestone::class, 'pbl_block_id', 'pbl_block_id');
     }
 
     public function tasks(): HasMany

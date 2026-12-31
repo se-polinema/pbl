@@ -8,7 +8,9 @@ use App\Models\Milestone;
 use App\Models\Team;
 use App\Services\EvidenceVerifier;
 use App\Services\LogbookService;
+use App\Support\Access\Abilities;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -21,26 +23,55 @@ class LogbookController extends Controller
 
     public function index(Request $request, Team $team)
     {
-        $logbooks   = $team->logbooks()->with('evidences', 'user', 'milestone')->latest()->paginate(20);
+        Gate::authorize('viewAny', [Logbook::class, $team]);
+
+        $user    = $request->user();
+        $seesAll = Gate::allows('viewAll', [Logbook::class, $team]);
+
+        $logbooks = $team->logbooks()->with('evidences', 'user', 'milestone')
+            ->when(! $seesAll, fn ($q) => $q->where('user_id', $user->id))
+            ->latest()
+            ->paginate(20)
+            ->through(fn (Logbook $logbook) => $logbook->setAttribute('can', Abilities::of([
+                'update' => ['update', $logbook],
+                'review' => ['review', $logbook],
+            ])));
+
+        // Of teammates' weeks a student sees the status only (D49).
+        $teammateStatuses = $seesAll ? [] : $team->logbooks()->with('user')
+            ->where('user_id', '!=', $user->id)
+            ->orderByDesc('week')
+            ->get()
+            ->map(fn (Logbook $logbook) => [
+                'user_id' => $logbook->user_id,
+                'name'    => $logbook->user?->name,
+                'week'    => $logbook->week,
+                'status'  => $logbook->status,
+            ])->values();
+
         $milestones = Milestone::where('pbl_block_id', $team->pbl_block_id)->orderBy('sort_order')->get();
 
         return Inertia::render('Logbook/Index', [
-            'team'       => $team->load('project'),
-            'logbooks'   => $logbooks,
-            'milestones' => $milestones,
+            'team'             => $team->load('project'),
+            'logbooks'         => $logbooks,
+            'teammateStatuses' => $teammateStatuses,
+            'milestones'       => $milestones,
+            'can'              => Abilities::of(['create' => ['create', [Logbook::class, $team]]]),
         ]);
     }
 
     public function store(Request $request, Team $team)
     {
+        Gate::authorize('create', [Logbook::class, $team]);
+
         $data = $request->validate([
-            'milestone_id' => 'required|exists:milestones,id',
+            'milestone_id' => 'required|integer',
             'week'         => 'required|integer|min:1|max:16',
             'activity'     => 'required|string',
             'hours'        => 'required|numeric|min:0.5|max:24',
         ]);
 
-        $milestone = Milestone::findOrFail($data['milestone_id']);
+        $milestone = $team->block->milestones()->findOrFail($data['milestone_id']);
         $this->logbookService->create($team, $request->user(), $milestone, $data);
 
         return back()->with('success', 'Logbook entry created.');
@@ -48,6 +79,8 @@ class LogbookController extends Controller
 
     public function addEvidence(Request $request, Logbook $logbook)
     {
+        Gate::authorize('update', $logbook);
+
         $data = $request->validate([
             'type'        => ['required', Rule::enum(EvidenceType::class)],
             'ref'         => 'nullable|string',
@@ -62,18 +95,24 @@ class LogbookController extends Controller
 
     public function submit(Request $request, Logbook $logbook)
     {
+        Gate::authorize('update', $logbook);
+
         $this->logbookService->submit($logbook, $this->verifier);
         return back()->with('success', 'Logbook submitted.');
     }
 
     public function verify(Request $request, Logbook $logbook)
     {
+        Gate::authorize('review', $logbook);
+
         $this->logbookService->verify($logbook, $request->user());
         return back()->with('success', 'Logbook verified.');
     }
 
     public function reject(Request $request, Logbook $logbook)
     {
+        Gate::authorize('review', $logbook);
+
         $data = $request->validate(['reason' => 'required|string']);
         $this->logbookService->reject($logbook, $request->user(), $data['reason']);
         return back()->with('success', 'Logbook rejected.');

@@ -33,7 +33,7 @@
             <td class="px-6 py-4">
               <Link v-if="ms.deliverables[0]" :href="route('deliverables.show', ms.deliverables[0].id)"
                 class="text-indigo-600 hover:text-indigo-900 text-sm mr-3">Lihat</Link>
-              <button v-if="!ms.deliverables[0] || ms.deliverables[0].status === 'revision_requested'"
+              <button v-if="can.submit && (!ms.deliverables[0] || ms.deliverables[0].status === 'revision_requested')"
                 @click="openSubmitModal(ms)"
                 class="text-sm bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700">
                 {{ ms.deliverables[0] ? 'Revisi' : 'Kumpulkan' }}
@@ -81,7 +81,7 @@
 import { ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 
-const props = defineProps({ team: Object, milestones: Array })
+const props = defineProps({ team: Object, milestones: Array, can: Object })
 
 const showModal = ref(false)
 const selectedMilestone = ref(null)

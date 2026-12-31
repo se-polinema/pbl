@@ -3,6 +3,7 @@
 use App\Enums\DeliverableStatus;
 use App\Enums\RevisionRequestStatus;
 use App\Models\Assessment;
+use App\Models\BlockLecturer;
 use App\Models\Course;
 use App\Models\Cpl;
 use App\Models\CplAttainment;
@@ -37,6 +38,7 @@ function seedBaseAndGetModels(): array
     $block  = PblBlock::factory()->create();
     $course = Course::factory()->create();
     $block->courses()->attach($course);
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $lecturer->id, 'course_id' => $course->id]);
     $cpmk = Cpmk::factory()->create(['course_id' => $course->id]);
     $cpmk->cpls()->attach(Cpl::factory()->create(['study_program_id' => $block->study_program_id]));
 

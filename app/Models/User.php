@@ -25,6 +25,7 @@ class User extends Authenticatable
         'name', 'email', 'password',
         'nim', 'nip', 'google_id',
         'avatar', 'phone', 'auth_provider',
+        'study_program_id', 'department_id',
     ];
 
     protected $hidden = ['password', 'remember_token'];

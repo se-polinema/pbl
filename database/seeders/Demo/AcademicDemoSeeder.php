@@ -38,6 +38,11 @@ class AcademicDemoSeeder extends Seeder
         $world->ti  = $program('TI', 'Teknik Informatika');
         $world->sib = $program('SIB', 'Sistem Informasi Bisnis');
 
+        // Program and department scope of the demo heads (PRD-02).
+        foreach (['coordinator' => ['study_program_id' => $world->ti->id], 'kaprodi' => ['study_program_id' => $world->ti->id], 'kajur' => ['department_id' => $world->department->id]] as $key => $scope) {
+            $world->user($key)->forceFill($scope)->saveQuietly();
+        }
+
         foreach (self::COURSES as $code => $courses) {
             $programId = $code === 'TI' ? $world->ti->id : $world->sib->id;
 

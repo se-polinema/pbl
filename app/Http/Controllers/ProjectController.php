@@ -3,13 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Enums\BlockStatus;
+use App\Enums\ProposalStatus;
 use App\Http\Requests\ApproveProposalRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\PblBlock;
 use App\Models\Project;
 use App\Models\ProjectProposal;
 use App\Services\ProposalService;
+use App\Support\Access\Abilities;
+use App\Support\Access\Scope;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,15 +23,19 @@ class ProjectController extends Controller
 
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', Project::class);
+
         $termId = app(\App\Services\TermContext::class)->currentId();
 
         $projects = Project::with(['pblBlock', 'proposedBy', 'latestProposal'])
             ->when($termId, fn ($q) => $q->forTerm($termId))
+            ->tap(fn ($q) => app(Scope::class)->visibleProjects($q, $request->user()))
             ->latest()
             ->paginate(15);
 
         return Inertia::render('Projects/Index', [
             'projects' => $projects,
+            'can'      => Abilities::of(['create' => ['create', Project::class]]),
         ]);
     }
 
@@ -36,9 +44,13 @@ class ProjectController extends Controller
         $blockId = $request->query('block_id');
         $block = $blockId ? PblBlock::with('blockCourses.course')->findOrFail($blockId) : null;
 
+        $block ? Gate::authorize('propose', [Project::class, $block]) : Gate::authorize('create', Project::class);
+
         return Inertia::render('Projects/Create', [
             'block'  => $block,
-            'blocks' => PblBlock::where('status', BlockStatus::Proposal)->get(['id', 'name']),
+            'blocks' => PblBlock::where('status', BlockStatus::Proposal)->get()
+                ->filter(fn (PblBlock $candidate) => Gate::allows('propose', [Project::class, $candidate]))
+                ->map->only(['id', 'name'])->values(),
         ]);
     }
 
@@ -55,6 +67,8 @@ class ProjectController extends Controller
 
     public function show(Project $project): Response
     {
+        Gate::authorize('view', $project);
+
         $project->load([
             'pblBlock.studyProgram',
             'proposedBy',
@@ -67,6 +81,9 @@ class ProjectController extends Controller
 
         return Inertia::render('Projects/Show', [
             'project' => $project,
+            'can'     => [
+                'review' => $project->latestProposal !== null && Gate::allows('review', $project->latestProposal),
+            ],
         ]);
     }
 
@@ -79,7 +96,7 @@ class ProjectController extends Controller
 
     public function reject(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
     {
-        $this->proposalService->review($proposal, $request->user(), 'rejected', $request->input('reviewer_notes'));
+        $this->proposalService->review($proposal, $request->user(), ProposalStatus::Rejected, $request->input('reviewer_notes'));
 
         return back()->with('success', 'Proposal rejected.');
     }

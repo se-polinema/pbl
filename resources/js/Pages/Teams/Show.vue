@@ -1,21 +1,20 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, useForm, router } from '@inertiajs/vue3';
+import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
     team: Object,
     members: Array,
+    can: Object,
 });
 
 const assignMemberForm = useForm({ user_id: '' });
 const assignProjectForm = useForm({ project_id: '' });
 const transferForm = useForm({ user_id: '' });
 
-const currentUserIsLeader = computed(() => {
-    // Will be injected via page props in a real setup; simplified here
-    return false;
-});
+const page = usePage();
+const isMember = computed(() => props.members.some(m => m.user.id === page.props.auth?.user?.id));
 
 function joinTeam() {
     router.post(route('teams.join', props.team.id));
@@ -28,9 +27,16 @@ function leaveTeam() {
 }
 
 function removeMember(userId) {
-    if (confirm('Hapus anggota ini dari tim?')) {
-        router.delete(route('teams.members.remove', { team: props.team.id, user: userId }));
+    const url = route('teams.members.remove', { team: props.team.id, user: userId });
+
+    // Past forming, the reason is required and logged.
+    if (props.team.status === 'forming') {
+        if (confirm('Hapus anggota ini dari tim?')) router.delete(url);
+        return;
     }
+
+    const reason = prompt('Alasan mengeluarkan anggota ini:');
+    if (reason?.trim()) router.delete(url, { data: { reason } });
 }
 
 function submitAssignMember() {
@@ -100,13 +106,14 @@ function submitTransferLeadership() {
 
                     <div class="mt-4 flex gap-2">
                         <button
-                            v-if="team.join_mode === 'open' && team.status === 'forming'"
+                            v-if="can.join && !isMember"
                             @click="joinTeam"
                             class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
                         >
                             Bergabung
                         </button>
                         <button
+                            v-if="can.leave"
                             @click="leaveTeam"
                             class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
                         >
@@ -145,6 +152,7 @@ function submitTransferLeadership() {
                                 <td class="py-2 text-gray-500">{{ m.joined_at ? new Date(m.joined_at).toLocaleDateString('id-ID') : '-' }}</td>
                                 <td class="py-2">
                                     <button
+                                        v-if="m.can.remove"
                                         @click="removeMember(m.user.id)"
                                         class="text-xs text-red-500 hover:underline"
                                     >
@@ -157,7 +165,7 @@ function submitTransferLeadership() {
                 </div>
 
                 <!-- Assign Member (staff) -->
-                <div class="rounded-lg bg-white p-6 shadow">
+                <div v-if="can.assignMember" class="rounded-lg bg-white p-6 shadow">
                     <h3 class="mb-3 font-semibold text-gray-700">Tambah Anggota (Dosen)</h3>
                     <form @submit.prevent="submitAssignMember" class="flex gap-3">
                         <input
@@ -179,7 +187,7 @@ function submitTransferLeadership() {
                 </div>
 
                 <!-- Assign Project -->
-                <div v-if="team.status === 'forming'" class="rounded-lg bg-white p-6 shadow">
+                <div v-if="can.assignProject && team.status === 'forming'" class="rounded-lg bg-white p-6 shadow">
                     <h3 class="mb-3 font-semibold text-gray-700">Tetapkan Proyek</h3>
                     <form @submit.prevent="submitAssignProject" class="flex gap-3">
                         <input
@@ -200,7 +208,7 @@ function submitTransferLeadership() {
                 </div>
 
                 <!-- Transfer Leadership -->
-                <div class="rounded-lg bg-white p-6 shadow">
+                <div v-if="can.transferLeadership" class="rounded-lg bg-white p-6 shadow">
                     <h3 class="mb-3 font-semibold text-gray-700">Pindah Kepemimpinan</h3>
                     <form @submit.prevent="submitTransferLeadership" class="flex gap-3">
                         <input

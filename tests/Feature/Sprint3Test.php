@@ -8,6 +8,7 @@ use App\Enums\TaskPriority;
 use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
 use App\Models\AcademicTerm;
+use App\Models\BlockLecturer;
 use App\Models\ChecklistItem;
 use App\Models\Course;
 use App\Models\DeliverableTemplate;
@@ -75,6 +76,8 @@ function seedEnv3(): array
     TeamMember::create(['team_id' => $team->id, 'user_id' => $student->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);
 
     $milestone = $block->milestones()->where('is_proposal', true)->first();
+
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $lecturer->id, 'course_id' => Course::factory()->create()->id]);
 
     return compact('block', 'lecturer', 'student', 'team', 'milestone');
 }
@@ -282,12 +285,12 @@ it('acknowledges feedback as team member', function () {
         ->and($updated->acknowledged_at)->not->toBeNull();
 });
 
-it('resolves feedback as lecturer', function () {
+it('resolves feedback as a team member', function () {
     $env     = seedEnv3();
     $service = app(MilestoneService::class);
 
     $fb = $service->addFeedback($env['milestone'], $env['team'], $env['lecturer'], 'Sudah diperbaiki?');
-    $updated = $service->resolveFeedback($fb, $env['lecturer']);
+    $updated = $service->resolveFeedback($fb, $env['student']);
 
     expect($updated->status)->toBe(FeedbackStatus::Resolved)
         ->and($updated->resolved_at)->not->toBeNull();

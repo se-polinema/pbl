@@ -7,6 +7,7 @@ use App\Models\PblBlock;
 use App\Services\PblBlockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -16,6 +17,8 @@ class StudentImportController extends Controller
 
     public function show(PblBlock $pblBlock)
     {
+        Gate::authorize('import', $pblBlock);
+
         return Inertia::render('Students/Import', [
             'block'    => $pblBlock->load('academicTerm', 'studyProgram'),
             'enrolled' => $pblBlock->enrollments()->count(),
@@ -24,6 +27,8 @@ class StudentImportController extends Controller
 
     public function import(Request $request, PblBlock $pblBlock)
     {
+        Gate::authorize('import', $pblBlock);
+
         $request->validate([
             'file'       => 'required|file|mimes:xlsx,xls,csv|max:5120',
             'class_name' => 'nullable|string|max:20',

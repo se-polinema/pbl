@@ -15,6 +15,7 @@ class ConsultationService
         $consultation = Consultation::create([
             'team_id'      => $team->id,
             'lecturer_id'  => $lecturer->id,
+            'requested_by_id' => $data['requested_by_id'] ?? $lecturer->id,
             'milestone_id' => $milestone->id,
             'scheduled_at' => $data['scheduled_at'],
             'topic'        => $data['topic'],

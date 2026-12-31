@@ -188,9 +188,6 @@ it('seeds the whole scenario', function () {
         [route('deliverables.index', $team), 'milestones'],
         [route('logbooks.index', $team), 'logbooks.data'],
         [route('consultations.index', $team), 'consultations'],
-        [route('contributions.show', $team), 'contributions'],
-        [route('assessments.show', $team), 'assessments'],
-        [route('assessments.attainments', $team), 'cpmkAttainments'],
         [route('originality.show', $team), 'checks'],
     ];
 
@@ -201,7 +198,18 @@ it('seeds the whole scenario', function () {
         [route('dashboard'), 'student.myTasks'],
         [route('dashboard'), 'student.upcomingMilestones'],
     ]);
+    // Students see grades only once their block has released them.
+    $gradePages = fn (Models\Team $of) => [
+        [route('contributions.show', $of), 'contributions'],
+        [route('assessments.show', $of), 'assessments'],
+        [route('assessments.attainments', $of), 'cpmkAttainments'],
+    ];
+    $finishedTeam = $finished->teams()
+        ->whereHas('members', fn ($q) => $q->where('user_id', demoUser('student21')->id))
+        ->firstOrFail();
+
     assertPagesHaveData($this, demoUser('student21'), [
+        ...$gradePages($finishedTeam),
         [route('expo.show', $finished->teams()->firstOrFail()), 'feedbacks'],
         [route('teaching-evaluations.index', $finished), 'lecturers'],
     ]);
@@ -215,7 +223,7 @@ it('seeds the whole scenario', function () {
             [route('dashboard'), 'approver.upcomingConsultations'],
         ]);
     }
-    assertPagesHaveData($this, demoUser('lecturer1'), [...$teamPages, [route('rubrics.index', $block), 'rubrics']]);
+    assertPagesHaveData($this, demoUser('lecturer1'), [...$teamPages, ...$gradePages($team), [route('rubrics.index', $block), 'rubrics']]);
     assertPagesHaveData($this, demoUser('lecturer5'), [[route('dashboard'), 'approver.logbooksToVerify']]);
 
     assertPagesHaveData($this, demoUser('coordinator'), [

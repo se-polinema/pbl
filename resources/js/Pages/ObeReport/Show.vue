@@ -6,6 +6,7 @@ import { Head } from '@inertiajs/vue3';
 const props = defineProps({
     block: Object,
     report: Object,
+    can: Object,
 });
 
 const generateForm = useForm({ improvement_actions: props.report?.improvement_actions ?? '' });
@@ -43,7 +44,7 @@ const scoreColor = (score) => {
 
         <div class="py-8 max-w-5xl mx-auto px-4 space-y-6">
 
-            <div class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.generate" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-3">{{ report ? 'Regenerasi Laporan' : 'Buat Laporan OBE' }}</h3>
                 <textarea v-model="generateForm.improvement_actions"
                     placeholder="Rencana tindak lanjut (opsional)"
@@ -113,7 +114,7 @@ const scoreColor = (score) => {
 
                 <div class="bg-white rounded-lg shadow p-6">
                     <h3 class="font-semibold text-gray-700 mb-3">Rencana Tindak Lanjut</h3>
-                    <p v-if="report.status === 'finalized'" class="text-sm text-gray-700 whitespace-pre-wrap">
+                    <p v-if="report.status === 'finalized' || !can.finalize" class="text-sm text-gray-700 whitespace-pre-wrap">
                         {{ report.improvement_actions || 'Tidak ada catatan.' }}
                     </p>
                     <template v-else>

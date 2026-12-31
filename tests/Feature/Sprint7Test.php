@@ -1,5 +1,6 @@
 <?php
 
+use App\Contracts\OriginalityProvider;
 use App\Enums\DefenseStatus;
 use App\Enums\DefenseVerdict;
 use App\Enums\ExpoFeedbackType;
@@ -8,7 +9,8 @@ use App\Enums\OriginalityStatus;
 use App\Enums\ProjectSharingMode;
 use App\Enums\ProjectStatus;
 use App\Enums\TeamRole;
-use App\Contracts\OriginalityProvider;
+use App\Models\BlockLecturer;
+use App\Models\Course;
 use App\Models\Defense;
 use App\Models\DefenseScore;
 use App\Models\ExpoFeedback;
@@ -19,8 +21,8 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\DefenseService;
 use App\Services\ExpoService;
-use App\Services\OriginalityService;
 use App\Services\Originality\FakeOriginalityProvider;
+use App\Services\OriginalityService;
 use Spatie\Permission\Models\Role;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -177,6 +179,7 @@ it('rejects verdict without any panel scores', function () {
 
 it('rejects invalid verdict value', function () {
     ['team' => $team, 'milestone' => $milestone, 'lecturer' => $lecturer] = makeDefenseBlock();
+    BlockLecturer::create(['pbl_block_id' => $team->pbl_block_id, 'user_id' => $lecturer->id, 'course_id' => Course::factory()->create()->id, 'is_coordinator' => true]);
     $svc     = app(DefenseService::class);
     $defense = $svc->schedule($team, $milestone, ['scheduled_at' => '2026-01-20 09:00:00']);
     $svc->submitScore($defense, $lecturer, ['presentation' => 3, 'q_and_a' => 3, 'innovation' => 3, 'impact' => 3]);

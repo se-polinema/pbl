@@ -6,6 +6,7 @@ use App\Models\AcademicTerm;
 use App\Models\PblBlock;
 use App\Services\BlockCloneService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class BlockCloneController extends Controller
 {
@@ -13,6 +14,8 @@ class BlockCloneController extends Controller
 
     public function store(Request $request, PblBlock $pblBlock)
     {
+        Gate::authorize('clone', $pblBlock);
+
         $request->validate([
             'academic_term_id' => 'required|integer|exists:academic_terms,id',
             'name'             => 'nullable|string|max:255',

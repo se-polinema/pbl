@@ -45,6 +45,7 @@ class ExpoService
             'rating'       => $data['rating'],
             'comment'      => $data['comment'] ?? null,
             'responses'    => $data['responses'] ?? null,
+            'entered_by_id' => $data['entered_by_id'] ?? null,
             'submitted_at' => now(),
         ]);
     }

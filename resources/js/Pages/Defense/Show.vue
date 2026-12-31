@@ -8,6 +8,8 @@ const props = defineProps({
     defense: Object,
     criteria: Object,
     members: Array,
+    averageScore: Number,
+    can: Object,
 });
 
 const scheduleForm = useForm({
@@ -56,12 +58,6 @@ const verdictColors = {
     revise: 'bg-yellow-100 text-yellow-700',
     fail: 'bg-red-100 text-red-700',
 };
-
-const avgScore = () => {
-    if (!props.defense?.scores?.length) return null;
-    const sum = props.defense.scores.reduce((a, s) => a + parseFloat(s.total_score), 0);
-    return (sum / props.defense.scores.length).toFixed(1);
-};
 </script>
 
 <template>
@@ -77,10 +73,15 @@ const avgScore = () => {
                 <span :class="verdictColors[defense.verdict]" class="px-4 py-2 rounded-full font-bold text-lg">
                     {{ defense.verdict.toUpperCase() }}
                 </span>
-                <span class="text-gray-500 text-sm">Rata-rata panel: {{ avgScore() ?? '—' }}</span>
+                <span v-if="averageScore !== null" class="text-gray-500 text-sm">Rata-rata panel: {{ averageScore.toFixed(1) }}</span>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-6">
+            <div v-if="defense && !can.schedule" class="bg-white rounded-lg shadow p-6 text-sm text-gray-700">
+                <h3 class="font-semibold text-gray-700 mb-2">Jadwal Sidang</h3>
+                <p>{{ new Date(defense.scheduled_at).toLocaleString('id-ID') }} · {{ defense.location }} · {{ defense.duration_minutes }} menit</p>
+            </div>
+
+            <div v-if="can.schedule" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Jadwal Sidang</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -105,7 +106,7 @@ const avgScore = () => {
                 </button>
             </div>
 
-            <div v-if="defense" class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.score" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Nilai Panel (Saya)</h3>
                 <div v-for="(label, key) in criteriaLabels" :key="key" class="mb-3">
                     <label class="block text-sm text-gray-600 mb-1">{{ label }}</label>
@@ -142,10 +143,10 @@ const avgScore = () => {
                         </tr>
                     </tbody>
                 </table>
-                <div class="mt-2 text-right font-semibold text-indigo-700">Rata-rata: {{ avgScore() }}</div>
+                <div class="mt-2 text-right font-semibold text-indigo-700">Rata-rata: {{ averageScore?.toFixed(1) }}</div>
             </div>
 
-            <div v-if="defense && !defense.verdict" class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.verdict && !defense.verdict" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Tetapkan Verdict</h3>
                 <div class="flex gap-3 mb-3">
                     <button v-for="v in ['pass','revise','fail']" :key="v"

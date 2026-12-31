@@ -1,9 +1,15 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
+
+import { useForm } from '@inertiajs/vue3';
+
+const joinForm = useForm({});
 
 defineProps({
     teams: Object,
+    createBlockId: [Number, null],
+    can: Object,
     blockId: [String, Number, null],
 });
 </script>
@@ -15,7 +21,8 @@ defineProps({
             <div class="flex items-center justify-between">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">Tim PBL</h2>
                 <Link
-                    :href="route('teams.create', blockId ? { block_id: blockId } : {})"
+                    v-if="can.create"
+                    :href="route('teams.create', { block_id: createBlockId })"
                     class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
                 >
                     Buat Tim
@@ -59,7 +66,16 @@ defineProps({
                             <span>{{ team.join_mode === 'open' ? 'Terbuka' : 'Ditugaskan dosen' }}</span>
                         </div>
 
+                        <button
+                            v-if="team.can.join"
+                            :disabled="joinForm.processing"
+                            @click="joinForm.post(route('teams.join', team.id))"
+                            class="mt-3 block w-full text-center text-sm font-medium text-indigo-600 hover:underline disabled:opacity-50"
+                        >
+                            Gabung Tim
+                        </button>
                         <Link
+                            v-if="team.can.view"
                             :href="route('teams.show', team.id)"
                             class="mt-3 block text-center text-sm font-medium text-indigo-600 hover:underline"
                         >

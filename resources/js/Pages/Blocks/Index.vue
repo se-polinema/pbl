@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
     blocks: Object,
+    can: Object,
 });
 </script>
 
@@ -15,6 +16,7 @@ defineProps({
             <div class="flex items-center justify-between">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">PBL Blocks</h2>
                 <Link
+                    v-if="can.create"
                     :href="route('blocks.create')"
                     class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
                 >

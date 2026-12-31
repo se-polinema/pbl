@@ -2,17 +2,17 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PblBlock;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBlockRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return $this->user()->hasAnyRole(['kaprodi', 'kajur', 'program_coordinator']);
+        $programId = $this->input('study_program_id');
+
+        return $this->user()->can('create', [PblBlock::class, is_numeric($programId) ? (int) $programId : null]);
     }
 
     public function rules(): array

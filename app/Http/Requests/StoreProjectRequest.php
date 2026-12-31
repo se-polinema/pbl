@@ -4,18 +4,22 @@ namespace App\Http\Requests;
 
 use App\Enums\ProjectSharingMode;
 use App\Enums\ProjectType;
+use App\Models\PblBlock;
+use App\Models\Project;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreProjectRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return $this->user()->hasAnyRole(['student', 'lecturer', 'program_coordinator', 'kaprodi', 'kajur']);
+        $block = PblBlock::find($this->integer('pbl_block_id'));
+
+        // Without a block, validation reports it to anyone who may propose at all.
+        return $block
+            ? $this->user()->can('propose', [Project::class, $block])
+            : $this->user()->can('create', Project::class);
     }
 
     public function rules(): array

@@ -7,6 +7,7 @@ const props = defineProps({
     team: Object,
     contributions: Array,
     individualGrades: Array,
+    can: Object,
 });
 
 const form = useForm({});
@@ -25,7 +26,7 @@ function recalculate() {
 
         <div class="py-8 max-w-5xl mx-auto px-4 space-y-6">
 
-            <div class="flex justify-end">
+            <div v-if="can.recalculate" class="flex justify-end">
                 <PrimaryButton :disabled="form.processing" @click="recalculate">Hitung Ulang</PrimaryButton>
             </div>
 

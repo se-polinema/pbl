@@ -7,7 +7,10 @@ use App\Models\Defense;
 use App\Models\Milestone;
 use App\Models\Team;
 use App\Services\DefenseService;
+use App\Support\Access\Abilities;
+use App\Support\Access\Scope;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -17,22 +20,44 @@ class DefenseController extends Controller
 
     public function show(Team $team, Milestone $milestone)
     {
+        Gate::authorize('view', [Defense::class, $team, $milestone]);
+
         $defense = $team->defenses()
             ->where('milestone_id', $milestone->id)
             ->with('scores.panelist')
             ->first();
 
+        $average = $defense?->scores->isNotEmpty() ? round((float) $defense->scores->avg('total_score'), 2) : null;
+
+        // Students see the verdict, and their total after release; never the panel (D18).
+        if ($defense && ! Gate::allows('viewPanel', [Defense::class, $team])) {
+            $defense->setRelation('scores', $defense->scores->take(0));
+            $defense->makeHidden('panel_user_ids');
+
+            if (! app(Scope::class)->gradesReleased($team->block)) {
+                $average = null;
+            }
+        }
+
         return Inertia::render('Defense/Show', [
-            'team'      => $team->load('project'),
-            'milestone' => $milestone,
-            'defense'   => $defense,
-            'criteria'  => $this->service->criteria(),
-            'members'   => $team->users()->get(),
+            'team'         => $team->load('project'),
+            'milestone'    => $milestone,
+            'defense'      => $defense,
+            'averageScore' => $average,
+            'criteria'     => $this->service->criteria(),
+            'members'      => $team->users()->get(),
+            'can'          => [
+                'schedule' => Gate::allows('schedule', [Defense::class, $team]),
+                'score'    => $defense !== null && Gate::allows('score', $defense),
+                'verdict'  => $defense !== null && Gate::allows('verdict', $defense),
+            ],
         ]);
     }
 
     public function schedule(Request $request, Team $team, Milestone $milestone)
     {
+        Gate::authorize('schedule', [Defense::class, $team]);
+
         $request->validate([
             'scheduled_at'     => 'required|date',
             'location'         => 'nullable|string|max:255',
@@ -52,6 +77,8 @@ class DefenseController extends Controller
 
     public function score(Request $request, Defense $defense)
     {
+        Gate::authorize('score', $defense);
+
         $request->validate([
             'scores.presentation' => 'required|integer|between:1,4',
             'scores.q_and_a'      => 'required|integer|between:1,4',
@@ -76,6 +103,8 @@ class DefenseController extends Controller
 
     public function verdict(Request $request, Defense $defense)
     {
+        Gate::authorize('verdict', $defense);
+
         $request->validate([
             'verdict'       => ['required', Rule::enum(DefenseVerdict::class)],
             'verdict_notes' => 'nullable|string',

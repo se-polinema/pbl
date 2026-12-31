@@ -104,7 +104,7 @@ class SubmissionsDemoSeeder extends Seeder
                 $this->milestones->approveGate($team->gates()->where('milestone_id', $milestone->id)->firstOrFail(), $lecturer, $note);
 
                 $feedback = $this->milestones->addFeedback($milestone, $team, $lecturer, 'Pertahankan pencatatan keputusan desain tim.');
-                $this->milestones->resolveFeedback($feedback, $lecturer);
+                $this->milestones->resolveFeedback($feedback, $team->users()->firstOrFail());
             });
         }
 

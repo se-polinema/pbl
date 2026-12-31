@@ -6,6 +6,9 @@ use App\Http\Controllers\DefenseController;
 use App\Http\Controllers\ExpoController;
 use App\Http\Controllers\OriginalityController;
 use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\BlockCloneController;
+use App\Http\Controllers\ObeReportController;
+use App\Http\Controllers\TeachingEvaluationController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ContributionController;
@@ -46,13 +49,72 @@ Route::get('/', [ShowcaseController::class, 'home'])->name('showcase.home');
 Route::get('/showcase', [ShowcaseController::class, 'browse'])->name('showcase.browse');
 Route::get('/showcase/{slug}', [ShowcaseController::class, 'show'])->name('showcase.show');
 Route::post('/showcase/{project}/clap', [ClapController::class, 'store'])->name('showcase.clap');
-Route::post('/showcase/{project}/comments', [CommentController::class, 'store'])->name('showcase.comments.store');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+// Signed-in users of every role. Each action authorizes itself through a policy
+// (PRD-02); role middleware below is only the second line of defense.
+Route::middleware(['auth'])->scopeBindings()->group(function () {
+    // Staff-only areas. Registered first so /blocks/create precedes /blocks/{block}.
+    Route::middleware('role:lecturer|program_coordinator|kaprodi|kajur|admin')->group(function () {
+        Route::get('/blocks/create', [BlockController::class, 'create'])->name('blocks.create');
+        Route::post('/blocks', [BlockController::class, 'store'])->name('blocks.store');
+        Route::post('/blocks/{block}/enroll', [BlockController::class, 'enroll'])->name('blocks.enroll');
+        Route::post('/proposals/{proposal}/approve', [ProjectController::class, 'approve'])->name('proposals.approve');
+        Route::post('/proposals/{proposal}/reject', [ProjectController::class, 'reject'])->name('proposals.reject');
+        Route::post('/teams/{team}/members', [TeamController::class, 'assignMember'])->name('teams.members.assign');
+        Route::post('/milestones/{milestone}/open', [MilestoneController::class, 'open'])->name('milestones.open');
+        Route::post('/milestones/{milestone}/close', [MilestoneController::class, 'close'])->name('milestones.close');
+        Route::post('/milestone-gates/{gate}/approve', [MilestoneController::class, 'approveGate'])->name('milestone-gates.approve');
+        Route::post('/milestone-gates/{gate}/reject', [MilestoneController::class, 'rejectGate'])->name('milestone-gates.reject');
+        Route::post('/milestones/{milestone}/feedback', [MilestoneController::class, 'addFeedback'])->name('milestones.feedback.add');
+        Route::post('/deliverables/{deliverable}/revision', [DeliverableController::class, 'requestRevision'])->name('deliverables.revision');
+        Route::post('/deliverables/{deliverable}/accept', [DeliverableController::class, 'accept'])->name('deliverables.accept');
+        Route::post('/deliverables/{deliverable}/reject', [DeliverableController::class, 'reject'])->name('deliverables.reject');
+        Route::post('/blocks/{block}/rubrics', [RubricController::class, 'store'])->name('rubrics.store');
+        Route::put('/rubrics/{rubric}', [RubricController::class, 'update'])->name('rubrics.update');
+        Route::post('/teams/{team}/assessments', [AssessmentController::class, 'store'])->name('assessments.store');
+        Route::post('/logbooks/{logbook}/verify', [LogbookController::class, 'verify'])->name('logbooks.verify');
+        Route::post('/logbooks/{logbook}/reject', [LogbookController::class, 'reject'])->name('logbooks.reject');
+        Route::post('/consultations/{consultation}/hold', [ConsultationController::class, 'markHeld'])->name('consultations.hold');
+        Route::post('/teams/{team}/contributions/recalculate', [ContributionController::class, 'recalculate'])->name('contributions.recalculate');
+        Route::get('/analytics/blocks/{pblBlock}', [AnalyticsController::class, 'block'])->name('analytics.block');
+        Route::get('/analytics/programs/{studyProgram}', [AnalyticsController::class, 'program'])->name('analytics.program');
+        Route::get('/analytics/departments/{department}', [AnalyticsController::class, 'department'])->name('analytics.department');
+        Route::post('/teams/{team}/milestones/{milestone}/defense/schedule', [DefenseController::class, 'schedule'])->name('defense.schedule');
+        Route::post('/defenses/{defense}/score', [DefenseController::class, 'score'])->name('defense.score');
+        Route::post('/defenses/{defense}/verdict', [DefenseController::class, 'verdict'])->name('defense.verdict');
+        Route::post('/teams/{team}/expo/industry-feedback', [ExpoController::class, 'industryFeedback'])->name('expo.industry-feedback');
+        Route::get('/blocks/{pblBlock}/obe-report', [ObeReportController::class, 'show'])->name('obe-reports.show');
+        Route::post('/blocks/{pblBlock}/obe-report/generate', [ObeReportController::class, 'generate'])->name('obe-reports.generate');
+        Route::post('/obe-reports/{obeReport}/finalize', [ObeReportController::class, 'finalize'])->name('obe-reports.finalize');
+        Route::post('/blocks/{pblBlock}/clone', [BlockCloneController::class, 'store'])->name('blocks.clone');
+        Route::post('/projects/{project}/showcase/publish', [ShowcaseCurationController::class, 'publish'])->name('showcase.publish');
+        Route::post('/projects/{project}/showcase/feature', [ShowcaseCurationController::class, 'feature'])->name('showcase.feature');
+        Route::post('/projects/{project}/showcase/unfeature', [ShowcaseCurationController::class, 'unfeature'])->name('showcase.unfeature');
+        Route::get('/showcase/moderation/pending', [ShowcaseCurationController::class, 'pendingComments'])->name('showcase.moderation');
+        Route::post('/showcase/comments/{projectComment}/approve', [ShowcaseCurationController::class, 'approveComment'])->name('showcase.comments.approve');
+        Route::post('/showcase/comments/{projectComment}/reject', [ShowcaseCurationController::class, 'rejectComment'])->name('showcase.comments.reject');
+        Route::get('/blocks/{pblBlock}/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/blocks/{pblBlock}/reports/grades.xlsx', [ReportController::class, 'gradeExcel'])->name('reports.grades');
+        Route::get('/teams/{team}/reports/logbook.xlsx', [ReportController::class, 'logbookExcel'])->name('reports.logbook');
+        Route::get('/blocks/{pblBlock}/reports/obe.pdf', [ReportController::class, 'obePdf'])->name('reports.obe-pdf');
+        Route::get('/blocks/{pblBlock}/import-students', [StudentImportController::class, 'show'])->name('students.import');
+        Route::post('/blocks/{pblBlock}/import-students', [StudentImportController::class, 'import'])->name('students.import.post');
+    });
+
+    // Admin only. Everything under /admin goes inside this group.
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+
+        Route::prefix('admin')->group(function () {
+            Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
+            Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+        });
+    });
+
     // Semester switcher — writes active_term_id to session
     Route::post('/semester', [SemesterController::class, 'update'])->name('semester.update');
 
@@ -62,18 +124,13 @@ Route::middleware('auth')->group(function () {
 
     // PBL Blocks
     Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');
-    Route::get('/blocks/create', [BlockController::class, 'create'])->name('blocks.create');
-    Route::post('/blocks', [BlockController::class, 'store'])->name('blocks.store');
     Route::get('/blocks/{block}', [BlockController::class, 'show'])->name('blocks.show');
-    Route::post('/blocks/{block}/enroll', [BlockController::class, 'enroll'])->name('blocks.enroll');
 
     // Projects & Proposals
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
-    Route::post('/proposals/{proposal}/approve', [ProjectController::class, 'approve'])->name('proposals.approve');
-    Route::post('/proposals/{proposal}/reject', [ProjectController::class, 'reject'])->name('proposals.reject');
 
     // Teams
     Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
@@ -82,7 +139,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/teams/{team}', [TeamController::class, 'show'])->name('teams.show');
     Route::post('/teams/{team}/join', [TeamController::class, 'join'])->name('teams.join');
     Route::delete('/teams/{team}/leave', [TeamController::class, 'leave'])->name('teams.leave');
-    Route::post('/teams/{team}/members', [TeamController::class, 'assignMember'])->name('teams.members.assign');
     Route::delete('/teams/{team}/members/{user}', [TeamController::class, 'removeMember'])->name('teams.members.remove');
     Route::post('/teams/{team}/project', [TeamController::class, 'assignProject'])->name('teams.project.assign');
     Route::post('/teams/{team}/transfer-leadership', [TeamController::class, 'transferLeadership'])->name('teams.leadership.transfer');
@@ -97,12 +153,7 @@ Route::middleware('auth')->group(function () {
 
     // Milestones
     Route::get('/milestones/{milestone}', [MilestoneController::class, 'show'])->name('milestones.show');
-    Route::post('/milestones/{milestone}/open', [MilestoneController::class, 'open'])->name('milestones.open');
-    Route::post('/milestones/{milestone}/close', [MilestoneController::class, 'close'])->name('milestones.close');
-    Route::post('/milestone-gates/{gate}/approve', [MilestoneController::class, 'approveGate'])->name('milestone-gates.approve');
-    Route::post('/milestone-gates/{gate}/reject', [MilestoneController::class, 'rejectGate'])->name('milestone-gates.reject');
     Route::post('/checklist-items/{item}/toggle', [MilestoneController::class, 'toggleChecklist'])->name('checklist-items.toggle');
-    Route::post('/milestones/{milestone}/feedback', [MilestoneController::class, 'addFeedback'])->name('milestones.feedback.add');
     Route::post('/milestone-feedbacks/{feedback}/acknowledge', [MilestoneController::class, 'acknowledgeFeedback'])->name('milestone-feedbacks.acknowledge');
     Route::post('/milestone-feedbacks/{feedback}/resolve', [MilestoneController::class, 'resolveFeedback'])->name('milestone-feedbacks.resolve');
 
@@ -110,18 +161,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/teams/{team}/deliverables', [DeliverableController::class, 'index'])->name('deliverables.index');
     Route::post('/teams/{team}/deliverables', [DeliverableController::class, 'store'])->name('deliverables.store');
     Route::get('/deliverables/{deliverable}', [DeliverableController::class, 'show'])->name('deliverables.show');
-    Route::post('/deliverables/{deliverable}/revision', [DeliverableController::class, 'requestRevision'])->name('deliverables.revision');
-    Route::post('/deliverables/{deliverable}/accept', [DeliverableController::class, 'accept'])->name('deliverables.accept');
-    Route::post('/deliverables/{deliverable}/reject', [DeliverableController::class, 'reject'])->name('deliverables.reject');
 
     // Rubrics
     Route::get('/blocks/{block}/rubrics', [RubricController::class, 'index'])->name('rubrics.index');
-    Route::post('/blocks/{block}/rubrics', [RubricController::class, 'store'])->name('rubrics.store');
     Route::get('/rubrics/{rubric}', [RubricController::class, 'show'])->name('rubrics.show');
-    Route::put('/rubrics/{rubric}', [RubricController::class, 'update'])->name('rubrics.update');
 
     // Assessments & attainments
-    Route::post('/teams/{team}/assessments', [AssessmentController::class, 'store'])->name('assessments.store');
     Route::get('/teams/{team}/assessments', [AssessmentController::class, 'show'])->name('assessments.show');
     Route::get('/teams/{team}/attainments', [AssessmentController::class, 'attainments'])->name('assessments.attainments');
 
@@ -130,13 +175,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/{team}/logbooks', [LogbookController::class, 'store'])->name('logbooks.store');
     Route::post('/logbooks/{logbook}/evidence', [LogbookController::class, 'addEvidence'])->name('logbooks.evidence');
     Route::post('/logbooks/{logbook}/submit', [LogbookController::class, 'submit'])->name('logbooks.submit');
-    Route::post('/logbooks/{logbook}/verify', [LogbookController::class, 'verify'])->name('logbooks.verify');
-    Route::post('/logbooks/{logbook}/reject', [LogbookController::class, 'reject'])->name('logbooks.reject');
 
     // Consultations
     Route::get('/teams/{team}/consultations', [ConsultationController::class, 'index'])->name('consultations.index');
     Route::post('/teams/{team}/consultations', [ConsultationController::class, 'store'])->name('consultations.store');
-    Route::post('/consultations/{consultation}/hold', [ConsultationController::class, 'markHeld'])->name('consultations.hold');
     Route::post('/consultations/{consultation}/cancel', [ConsultationController::class, 'cancel'])->name('consultations.cancel');
 
     // Notifications
@@ -152,72 +194,30 @@ Route::middleware('auth')->group(function () {
 
     // Contributions
     Route::get('/teams/{team}/contributions', [ContributionController::class, 'show'])->name('contributions.show');
-    Route::post('/teams/{team}/contributions/recalculate', [ContributionController::class, 'recalculate'])->name('contributions.recalculate');
-
-    // Analytics
-    Route::get('/analytics/blocks/{pblBlock}', [AnalyticsController::class, 'block'])->name('analytics.block');
-    Route::get('/analytics/programs/{studyProgram}', [AnalyticsController::class, 'program'])->name('analytics.program');
-    Route::get('/analytics/departments/{department}', [AnalyticsController::class, 'department'])->name('analytics.department');
 
     // Defense (Sidang)
     Route::get('/teams/{team}/milestones/{milestone}/defense', [DefenseController::class, 'show'])->name('defense.show');
-    Route::post('/teams/{team}/milestones/{milestone}/defense/schedule', [DefenseController::class, 'schedule'])->name('defense.schedule');
-    Route::post('/defenses/{defense}/score', [DefenseController::class, 'score'])->name('defense.score');
-    Route::post('/defenses/{defense}/verdict', [DefenseController::class, 'verdict'])->name('defense.verdict');
 
     // Expo
     Route::get('/teams/{team}/expo', [ExpoController::class, 'show'])->name('expo.show');
     Route::post('/teams/{team}/expo/feedback', [ExpoController::class, 'feedback'])->name('expo.feedback');
-    Route::post('/teams/{team}/expo/industry-feedback', [ExpoController::class, 'industryFeedback'])->name('expo.industry-feedback');
 
     // Originality
     Route::get('/teams/{team}/originality', [OriginalityController::class, 'show'])->name('originality.show');
     Route::post('/teams/{team}/originality/submit', [OriginalityController::class, 'submit'])->name('originality.submit');
-    Route::post('/teams/{team}/originality/{check}/poll', [OriginalityController::class, 'poll'])->name('originality.poll');
+    Route::post('/teams/{team}/originality/{originalityCheck}/poll', [OriginalityController::class, 'poll'])->name('originality.poll');
 
     // Teaching Evaluations
-    Route::get('/blocks/{pblBlock}/teaching-evaluation', [\App\Http\Controllers\TeachingEvaluationController::class, 'index'])->name('teaching-evaluations.index');
-    Route::post('/blocks/{pblBlock}/teaching-evaluation/block', [\App\Http\Controllers\TeachingEvaluationController::class, 'storeBlock'])->name('teaching-evaluations.block');
-    Route::post('/blocks/{pblBlock}/teaching-evaluation/lecturer', [\App\Http\Controllers\TeachingEvaluationController::class, 'storeLecturer'])->name('teaching-evaluations.lecturer');
-
-    // OBE Reports
-    Route::get('/blocks/{pblBlock}/obe-report', [\App\Http\Controllers\ObeReportController::class, 'show'])->name('obe-reports.show');
-    Route::post('/blocks/{pblBlock}/obe-report/generate', [\App\Http\Controllers\ObeReportController::class, 'generate'])->name('obe-reports.generate');
-    Route::post('/obe-reports/{obeReport}/finalize', [\App\Http\Controllers\ObeReportController::class, 'finalize'])->name('obe-reports.finalize');
-
-    // Block Clone
-    Route::post('/blocks/{pblBlock}/clone', [\App\Http\Controllers\BlockCloneController::class, 'store'])->name('blocks.clone');
-
-    // Showcase Curation (staff/kaprodi/kajur)
-    Route::post('/projects/{project}/showcase/publish', [ShowcaseCurationController::class, 'publish'])->name('showcase.publish');
-    Route::post('/projects/{project}/showcase/feature', [ShowcaseCurationController::class, 'feature'])->name('showcase.feature');
-    Route::post('/projects/{project}/showcase/unfeature', [ShowcaseCurationController::class, 'unfeature'])->name('showcase.unfeature');
-    Route::get('/showcase/moderation/pending', [ShowcaseCurationController::class, 'pendingComments'])->name('showcase.moderation');
-    Route::post('/showcase/comments/{projectComment}/approve', [ShowcaseCurationController::class, 'approveComment'])->name('showcase.comments.approve');
-    Route::post('/showcase/comments/{projectComment}/reject', [ShowcaseCurationController::class, 'rejectComment'])->name('showcase.comments.reject');
+    Route::get('/blocks/{pblBlock}/teaching-evaluation', [TeachingEvaluationController::class, 'index'])->name('teaching-evaluations.index');
+    Route::post('/blocks/{pblBlock}/teaching-evaluation/block', [TeachingEvaluationController::class, 'storeBlock'])->name('teaching-evaluations.block');
+    Route::post('/blocks/{pblBlock}/teaching-evaluation/lecturer', [TeachingEvaluationController::class, 'storeLecturer'])->name('teaching-evaluations.lecturer');
 
     // Project Follows
     Route::post('/projects/{project}/follow', [ProjectFollowController::class, 'store'])->name('projects.follow');
     Route::delete('/projects/{project}/follow', [ProjectFollowController::class, 'destroy'])->name('projects.unfollow');
 
-    // Reports
-    Route::get('/blocks/{pblBlock}/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/blocks/{pblBlock}/reports/grades.xlsx', [ReportController::class, 'gradeExcel'])->name('reports.grades');
-    Route::get('/teams/{team}/reports/logbook.xlsx', [ReportController::class, 'logbookExcel'])->name('reports.logbook');
-    Route::get('/blocks/{pblBlock}/reports/obe.pdf', [ReportController::class, 'obePdf'])->name('reports.obe-pdf');
-
-    // Audit Log
-    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
-
-    // Admin
-    Route::prefix('admin')->group(function () {
-        Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
-        Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
-    });
-
-    // Student CSV Import
-    Route::get('/blocks/{pblBlock}/import-students', [StudentImportController::class, 'show'])->name('students.import');
-    Route::post('/blocks/{pblBlock}/import-students', [StudentImportController::class, 'import'])->name('students.import.post');
+    // Showcase comments need a sign-in and stay moderated (D20).
+    Route::post('/showcase/{project}/comments', [CommentController::class, 'store'])->name('showcase.comments.store');
 });
 
 require __DIR__.'/auth.php';

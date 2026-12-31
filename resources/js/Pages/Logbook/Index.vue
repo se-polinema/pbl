@@ -7,7 +7,7 @@
 
     <div class="py-8 max-w-5xl mx-auto px-4 space-y-6">
       <!-- New Entry Form -->
-      <div class="bg-white rounded-lg shadow p-6">
+      <div v-if="can.create" class="bg-white rounded-lg shadow p-6">
         <h3 class="font-semibold text-gray-700 mb-4">New Logbook Entry</h3>
         <form @submit.prevent="submitEntry" class="grid grid-cols-2 gap-4">
           <div class="col-span-2">
@@ -52,19 +52,19 @@
             <p class="text-xs text-gray-400 mt-1">{{ logbook.evidences.length }} evidence(s) · {{ logbook.user?.name }}</p>
           </div>
           <div class="flex gap-2">
-            <button v-if="logbook.status === 'draft'" @click="expandedLogbook = expandedLogbook === logbook.id ? null : logbook.id"
+            <button v-if="logbook.can.update" @click="expandedLogbook = expandedLogbook === logbook.id ? null : logbook.id"
               class="text-sm text-blue-600 hover:underline">Manage</button>
-            <form v-if="logbook.status === 'draft'" :action="route('logbooks.submit', logbook.id)" method="POST" @submit.prevent="submitLogbook(logbook.id)">
+            <form v-if="logbook.can.update" :action="route('logbooks.submit', logbook.id)" method="POST" @submit.prevent="submitLogbook(logbook.id)">
               <button type="submit" class="text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">Submit</button>
             </form>
-            <form v-if="logbook.status === 'submitted'" :action="route('logbooks.verify', logbook.id)" method="POST" @submit.prevent="verifyLogbook(logbook.id)">
+            <form v-if="logbook.can.review && logbook.status === 'submitted'" :action="route('logbooks.verify', logbook.id)" method="POST" @submit.prevent="verifyLogbook(logbook.id)">
               <button type="submit" class="text-sm bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Verify</button>
             </form>
           </div>
         </div>
 
         <!-- Evidence Panel (expanded) -->
-        <div v-if="expandedLogbook === logbook.id" class="border-t p-4 bg-gray-50 space-y-3">
+        <div v-if="logbook.can.update && expandedLogbook === logbook.id" class="border-t p-4 bg-gray-50 space-y-3">
           <div v-for="ev in logbook.evidences" :key="ev.id" class="flex items-center gap-3 text-sm">
             <span class="font-mono text-xs bg-gray-200 px-1 rounded">{{ ev.type }}</span>
             <span class="text-gray-700 truncate">{{ ev.ref || ev.commit_hash }}</span>
@@ -87,6 +87,18 @@
         </div>
       </div>
 
+      <!-- Teammates: week and status only -->
+      <div v-if="teammateStatuses.length" class="bg-white rounded-lg shadow p-4">
+        <h3 class="font-semibold text-gray-700 mb-2">Teammates</h3>
+        <ul class="divide-y">
+          <li v-for="(s, i) in teammateStatuses" :key="i" class="flex items-center gap-3 py-2 text-sm">
+            <span class="text-gray-700">{{ s.name }}</span>
+            <span class="text-gray-500">Week {{ s.week }}</span>
+            <span :class="statusClass(s.status)" class="ml-auto px-2 py-0.5 rounded-full text-xs font-semibold">{{ s.status }}</span>
+          </li>
+        </ul>
+      </div>
+
       <!-- Pagination -->
       <div v-if="logbooks.links?.length > 3" class="flex gap-1">
         <Link v-for="link in logbooks.links" :key="link.label" :href="link.url || '#'"
@@ -106,6 +118,8 @@ const props = defineProps({
   team: Object,
   logbooks: Object,
   milestones: Array,
+  teammateStatuses: Array,
+  can: Object,
 })
 
 const expandedLogbook = ref(null)

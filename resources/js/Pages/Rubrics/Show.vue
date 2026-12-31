@@ -25,7 +25,7 @@
     </div>
 
     <!-- Per-Team Grading Forms -->
-    <div v-for="team in teams" :key="team.id" class="mb-6 bg-white rounded-lg shadow p-4">
+    <div v-for="team in (can.grade ? teams : [])" :key="team.id" class="mb-6 bg-white rounded-lg shadow p-4">
       <h2 class="font-semibold text-gray-800 mb-3">Nilai Tim: {{ team.name }}</h2>
       <form @submit.prevent="submitGrade(team)">
         <div v-for="c in criteria" :key="c.id" class="mb-3">
@@ -58,7 +58,7 @@
 import { reactive, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 
-const props = defineProps({ rubric: Object, teams: Array })
+const props = defineProps({ rubric: Object, teams: Array, can: Object })
 
 const criteria = computed(() => props.rubric.definition?.criteria || [])
 

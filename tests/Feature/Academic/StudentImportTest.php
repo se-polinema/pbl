@@ -9,7 +9,9 @@ use Spatie\Permission\Models\Role;
 beforeEach(function () {
     Role::firstOrCreate(['name' => 'student', 'guard_name' => 'web']);
     $this->block = PblBlock::factory()->create();
-    $this->coordinator = User::factory()->create();
+    Role::firstOrCreate(['name' => 'program_coordinator', 'guard_name' => 'web']);
+    $this->coordinator = User::factory()->create(['study_program_id' => $this->block->study_program_id]);
+    $this->coordinator->assignRole('program_coordinator');
 });
 
 function studentCsv(string $rows): UploadedFile

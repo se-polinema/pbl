@@ -2,9 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use App\Services\TermContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Spatie\Activitylog\Models\Activity;
 use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
@@ -36,6 +38,12 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user'        => $request->user(),
                 'roles'       => $request->user()?->getRoleNames() ?? [],
+                // Menu visibility; the pages enforce the same policies.
+                'can'         => fn () => $request->user() ? [
+                    'moderateShowcase' => $request->user()->can('showcase.moderateAny'),
+                    'viewAuditLog'     => $request->user()->can('viewAny', Activity::class),
+                    'manageSettings'   => $request->user()->can('viewAny', Setting::class),
+                ] : [],
                 'unreadCount' => $request->user()?->unreadNotifications()->count() ?? 0,
             ],
             // ── Academic term selector ────────────────────────────────────────

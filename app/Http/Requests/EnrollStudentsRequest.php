@@ -7,12 +7,9 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class EnrollStudentsRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return $this->user()->hasAnyRole(['kaprodi', 'kajur', 'program_coordinator']);
+        return $this->user()->can('enroll', $this->route('block'));
     }
 
     public function rules(): array

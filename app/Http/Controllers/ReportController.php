@@ -7,8 +7,10 @@ use App\Exports\LogbookReportExport;
 use App\Models\ObeReport;
 use App\Models\PblBlock;
 use App\Models\Team;
+use App\Services\ObeReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -16,17 +18,22 @@ class ReportController extends Controller
 {
     public function index(Request $request, PblBlock $pblBlock)
     {
-        $pblBlock->load(['studyProgram', 'academicTerm', 'teams', 'obeReport']);
+        Gate::authorize('report.block', $pblBlock);
+
+        $pblBlock->load(['studyProgram', 'academicTerm', 'teams']);
+        $report = ObeReport::where('pbl_block_id', $pblBlock->id)->first();
 
         return Inertia::render('Reports/Index', [
             'block'     => $pblBlock,
-            'obeReport' => $pblBlock->obeReport,
+            'obeReport' => app(ObeReportService::class)->visibleTo($report, $pblBlock, $request->user()),
             'teams'     => $pblBlock->teams,
         ]);
     }
 
     public function gradeExcel(Request $request, PblBlock $pblBlock)
     {
+        Gate::authorize('report.block', $pblBlock);
+
         $filename = 'grades-' . str($pblBlock->name)->slug() . '.xlsx';
 
         return Excel::download(new GradeReportExport($pblBlock), $filename);
@@ -34,6 +41,8 @@ class ReportController extends Controller
 
     public function logbookExcel(Request $request, Team $team)
     {
+        Gate::authorize('report.logbook', $team);
+
         $filename = 'logbook-' . str($team->name)->slug() . '.xlsx';
 
         return Excel::download(new LogbookReportExport($team), $filename);
@@ -41,7 +50,13 @@ class ReportController extends Controller
 
     public function obePdf(Request $request, PblBlock $pblBlock)
     {
-        $report = ObeReport::where('pbl_block_id', $pblBlock->id)->firstOrFail();
+        Gate::authorize('report.block', $pblBlock);
+
+        $report = app(ObeReportService::class)->visibleTo(
+            ObeReport::where('pbl_block_id', $pblBlock->id)->firstOrFail(),
+            $pblBlock,
+            $request->user(),
+        );
         $pblBlock->load(['studyProgram', 'academicTerm']);
 
         $pdf = Pdf::loadView('pdf.obe-report', [

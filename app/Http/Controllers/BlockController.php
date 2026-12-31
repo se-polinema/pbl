@@ -7,11 +7,14 @@ use App\Http\Requests\StoreBlockRequest;
 use App\Models\AcademicTerm;
 use App\Models\Course;
 use App\Models\PblBlock;
+use App\Models\Project;
 use App\Models\ScheduleTemplate;
 use App\Models\StudyProgram;
 use App\Models\User;
 use App\Services\PblBlockService;
+use App\Support\Access\Abilities;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,22 +24,30 @@ class BlockController extends Controller
 
     public function index(): Response
     {
+        Gate::authorize('viewAny', PblBlock::class);
+
         $termId = app(\App\Services\TermContext::class)->currentId();
 
         $blocks = PblBlock::with(['studyProgram', 'academicTerm', 'coordinator'])
             ->when($termId, fn ($q) => $q->forTerm($termId))
+            ->tap(fn ($q) => app(\App\Support\Access\Scope::class)->visibleBlocks($q, auth()->user()))
             ->latest()
             ->paginate(15);
 
         return Inertia::render('Blocks/Index', [
             'blocks' => $blocks,
+            'can'    => Abilities::of(['create' => ['create', PblBlock::class]]),
         ]);
     }
 
     public function create(): Response
     {
+        Gate::authorize('create', PblBlock::class);
+
         return Inertia::render('Blocks/Create', [
-            'studyPrograms'     => StudyProgram::with('department')->get(['id', 'name', 'code', 'department_id']),
+            'studyPrograms'     => StudyProgram::with('department')
+                ->when(! auth()->user()->isAdmin(), fn ($q) => $q->whereKey(auth()->user()->study_program_id))
+                ->get(['id', 'name', 'code', 'department_id']),
             'academicTerms'     => AcademicTerm::where('is_active', true)->get(['id', 'name', 'code']),
             'scheduleTemplates' => ScheduleTemplate::with('milestones')->get(),
             'lecturers'         => User::role('lecturer')->get(['id', 'name', 'nip']),
@@ -54,7 +65,11 @@ class BlockController extends Controller
 
     public function show(PblBlock $block): Response
     {
-        $block->load([
+        Gate::authorize('view', $block);
+
+        $seesEnrollments = Gate::allows('viewEnrollments', $block);
+
+        $block->load(array_merge([
             'studyProgram',
             'academicTerm',
             'scheduleTemplate',
@@ -63,12 +78,22 @@ class BlockController extends Controller
             'blockLecturers.user',
             'blockLecturers.course',
             'milestones',
-            'enrollments.user',
-            'projects.latestProposal',
-        ]);
+        ], $seesEnrollments ? ['enrollments.user'] : []));
+
+        $block->setRelation('projects', Project::where('pbl_block_id', $block->id)
+            ->tap(fn ($q) => app(\App\Support\Access\Scope::class)->visibleProjects($q, auth()->user()))
+            ->with('latestProposal')
+            ->get());
 
         return Inertia::render('Blocks/Show', [
             'block' => $block,
+            'can'   => Abilities::of([
+                'viewEnrollments' => ['viewEnrollments', $block],
+                'enroll'          => ['enroll', $block],
+                'import'          => ['import', $block],
+                'clone'           => ['clone', $block],
+                'propose'         => ['propose', [Project::class, $block]],
+            ]),
         ]);
     }
 

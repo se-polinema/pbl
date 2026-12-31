@@ -12,6 +12,7 @@ use App\Models\MilestoneGate;
 use App\Models\Team;
 use App\Models\TeamChecklistCompletion;
 use App\Models\User;
+use App\Support\Access\Scope;
 
 class MilestoneService
 {
@@ -62,7 +63,7 @@ class MilestoneService
 
     public function approveGate(MilestoneGate $gate, User $approver, ?string $notes = null): MilestoneGate
     {
-        if (!$approver->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
+        if (!app(Scope::class)->manages($approver, $gate->milestone->pblBlock)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menyetujui gate milestone.');
         }
 
@@ -78,7 +79,7 @@ class MilestoneService
 
     public function rejectGate(MilestoneGate $gate, User $approver, ?string $notes = null): MilestoneGate
     {
-        if (!$approver->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
+        if (!app(Scope::class)->manages($approver, $gate->milestone->pblBlock)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menolak gate milestone.');
         }
 
@@ -152,8 +153,7 @@ class MilestoneService
 
     public function acknowledgeFeedback(MilestoneFeedback $feedback, User $user): MilestoneFeedback
     {
-        $isMember = $feedback->team->members()->where('user_id', $user->id)->exists();
-        if (!$isMember) {
+        if (!app(Scope::class)->isTeamMember($user, $feedback->team)) {
             throw new \DomainException('Hanya anggota tim yang dapat mengakui feedback ini.');
         }
 
@@ -167,11 +167,8 @@ class MilestoneService
 
     public function resolveFeedback(MilestoneFeedback $feedback, User $user): MilestoneFeedback
     {
-        $isGiver = $feedback->given_by_id === $user->id;
-        $isStaff = $user->hasAnyRole(['program_coordinator', 'kaprodi', 'kajur']);
-
-        if (!$isGiver && !$isStaff) {
-            throw new \DomainException('Hanya pemberi feedback atau koordinator yang dapat menyelesaikan feedback ini.');
+        if (!app(Scope::class)->isTeamMember($user, $feedback->team)) {
+            throw new \DomainException('Hanya anggota tim yang dapat menyelesaikan feedback ini.');
         }
 
         $feedback->update([

@@ -117,15 +117,7 @@
                 <h2 class="text-xl font-bold text-gray-800 mb-6">Buku Tamu</h2>
 
                 <!-- Comment form -->
-                <form @submit.prevent="submitComment" class="mb-8 bg-white border border-gray-200 rounded-xl p-5">
-                    <div v-if="!$page.props.auth?.user" class="mb-3">
-                        <input
-                            v-model="commentForm.visitor_name"
-                            type="text"
-                            placeholder="Nama Anda (opsional)"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-                        />
-                    </div>
+                <form v-if="$page.props.auth?.user" @submit.prevent="submitComment" class="mb-8 bg-white border border-gray-200 rounded-xl p-5">
                     <textarea
                         v-model="commentForm.body"
                         rows="3"
@@ -141,6 +133,10 @@
                     </div>
                     <p v-if="commentSuccess" class="text-green-600 text-sm mt-2">{{ commentSuccess }}</p>
                 </form>
+
+                <p v-else class="mb-8 text-sm text-gray-500">
+                    <Link :href="route('login')" class="text-indigo-600 hover:underline">Masuk</Link> untuk menulis komentar.
+                </p>
 
                 <!-- Approved comments -->
                 <div v-if="comments.length" class="space-y-4">
@@ -173,7 +169,7 @@
 
 <script setup>
 import { ref } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import axios from 'axios';
 
@@ -190,7 +186,7 @@ const myClaps        = ref(props.myClaps ?? 0);
 const clapBusy       = ref(false);
 const isFollowing    = ref(false);
 
-const commentForm    = ref({ body: '', visitor_name: '' });
+const commentForm    = ref({ body: '' });
 const commentSuccess = ref('');
 
 async function clap() {
@@ -222,12 +218,11 @@ function toggleFollow() {
 function submitComment() {
     router.post(
         route('showcase.comments.store', props.project.id),
-        { body: commentForm.value.body, visitor_name: commentForm.value.visitor_name },
+        { body: commentForm.value.body },
         {
             preserveState: true,
             onSuccess: () => {
-                commentForm.value.body         = '';
-                commentForm.value.visitor_name = '';
+                commentForm.value.body = '';
                 commentSuccess.value = 'Terima kasih! Komentar Anda sedang menunggu moderasi.';
                 setTimeout(() => { commentSuccess.value = ''; }, 5000);
             },

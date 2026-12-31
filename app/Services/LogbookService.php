@@ -9,13 +9,13 @@ use App\Models\LogbookEvidence;
 use App\Models\Milestone;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Access\Scope;
 
 class LogbookService
 {
     public function create(Team $team, User $student, Milestone $milestone, array $data): Logbook
     {
-        $isMember = $team->members()->where('user_id', $student->id)->exists();
-        if (! $isMember) {
+        if (! app(Scope::class)->isTeamMember($student, $team)) {
             throw new \DomainException("User is not a member of this team.");
         }
 

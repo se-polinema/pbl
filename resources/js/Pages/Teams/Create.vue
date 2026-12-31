@@ -5,6 +5,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 const props = defineProps({
     block: Object,
     projects: Array,
+    can: Object,
 });
 
 const form = useForm({
@@ -76,7 +77,7 @@ function submit() {
                                 class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                             >
                                 <option value="open">Terbuka (mahasiswa bisa langsung bergabung)</option>
-                                <option value="lecturer_assign">Ditugaskan dosen</option>
+                                <option v-if="can.createAssigned" value="lecturer_assign">Ditugaskan dosen</option>
                             </select>
                         </div>
 

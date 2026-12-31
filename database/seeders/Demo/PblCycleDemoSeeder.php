@@ -119,7 +119,12 @@ class PblCycleDemoSeeder extends Seeder
             'study_program_id'      => $sib ? $world->sib->id : $world->ti->id,
             'academic_term_id'      => $term->id,
             'schedule_template_id'  => $world->template->id,
-            'coordinator_id'        => $world->user($key === 'new' ? 'kaprodi' : 'coordinator')->id,
+            // The SIB blocks are outside the demo coordinator's program, so their lecturer coordinates them.
+            'coordinator_id'        => $world->user(match (true) {
+                $key === 'new' => 'kaprodi',
+                $sib           => 'lecturer5',
+                default        => 'coordinator',
+            })->id,
             'name'                  => match ($key) {
                 'finished', 'running' => 'PBL TI '.$term->name,
                 'new'      => 'PBL TI Kelas Internasional '.$term->name,

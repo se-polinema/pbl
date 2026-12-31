@@ -18,12 +18,12 @@
       <!-- Open / Close Actions -->
       <div class="mt-4 flex gap-3">
         <button
-          v-if="milestone.status === 'upcoming'"
+          v-if="can.open && milestone.status === 'upcoming'"
           @click="openMilestone"
           class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700"
         >Buka Milestone</button>
         <button
-          v-if="milestone.status === 'open'"
+          v-if="can.close && milestone.status === 'open'"
           @click="closeMilestone"
           class="px-4 py-2 bg-gray-700 text-white text-sm rounded-lg hover:bg-gray-800"
         >Tutup Milestone</button>
@@ -52,7 +52,7 @@
             </td>
             <td class="py-2 text-gray-500">{{ gateFor(team)?.approved_by?.name || '—' }}</td>
             <td class="py-2">
-              <div v-if="gateFor(team)" class="flex gap-2">
+              <div v-if="can.decideGate && gateFor(team)" class="flex gap-2">
                 <button
                   @click="approveGate(gateFor(team))"
                   class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200"
@@ -103,7 +103,7 @@
       <p v-else class="text-sm text-gray-400 mb-4">Belum ada feedback.</p>
 
       <!-- Add Feedback Form -->
-      <div class="border-t pt-4">
+      <div v-if="can.addFeedback" class="border-t pt-4">
         <h3 class="text-sm font-medium text-gray-700 mb-2">Tambah Feedback</h3>
         <div class="flex gap-2 mb-2">
           <select v-model="feedbackForm.team_id" class="text-sm border border-gray-200 rounded px-2 py-1 flex-1">
@@ -134,6 +134,7 @@ const props = defineProps({
   milestone: Object,
   teams: Array,
   checklistProgress: Object,
+  can: Object,
 })
 
 const feedbackForm = ref({ team_id: '', content: '' })

@@ -14,7 +14,7 @@ class Consultation extends Model
 
     protected $fillable = [
         'team_id', 'milestone_id', 'lecturer_id', 'scheduled_at', 'held_at',
-        'duration_minutes', 'topic', 'notes', 'action_items', 'status',
+        'duration_minutes', 'topic', 'notes', 'action_items', 'status', 'requested_by_id',
     ];
 
     protected $casts = [

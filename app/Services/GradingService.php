@@ -8,6 +8,7 @@ use App\Models\CpmkAttainment;
 use App\Models\Rubric;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Access\Scope;
 
 class GradingService
 {
@@ -40,8 +41,10 @@ class GradingService
         ?string $feedback = null,
         ?int    $deliverableId = null
     ): Assessment {
-        if (! $evaluator->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
-            throw new \DomainException('Only lecturers and above can grade assessments.');
+        $scope = app(Scope::class);
+
+        if ($rubric->pbl_block_id !== $team->pbl_block_id || ! $scope->teachesCourse($evaluator, $team->block, $rubric->course_id)) {
+            throw new \DomainException('Only the lecturer of the rubric\'s course in this block can grade with it.');
         }
 
         $criteriaIds = collect($rubric->definition['criteria'] ?? [])->pluck('id')->all();

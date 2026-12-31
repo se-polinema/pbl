@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
     projects: Object,
+    can: Object,
 });
 
 const statusColor = {
@@ -24,7 +25,7 @@ const statusColor = {
         <template #header>
             <div class="flex items-center justify-between">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">Projects</h2>
-                <Link :href="route('projects.create')" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+                <Link v-if="can.create" :href="route('projects.create')" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
                     Propose Project
                 </Link>
             </div>

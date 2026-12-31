@@ -4,6 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
     project: Object,
+    can: Object,
 });
 
 const reviewForm = useForm({ reviewer_notes: '' });
@@ -106,7 +107,7 @@ function reject(proposalId) {
                         </div>
 
                         <!-- Review Actions (shown for submitted/under_review proposals) -->
-                        <div v-if="['submitted', 'under_review'].includes(project.latest_proposal.status)" class="space-y-3 pt-2 border-t">
+                        <div v-if="can.review && ['submitted', 'under_review'].includes(project.latest_proposal.status)" class="space-y-3 pt-2 border-t">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700">Review Notes (optional)</label>
                                 <textarea v-model="reviewForm.reviewer_notes" rows="2" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm"></textarea>

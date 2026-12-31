@@ -10,7 +10,9 @@ use App\Models\Milestone;
 use App\Models\Task;
 use App\Models\Team;
 use App\Services\TaskService;
+use App\Support\Access\Abilities;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -20,8 +22,10 @@ class TaskController extends Controller
 
     public function index(Request $request, Team $team)
     {
+        Gate::authorize('viewAny', [Task::class, $team]);
+
         $milestoneId = $request->query('milestone_id');
-        $milestone   = $milestoneId ? Milestone::findOrFail($milestoneId) : $team->block->milestones()->where('status', MilestoneStatus::Open)->first();
+        $milestone   = $milestoneId ? $team->block->milestones()->findOrFail($milestoneId) : $team->block->milestones()->where('status', MilestoneStatus::Open)->first();
 
         $tasks = $team->tasks()
             ->when($milestone, fn($q) => $q->where('milestone_id', $milestone->id))
@@ -34,6 +38,7 @@ class TaskController extends Controller
             'team'      => $team->load('members.user', 'project'),
             'milestone' => $milestone,
             'tasks'     => $tasks,
+            'can'       => Abilities::of(['manage' => ['create', [Task::class, $team]]]),
         ]);
     }
 
@@ -64,6 +69,8 @@ class TaskController extends Controller
 
     public function move(Request $request, Task $task)
     {
+        Gate::authorize('update', $task);
+
         $data = $request->validate([
             'column'     => ['required', Rule::enum(TaskColumn::class)],
             'sort_order' => 'required|integer|min:0',
@@ -76,6 +83,8 @@ class TaskController extends Controller
 
     public function reorder(Request $request, Team $team)
     {
+        Gate::authorize('reorder', [Task::class, $team]);
+
         $data = $request->validate([
             'column'   => ['required', Rule::enum(TaskColumn::class)],
             'task_ids' => 'required|array',
@@ -89,6 +98,8 @@ class TaskController extends Controller
 
     public function destroy(Task $task)
     {
+        Gate::authorize('delete', $task);
+
         $this->taskService->delete($task);
 
         return back()->with('success', 'Task dihapus.');

@@ -6,12 +6,15 @@ use App\Models\Task;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $block = PblBlock::factory()->create();
     $this->team = Team::factory()->forBlock($block->id)->active()->create();
     $this->milestone = Milestone::factory()->create(['pbl_block_id' => $block->id]);
+    Role::findOrCreate('student', 'web');
     $this->member = User::factory()->create();
+    $this->member->assignRole('student');
     $this->outsider = User::factory()->create();
     TeamMember::create(['team_id' => $this->team->id, 'user_id' => $this->member->id, 'joined_at' => now()]);
 });

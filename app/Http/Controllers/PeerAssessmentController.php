@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Milestone;
+use App\Models\PeerAssessment;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\PeerAssessmentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class PeerAssessmentController extends Controller
@@ -15,6 +17,8 @@ class PeerAssessmentController extends Controller
 
     public function index(Team $team, Milestone $milestone)
     {
+        Gate::authorize('viewOwn', [PeerAssessment::class, $team]);
+
         $authUser = auth()->user();
         $members  = $team->users()->get();
 
@@ -40,6 +44,8 @@ class PeerAssessmentController extends Controller
 
     public function storePeer(Request $request, Team $team, Milestone $milestone)
     {
+        Gate::authorize('submit', [PeerAssessment::class, $team]);
+
         $request->validate([
             'evaluatee_id'           => 'required|integer|exists:users,id',
             'responses.contribution'  => 'required|integer|between:1,4',
@@ -66,6 +72,8 @@ class PeerAssessmentController extends Controller
 
     public function storeSelf(Request $request, Team $team, Milestone $milestone)
     {
+        Gate::authorize('submit', [PeerAssessment::class, $team]);
+
         $request->validate([
             'responses.contribution'  => 'required|integer|between:1,4',
             'responses.communication' => 'required|integer|between:1,4',
@@ -89,6 +97,8 @@ class PeerAssessmentController extends Controller
 
     public function storeReflection(Request $request, Team $team, Milestone $milestone)
     {
+        Gate::authorize('submit', [PeerAssessment::class, $team]);
+
         $request->validate([
             'responses.what_went_well'   => 'required|string',
             'responses.what_to_improve'  => 'required|string',

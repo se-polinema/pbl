@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ExpoFeedback;
 use App\Models\Team;
 use App\Services\ExpoService;
+use App\Support\Access\Abilities;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class ExpoController extends Controller
@@ -13,15 +16,23 @@ class ExpoController extends Controller
 
     public function show(Team $team)
     {
+        Gate::authorize('viewAny', [ExpoFeedback::class, $team]);
+
         return Inertia::render('Expo/Show', [
             'team'          => $team->load('project'),
             'feedbacks'     => $team->expoFeedbacks()->latest()->get(),
             'averageRating' => $this->service->averageRating($team),
+            'can'           => Abilities::of([
+                'feedback'         => ['feedback', [ExpoFeedback::class, $team]],
+                'industryFeedback' => ['industryFeedback', [ExpoFeedback::class, $team]],
+            ]),
         ]);
     }
 
     public function feedback(Request $request, Team $team)
     {
+        Gate::authorize('feedback', [ExpoFeedback::class, $team]);
+
         $request->validate([
             'visitor_name' => 'nullable|string|max:255',
             'organization' => 'nullable|string|max:255',
@@ -40,6 +51,8 @@ class ExpoController extends Controller
 
     public function industryFeedback(Request $request, Team $team)
     {
+        Gate::authorize('industryFeedback', [ExpoFeedback::class, $team]);
+
         $request->validate([
             'contact_name' => 'nullable|string|max:255',
             'organization' => 'required|string|max:255',
@@ -49,7 +62,7 @@ class ExpoController extends Controller
         ]);
 
         try {
-            $this->service->submitIndustryFeedback($team, $request->all());
+            $this->service->submitIndustryFeedback($team, ['entered_by_id' => $request->user()->id] + $request->all());
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
         }

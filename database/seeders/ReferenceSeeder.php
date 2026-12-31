@@ -9,7 +9,7 @@ use Spatie\Permission\Models\Role;
 /** Reference data needed in every environment. Creates no accounts and is safe to re-run. */
 class ReferenceSeeder extends Seeder
 {
-    public const ROLES = ['student', 'lecturer', 'program_coordinator', 'kaprodi', 'kajur', 'admin'];
+    public const ROLES = ['student', 'lecturer', 'program_coordinator', 'kaprodi', 'kajur', 'admin', 'industry_partner'];
 
     public function run(): void
     {

@@ -12,6 +12,7 @@ use App\Models\Project;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Support\Access\Scope;
 use Illuminate\Support\Str;
 
 class TeamService
@@ -96,7 +97,7 @@ class TeamService
 
     public function assignMember(Team $team, User $student, User $assigner): TeamMember
     {
-        if (!$assigner->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
+        if (!$assigner->isAdmin() && !app(Scope::class)->manages($assigner, $team->block)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menambahkan anggota secara manual.');
         }
 

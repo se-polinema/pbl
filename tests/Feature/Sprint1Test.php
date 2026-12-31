@@ -1,10 +1,11 @@
 <?php
 
-use App\Enums\ProjectStatus;
 use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Enums\ProposalStatus;
 use App\Models\AcademicTerm;
+use App\Models\BlockLecturer;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Enrollment;
@@ -54,6 +55,7 @@ function seedBlock(): array
     $lecturer->assignRole('lecturer');
     $kaprodi = User::factory()->create();
     $kaprodi->assignRole('kaprodi');
+    $kaprodi->forceFill(['study_program_id' => $sp->id])->save();
     $student = User::factory()->create();
     $student->assignRole('student');
 
@@ -281,6 +283,7 @@ test('blocks create is accessible to kaprodi', function () {
     makeRoles();
     $user = User::factory()->create();
     $user->assignRole('kaprodi');
+    $user->forceFill(['study_program_id' => StudyProgram::factory()->create()->id])->save();
 
     $this->actingAs($user)->get('/blocks/create')->assertStatus(200);
 });
@@ -341,6 +344,7 @@ test('store project creates proposal and redirects to project show', function ()
         'name'                 => 'Project HTTP Test',
         'course_ids'           => [$data['course1']->id],
     ]);
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $data['lecturer']->id, 'course_id' => $data['course1']->id]);
 
     $payload = [
         'pbl_block_id' => $block->id,
