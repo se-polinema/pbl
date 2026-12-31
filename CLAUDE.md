@@ -7,7 +7,7 @@ Laravel 13 + Inertia.js v2 + Vue 3 + Tailwind CSS v3 web app for managing PBL cy
 - **Frontend:** Inertia.js v2, Vue 3, Vite 8, Tailwind CSS v3
 - **Auth:** SKKM/SIAKAD (students), Google OAuth to admin-created accounts (staff), email and password only for invited partners and one break-glass admin; no self-registration. Local stand-ins: `SIAKAD_DRIVER=demo`, `DEMO_STAFF_LOGIN`, `DEMO_GOOGLE_LOGIN` (see `README.md`)
 - **RBAC:** Spatie laravel-permission — roles: student, lecturer, program_coordinator, kaprodi, kajur, admin
-- **Testing:** Pest PHP (568 tests, 6228 assertions as of 2026-12-31; no `.env` needed; `composer test:pgsql` runs the PostgreSQL pass, required before merging migration or raw query changes)
+- **Testing:** Pest PHP (591 tests, 6492 assertions as of 2026-12-31; no `.env` needed; `composer test:pgsql` runs the PostgreSQL pass, required before merging migration or raw query changes)
 - **Dev env:** `nix-shell shell.nix`
 
 ## Key directories
@@ -47,6 +47,7 @@ php artisan migrate:fresh --seed  # reset DB
 - Feature tests are currently named `SprintNTest.php`; new tests are named by context and behavior (see `docs/prd/PRD-00b-conventions-and-glossary.md`)
 - Code, comments, commits and docs in English; Indonesian only in user-facing translation files and seed content
 - Status, type, role and mode values are enum cases, never string literals
+- `users` and domain tables use UUIDv7 primary keys (`HasUuids`, `foreignUuid`). A pivot table with its own id needs `->using(UuidPivot::class)`. Validate ids as `bail|uuid|exists` and pass any other request id through `App\Support\Uuid`. Do not use `latestOfMany()`/`ofMany()` (PostgreSQL has no `MAX(uuid)`). Address media by `media.uuid`
 - Domain terms: see the glossary in `docs/prd/PRD-00b-conventions-and-glossary.md`
 
 ## Current state
