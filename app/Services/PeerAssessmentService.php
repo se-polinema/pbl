@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Database\Eloquent\Model;
 use App\Models\Milestone;
 use App\Models\PeerAssessment;
 use App\Models\Reflection;
@@ -62,16 +63,15 @@ class PeerAssessmentService
 
         $totalScore = $this->computeScore($responses);
 
-        return PeerAssessment::withTrashed()->updateOrCreate(
+        return $this->restored(PeerAssessment::withTrashed()->updateOrCreate(
             ['milestone_id' => $milestone->id, 'evaluator_id' => $evaluator->id, 'evaluatee_id' => $evaluatee->id],
             [
                 'team_id'      => $team->id,
                 'responses'    => $responses,
                 'total_score'  => $totalScore,
                 'submitted_at' => now(),
-                'deleted_at'   => null,
             ]
-        );
+        ));
     }
 
     public function submitSelf(Milestone $milestone, User $user, Team $team, array $responses): SelfAssessment
@@ -94,15 +94,14 @@ class PeerAssessmentService
 
         $totalScore = $this->computeScore($responses);
 
-        return SelfAssessment::withTrashed()->updateOrCreate(
+        return $this->restored(SelfAssessment::withTrashed()->updateOrCreate(
             ['milestone_id' => $milestone->id, 'user_id' => $user->id, 'team_id' => $team->id],
             [
                 'responses'    => $responses,
                 'total_score'  => $totalScore,
                 'submitted_at' => now(),
-                'deleted_at'   => null,
             ]
-        );
+        ));
     }
 
     public function submitReflection(Milestone $milestone, User $user, Team $team, array $responses): Reflection
@@ -117,14 +116,31 @@ class PeerAssessmentService
             throw new \DomainException('Rating must be between 1 and 5.');
         }
 
-        return Reflection::withTrashed()->updateOrCreate(
+        return $this->restored(Reflection::withTrashed()->updateOrCreate(
             ['milestone_id' => $milestone->id, 'user_id' => $user->id, 'team_id' => $team->id],
             [
                 'responses'    => $responses,
                 'submitted_at' => now(),
-                'deleted_at'   => null,
             ]
-        );
+        ));
+    }
+
+    /**
+     * A resubmission reuses a soft-deleted row, so bring it back.
+     * (`deleted_at` is not fillable, so the upsert cannot clear it.)
+     *
+     * @template TModel of PeerAssessment|SelfAssessment|Reflection
+     *
+     * @param  TModel  $row
+     * @return TModel
+     */
+    private function restored(Model $row): Model
+    {
+        if ($row->trashed()) {
+            $row->restore();
+        }
+
+        return $row;
     }
 
     public function completionStatus(Milestone $milestone, Team $team): array
