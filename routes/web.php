@@ -28,6 +28,7 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffUserController;
+use App\Http\Controllers\Auth\DemoGoogleController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\SiakadLoginController;
 use App\Http\Controllers\DashboardController;
@@ -42,6 +43,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['guest', 'throttle:oauth'])->group(function () {
     Route::get('auth/google', [GoogleController::class, 'redirect'])->name('auth.google');
     Route::get('auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+    // 404 unless enabled, which is possible only in local and testing.
+    Route::get('auth/google/demo', [DemoGoogleController::class, 'show'])->name('auth.google.demo');
+    Route::post('auth/google/demo', [DemoGoogleController::class, 'store'])->name('auth.google.demo.store');
 });
 
 // SIAKAD Student Login

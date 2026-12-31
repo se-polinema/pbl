@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\DemoGoogleSignIn;
 use App\Services\GoogleAccountLinker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,8 +13,12 @@ class GoogleController extends Controller
 {
     private const REMEMBER = 'auth.google.remember';
 
-    public function redirect(Request $request)
+    public function redirect(Request $request, DemoGoogleSignIn $demo)
     {
+        if ($demo->enabled()) {
+            return redirect()->route('auth.google.demo');
+        }
+
         $request->session()->put(self::REMEMBER, $request->boolean('remember'));
 
         return Socialite::driver('google')

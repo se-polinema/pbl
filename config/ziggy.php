@@ -10,7 +10,7 @@ return [
     'groups' => [
         'public' => [
             'showcase.home', 'showcase.browse', 'showcase.show', 'showcase.clap',
-            'login', 'login.*', 'auth.google', 'auth.google.callback',
+            'login', 'login.*', 'auth.google', 'auth.google.callback', 'auth.google.demo', 'auth.google.demo.store',
             'password.request', 'password.email', 'password.reset', 'password.store',
         ],
 

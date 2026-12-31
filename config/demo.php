@@ -15,4 +15,10 @@ return [
     */
     'staff_login' => filter_var(env('DEMO_STAFF_LOGIN', false), FILTER_VALIDATE_BOOL),
 
+    /*
+    | Replaces the Google sign-in button with an offline account chooser.
+    | Ignored outside `local` and `testing`.
+    */
+    'google_login' => filter_var(env('DEMO_GOOGLE_LOGIN', false), FILTER_VALIDATE_BOOL),
+
 ];
