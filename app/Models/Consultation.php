@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ConsultationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,7 @@ class Consultation extends Model
         'scheduled_at' => 'datetime',
         'held_at'      => 'datetime',
         'action_items' => 'array',
+        'status'       => ConsultationStatus::class,
     ];
 
     public function team(): BelongsTo

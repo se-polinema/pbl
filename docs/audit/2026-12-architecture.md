@@ -17,6 +17,11 @@ The restructuring that follows from this audit is specified in `docs/prd/PRD-05-
 - This holds only when `APP_KEY` is set in the environment. A fresh checkout has no `.env`, and `phpunit.xml` sets no key, so 67 tests fail with "No application encryption key has been specified".
 - `npm run build` succeeds.
 
+### After PRD-00b and PRD-01
+
+- `php artisan test`: 230 tests, 230 passed, 866 assertions, about 15 seconds on SQLite (about 60 seconds on a first PostgreSQL 16 run).
+- No `.env`, `APP_KEY` variable or built front-end assets are needed.
+
 ## Documentation versus code
 
 | Claim | Actual |

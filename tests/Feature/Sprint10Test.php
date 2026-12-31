@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ObeReportStatus;
 use App\Models\ObeReport;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -49,7 +50,7 @@ function insertNotification(User $user, bool $unread = true): string
     DB::table('notifications')->insert([
         'id'              => $id,
         'type'            => 'App\\Notifications\\TestNotif',
-        'notifiable_type' => 'App\\Models\\User',
+        'notifiable_type' => 'user',
         'notifiable_id'   => $user->id,
         'data'            => json_encode(['message' => 'hello']),
         'read_at'         => $unread ? null : now(),
@@ -133,7 +134,7 @@ test('obe pdf download returns pdf content-type when report exists', function ()
         'cpmk_summary'    => [],
         'cpl_summary'     => [],
         'eval_summary'    => ['block_avg' => 0, 'block_count' => 0, 'lecturer_evals' => []],
-        'status'          => 'draft',
+        'status'          => ObeReportStatus::Draft,
     ]);
 
     $response = $this->actingAs($lecturer)

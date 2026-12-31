@@ -16,7 +16,7 @@ class AcademicTermFactory extends Factory
             // even when many blocks are created in a single test.
             'code'          => $year . '/' . ($year + 1) . '-' . $this->faker->numberBetween(1, 2) . '-' . Str::random(4),
             'name'          => 'Ganjil ' . $year . '/' . ($year + 1),
-            'semester_type' => 'ganjil',
+            'semester_type' => 'odd',
             'academic_year' => $year,
             'start_date'    => $year . '-09-01',
             'end_date'      => ($year + 1) . '-01-31',

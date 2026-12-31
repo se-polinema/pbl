@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\DeliverableStatus;
+use App\Enums\RevisionRequestStatus;
 use App\Models\Assessment;
 use App\Models\CplAttainment;
 use App\Models\CpmkAttainment;
@@ -71,7 +73,7 @@ it('submits a deliverable and creates version 1', function () {
         'title' => 'Proposal v1', 'notes' => 'First submission',
     ]);
 
-    expect($deliverable->status)->toBe('submitted')
+    expect($deliverable->status)->toBe(DeliverableStatus::Submitted)
         ->and($deliverable->version)->toBe(1)
         ->and($deliverable->versions()->count())->toBe(1)
         ->and($deliverable->versions()->first()->submitted_by_id)->toBe($student->id);
@@ -116,9 +118,9 @@ it('request_revision sets deliverable status to revision_requested', function ()
     $deliverable = $service->submit($team, $milestone, $student, ['title' => 'v1']);
     $rr          = $service->requestRevision($deliverable, $lecturer, 'Add more details');
 
-    expect($deliverable->fresh()->status)->toBe('revision_requested')
+    expect($deliverable->fresh()->status)->toBe(DeliverableStatus::RevisionRequested)
         ->and($rr->reason)->toBe('Add more details')
-        ->and($rr->status)->toBe('open');
+        ->and($rr->status)->toBe(RevisionRequestStatus::Open);
 });
 
 it('accept sets deliverable status to accepted and closes revision requests', function () {
@@ -137,12 +139,12 @@ it('accept sets deliverable status to accepted and closes revision requests', fu
 
     $service->accept($deliverable, $lecturer);
 
-    expect($deliverable->fresh()->status)->toBe('accepted')
+    expect($deliverable->fresh()->status)->toBe(DeliverableStatus::Accepted)
         ->and($deliverable->fresh()->accepted_at)->not->toBeNull();
 
     // All revision requests should be closed
     expect(\App\Models\RevisionRequest::where('deliverable_id', $deliverable->id)
-        ->where('status', 'open')->count())->toBe(0);
+        ->where('status', RevisionRequestStatus::Open)->count())->toBe(0);
 });
 
 it('reject sets deliverable status to rejected', function () {
@@ -154,7 +156,7 @@ it('reject sets deliverable status to rejected', function () {
     $deliverable = $service->submit($team, $milestone, $student, ['title' => 'v1']);
     $service->reject($deliverable, $lecturer, 'Out of scope');
 
-    expect($deliverable->fresh()->status)->toBe('rejected')
+    expect($deliverable->fresh()->status)->toBe(DeliverableStatus::Rejected)
         ->and($deliverable->fresh()->latestVersion->reviewer_notes)->toBe('Out of scope');
 });
 

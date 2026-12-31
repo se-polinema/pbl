@@ -1,5 +1,9 @@
 <?php
 
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectType;
+use App\Enums\ProposalStatus;
 use App\Models\AcademicTerm;
 use App\Models\Course;
 use App\Models\Department;
@@ -166,13 +170,13 @@ test('proposing a project creates project and proposal with correct statuses', f
     $proposal = $proposalService->propose($block, $data['lecturer'], [
         'title'       => 'Demo Project',
         'description' => 'Test description',
-        'type'        => 'internal',
-        'sharing_mode' => 'exclusive',
+        'type'        => ProjectType::Internal,
+        'sharing_mode' => ProjectSharingMode::Exclusive,
         'max_team_size' => 5,
     ]);
 
-    expect($proposal->status)->toBe('submitted');
-    expect($proposal->project->status)->toBe('proposed');
+    expect($proposal->status)->toBe(ProposalStatus::Submitted);
+    expect($proposal->project->status)->toBe(ProjectStatus::Proposed);
     expect($proposal->project->proposed_by_role)->toBe('lecturer');
 
     // Mirror block courses onto project
@@ -194,8 +198,8 @@ test('student proposer gets role student in proposal', function () {
 
     $proposal = $proposalService->propose($block, $data['student'], [
         'title'       => 'Student Project',
-        'type'        => 'internal',
-        'sharing_mode' => 'exclusive',
+        'type'        => ProjectType::Internal,
+        'sharing_mode' => ProjectSharingMode::Exclusive,
         'max_team_size' => 4,
     ]);
 
@@ -218,18 +222,18 @@ test('approving a proposal sets correct statuses', function () {
 
     $proposal = $proposalService->propose($block, $data['lecturer'], [
         'title'       => 'Approved Project',
-        'type'        => 'internal',
-        'sharing_mode' => 'exclusive',
+        'type'        => ProjectType::Internal,
+        'sharing_mode' => ProjectSharingMode::Exclusive,
         'max_team_size' => 5,
     ]);
 
     $proposalService->approve($proposal, $data['kaprodi'], 'Looks great!');
     $proposal->refresh();
 
-    expect($proposal->status)->toBe('approved');
+    expect($proposal->status)->toBe(ProposalStatus::Approved);
     expect($proposal->reviewer_id)->toBe($data['kaprodi']->id);
     expect($proposal->reviewer_notes)->toBe('Looks great!');
-    expect($proposal->project->fresh()->status)->toBe('approved');
+    expect($proposal->project->fresh()->status)->toBe(ProjectStatus::Approved);
 });
 
 test('rejecting a proposal sets project to rejected', function () {
@@ -247,16 +251,16 @@ test('rejecting a proposal sets project to rejected', function () {
 
     $proposal = $proposalService->propose($block, $data['lecturer'], [
         'title'       => 'Rejected Project',
-        'type'        => 'internal',
-        'sharing_mode' => 'exclusive',
+        'type'        => ProjectType::Internal,
+        'sharing_mode' => ProjectSharingMode::Exclusive,
         'max_team_size' => 5,
     ]);
 
-    $proposalService->review($proposal, $data['kaprodi'], 'rejected', 'Needs revision.');
+    $proposalService->review($proposal, $data['kaprodi'], ProposalStatus::Rejected, 'Needs revision.');
     $proposal->refresh();
 
-    expect($proposal->status)->toBe('rejected');
-    expect($proposal->project->fresh()->status)->toBe('rejected');
+    expect($proposal->status)->toBe(ProposalStatus::Rejected);
+    expect($proposal->project->fresh()->status)->toBe(ProjectStatus::Rejected);
 });
 
 // ─── HTTP / Controller Tests ───────────────────────────────────────────────────
@@ -369,8 +373,8 @@ test('approve proposal via HTTP sets approved status', function () {
 
     $proposal = $proposalService->propose($block, $data['lecturer'], [
         'title'        => 'HTTP Approve Project',
-        'type'         => 'internal',
-        'sharing_mode' => 'exclusive',
+        'type'         => ProjectType::Internal,
+        'sharing_mode' => ProjectSharingMode::Exclusive,
         'max_team_size' => 5,
     ]);
 
@@ -378,5 +382,5 @@ test('approve proposal via HTTP sets approved status', function () {
         ->post("/proposals/{$proposal->id}/approve", ['reviewer_notes' => 'OK'])
         ->assertRedirect();
 
-    expect($proposal->fresh()->status)->toBe('approved');
+    expect($proposal->fresh()->status)->toBe(ProposalStatus::Approved);
 });

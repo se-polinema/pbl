@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\CommentStatus;
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectVisibility;
 use App\Models\Project;
 use App\Models\ProjectClap;
 use App\Models\ProjectComment;
@@ -17,8 +20,8 @@ function makePublicProject(): Project
     $block   = \App\Models\PblBlock::factory()->create();
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'completed',
-        'visibility'   => 'public',
+        'status'       => ProjectStatus::Completed,
+        'visibility'   => ProjectVisibility::Public,
     ]);
     ProjectShowcase::factory()->create([
         'project_id' => $project->id,
@@ -34,14 +37,14 @@ test('publish sets visibility to public and creates showcase', function () {
     $block   = \App\Models\PblBlock::factory()->create();
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'completed',
-        'visibility'   => 'private',
+        'status'       => ProjectStatus::Completed,
+        'visibility'   => ProjectVisibility::Private,
     ]);
 
     $service   = app(ShowcaseService::class);
     $showcase  = $service->publish($project, ['tagline' => 'Great project']);
 
-    expect($project->fresh()->visibility)->toBe('public')
+    expect($project->fresh()->visibility)->toBe(ProjectVisibility::Public)
         ->and($showcase->tagline)->toBe('Great project')
         ->and($showcase->published_at)->not->toBeNull();
 });
@@ -50,8 +53,8 @@ test('publish throws for draft project', function () {
     $block   = \App\Models\PblBlock::factory()->create();
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'draft',
-        'visibility'   => 'private',
+        'status'       => ProjectStatus::Draft,
+        'visibility'   => ProjectVisibility::Private,
     ]);
 
     $service = app(ShowcaseService::class);
@@ -64,7 +67,7 @@ test('feature sets visibility to featured and records feature_order', function (
     $service = app(ShowcaseService::class);
     $service->feature($project, 2);
 
-    expect($project->fresh()->visibility)->toBe('featured')
+    expect($project->fresh()->visibility)->toBe(ProjectVisibility::Featured)
         ->and($project->showcase()->first()->feature_order)->toBe(2)
         ->and($project->showcase()->first()->featured_at)->not->toBeNull();
 });
@@ -73,8 +76,8 @@ test('feature throws for private project', function () {
     $block   = \App\Models\PblBlock::factory()->create();
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'completed',
-        'visibility'   => 'private',
+        'status'       => ProjectStatus::Completed,
+        'visibility'   => ProjectVisibility::Private,
     ]);
 
     $service = app(ShowcaseService::class);
@@ -88,7 +91,7 @@ test('unfeature resets to public and clears featured_at', function () {
 
     $service->unfeature($project);
 
-    expect($project->fresh()->visibility)->toBe('public')
+    expect($project->fresh()->visibility)->toBe(ProjectVisibility::Public)
         ->and($project->showcase()->first()->featured_at)->toBeNull()
         ->and($project->showcase()->first()->feature_order)->toBeNull();
 });
@@ -119,8 +122,8 @@ test('clap throws for private project', function () {
     $block   = \App\Models\PblBlock::factory()->create();
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'completed',
-        'visibility'   => 'private',
+        'status'       => ProjectStatus::Completed,
+        'visibility'   => ProjectVisibility::Private,
     ]);
 
     $service = app(ShowcaseService::class);
@@ -133,7 +136,7 @@ test('submit comment creates pending record', function () {
 
     $comment = $service->submitComment($project, 'Great work!', 'Alice');
 
-    expect($comment->status)->toBe('pending')
+    expect($comment->status)->toBe(CommentStatus::Pending)
         ->and($comment->visitor_name)->toBe('Alice')
         ->and($comment->body)->toBe('Great work!');
 });
@@ -144,12 +147,12 @@ test('approve and reject comment update status', function () {
     $comment = $service->submitComment($project, 'Hello');
 
     $approved = $service->approveComment($comment);
-    expect($approved->status)->toBe('approved')
+    expect($approved->status)->toBe(CommentStatus::Approved)
         ->and($approved->moderated_at)->not->toBeNull();
 
     $comment2 = $service->submitComment($project, 'Spam');
     $rejected = $service->rejectComment($comment2);
-    expect($rejected->status)->toBe('rejected');
+    expect($rejected->status)->toBe(CommentStatus::Rejected);
 });
 
 test('follow and unfollow work correctly', function () {
@@ -168,8 +171,8 @@ test('follow throws for private project', function () {
     $block   = \App\Models\PblBlock::factory()->create();
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'completed',
-        'visibility'   => 'private',
+        'status'       => ProjectStatus::Completed,
+        'visibility'   => ProjectVisibility::Private,
     ]);
     $user    = User::factory()->create();
     $service = app(ShowcaseService::class);
@@ -213,8 +216,8 @@ test('showcase project page 404 for private project', function () {
     $block   = \App\Models\PblBlock::factory()->create();
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'completed',
-        'visibility'   => 'private',
+        'status'       => ProjectStatus::Completed,
+        'visibility'   => ProjectVisibility::Private,
     ]);
     $this->withHeaders(inertiaHeaders())->get('/showcase/' . $project->slug)->assertStatus(404);
 });

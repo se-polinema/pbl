@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\LogbookStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,7 @@ class Logbook extends Model
         'locked_at'    => 'datetime',
         'verified_at'  => 'datetime',
         'hours'        => 'decimal:1',
+        'status'       => LogbookStatus::class,
     ];
 
     public function team(): BelongsTo

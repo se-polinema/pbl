@@ -37,6 +37,6 @@ class OriginalityController extends Controller
     {
         $check = $this->service->pollCheck($check);
 
-        return back()->with('success', 'Status: ' . $check->status . ($check->score !== null ? ' | Score: ' . $check->score . '%' : ''));
+        return back()->with('success', 'Status: ' . $check->status->value . ($check->score !== null ? ' | Score: ' . $check->score . '%' : ''));
     }
 }

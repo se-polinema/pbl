@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DeliverableStatus;
 use App\Models\CplAttainment;
 use App\Models\CpmkAttainment;
 use App\Models\Deliverable;
@@ -25,12 +26,12 @@ class AnalyticsService
         $milestones = $block->milestones()->get()->map(function ($m) use ($teamIds) {
             $teamsSubmitted = Deliverable::where('milestone_id', $m->id)
                 ->whereIn('team_id', $teamIds)
-                ->whereIn('status', ['submitted', 'under_review', 'accepted'])
+                ->whereIn('status', [DeliverableStatus::Submitted, DeliverableStatus::UnderReview, DeliverableStatus::Accepted])
                 ->count();
 
             $teamsAccepted = Deliverable::where('milestone_id', $m->id)
                 ->whereIn('team_id', $teamIds)
-                ->where('status', 'accepted')
+                ->where('status', DeliverableStatus::Accepted)
                 ->count();
 
             return [

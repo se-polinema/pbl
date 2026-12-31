@@ -29,13 +29,13 @@ class LogbookReportExport implements FromCollection, WithHeadings, WithTitle
             ->orderBy('week')
             ->get();
 
-        return $logbooks->map(fn ($lb) => [
-            $lb->user->name ?? '-',
-            $lb->week,
-            $lb->activity,
-            $lb->hours,
-            $lb->status,
-            $lb->submitted_at?->format('Y-m-d H:i') ?? '-',
+        return $logbooks->map(fn ($logbook) => [
+            $logbook->user->name ?? '-',
+            $logbook->week,
+            $logbook->activity,
+            $logbook->hours,
+            $logbook->status->value,
+            $logbook->submitted_at?->format('Y-m-d H:i') ?? '-',
         ]);
     }
 }

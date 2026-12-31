@@ -60,7 +60,7 @@ const scoreColor = (score) => {
                     <div v-if="report.cpmk_summary?.length" class="space-y-3">
                         <div v-for="c in report.cpmk_summary" :key="c.cpmk_id">
                             <div class="flex justify-between text-sm mb-1">
-                                <span>{{ c.code }} — {{ c.name }}</span>
+                                <span>{{ c.code }} — {{ c.description }}</span>
                                 <span :class="scoreColor(c.avg_score)" class="font-semibold">{{ c.avg_score?.toFixed(1) ?? '—' }}</span>
                             </div>
                             <div class="w-full bg-gray-100 rounded-full h-2">
@@ -80,7 +80,7 @@ const scoreColor = (score) => {
                         </thead>
                         <tbody>
                             <tr v-for="c in report.cpl_summary" :key="c.cpl_id" class="border-b last:border-0">
-                                <td class="py-2">{{ c.code }} — {{ c.name }}</td>
+                                <td class="py-2">{{ c.code }} — {{ c.description }}</td>
                                 <td class="py-2 text-center font-bold" :class="scoreColor(c.avg_score)">
                                     {{ c.avg_score?.toFixed(1) ?? '—' }}
                                 </td>

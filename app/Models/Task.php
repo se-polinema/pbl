@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\TaskColumn;
+use App\Enums\TaskPriority;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +20,8 @@ class Task extends Model
 
     protected $casts = [
         'due_date' => 'date',
+        'column'   => TaskColumn::class,
+        'priority' => TaskPriority::class,
     ];
 
     public function team(): BelongsTo

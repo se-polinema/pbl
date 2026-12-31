@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectVisibility;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\PblBlock;
@@ -8,6 +10,7 @@ use App\Models\ProjectComment;
 use App\Models\ProjectShowcase;
 use App\Models\Team;
 use App\Models\User;
+use App\Notifications\NotificationTypes;
 use App\Notifications\LogbookVerified;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -141,8 +144,8 @@ it('notifications index returns page 2 when user has more than 20 notifications'
     for ($i = 0; $i < 25; $i++) {
         $rows[] = [
             'id'              => (string) Str::uuid(),
-            'type'            => LogbookVerified::class,
-            'notifiable_type' => User::class,
+            'type'            => NotificationTypes::aliasFor(LogbookVerified::class),
+            'notifiable_type' => $user->getMorphClass(),
             'notifiable_id'   => $user->id,
             'data'            => json_encode(['message' => 'Logbook #' . ($i + 1) . ' diverifikasi.']),
             'read_at'         => null,
@@ -222,8 +225,8 @@ it('public showcase browse returns page 2 when more than 12 public projects exis
     for ($i = 0; $i < 15; $i++) {
         $project = Project::factory()->create([
             'pbl_block_id' => $block->id,
-            'status'       => 'completed',
-            'visibility'   => 'public',
+            'status'       => ProjectStatus::Completed,
+            'visibility'   => ProjectVisibility::Public,
         ]);
         ProjectShowcase::factory()->create([
             'project_id'   => $project->id,

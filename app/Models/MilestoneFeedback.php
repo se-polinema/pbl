@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FeedbackStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,7 @@ class MilestoneFeedback extends Model
     protected $casts = [
         'acknowledged_at' => 'datetime',
         'resolved_at'     => 'datetime',
+        'status'          => FeedbackStatus::class,
     ];
 
     public function milestone(): BelongsTo

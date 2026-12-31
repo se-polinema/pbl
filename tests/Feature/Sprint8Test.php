@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\BlockStatus;
+use App\Enums\ObeReportStatus;
 use App\Models\BlockLecturer;
 use App\Models\ObeReport;
 use App\Models\TeachingEvaluation;
@@ -113,7 +115,7 @@ it('generates OBE report as draft', function () {
 
     expect($report)->toBeInstanceOf(ObeReport::class)
         ->and($report->pbl_block_id)->toBe($block->id)
-        ->and($report->status)->toBe('draft')
+        ->and($report->status)->toBe(ObeReportStatus::Draft)
         ->and($report->improvement_actions)->toBe('Improve project scope.');
 });
 
@@ -135,7 +137,7 @@ it('finalizes an OBE report', function () {
     $report = $svc->generate($block, $student);
     $report = $svc->finalize($report, 'Final improvement plan.');
 
-    expect($report->status)->toBe('finalized')
+    expect($report->status)->toBe(ObeReportStatus::Finalized)
         ->and($report->finalized_at)->not->toBeNull();
 });
 
@@ -165,7 +167,7 @@ it('clones a PBL block into a new academic term', function () {
     expect($cloned)->toBeInstanceOf(\App\Models\PblBlock::class)
         ->and($cloned->academic_term_id)->toBe($newTerm->id)
         ->and($cloned->name)->toBe('Genap 2025/2026')
-        ->and($cloned->status)->toBe('setup');
+        ->and($cloned->status)->toBe(BlockStatus::Setup);
 });
 
 it('clone copies block courses to the new block', function () {

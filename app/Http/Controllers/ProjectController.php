@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BlockStatus;
 use App\Http\Requests\ApproveProposalRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\PblBlock;
@@ -37,7 +38,7 @@ class ProjectController extends Controller
 
         return Inertia::render('Projects/Create', [
             'block'  => $block,
-            'blocks' => PblBlock::where('status', 'proposal')->get(['id', 'name']),
+            'blocks' => PblBlock::where('status', BlockStatus::Proposal)->get(['id', 'name']),
         ]);
     }
 

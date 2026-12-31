@@ -59,6 +59,19 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "test:pgsql": [
+            "Composer\\Config::disableProcessTimeout",
+            "docker compose up -d --wait postgres",
+            "docker compose exec -T postgres sh -c \"psql -U pbl -lqt | cut -d '|' -f 1 | grep -qw pbl_test || createdb -U pbl pbl_test\"",
+            "@putenv DB_CONNECTION=pgsql",
+            "@putenv DB_HOST=127.0.0.1",
+            "@putenv DB_PORT=5432",
+            "@putenv DB_DATABASE=pbl_test",
+            "@putenv DB_USERNAME=pbl",
+            "@putenv DB_PASSWORD=pbl_secret",
+            "@php artisan config:clear --ansi",
+            "@php artisan test"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

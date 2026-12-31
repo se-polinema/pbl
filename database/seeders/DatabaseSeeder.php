@@ -158,7 +158,7 @@ class DatabaseSeeder extends Seeder
             ['code' => '2025/2026-1'],
             [
                 'name'          => 'Ganjil 2025/2026',
-                'semester_type' => 'ganjil',
+                'semester_type' => 'odd',
                 'academic_year' => 2025,
                 'start_date'    => '2025-09-01',
                 'end_date'      => '2026-01-31',
@@ -171,7 +171,7 @@ class DatabaseSeeder extends Seeder
             ['code' => '2025/2026-2'],
             [
                 'name'          => 'Genap 2025/2026',
-                'semester_type' => 'genap',
+                'semester_type' => 'even',
                 'academic_year' => 2026,
                 'start_date'    => '2026-02-01',
                 'end_date'      => '2026-07-31',
@@ -524,7 +524,7 @@ class DatabaseSeeder extends Seeder
                             'innovation'   => 4,
                             'impact'       => 4,
                         ], 'Presentasi sangat baik, inovasi menonjol.');
-                        $defenseService->setVerdict($defense, 'pass', 'Proyek memenuhi semua kriteria kelulusan.');
+                        $defenseService->setVerdict($defense, \App\Enums\DefenseVerdict::Pass, 'Proyek memenuhi semua kriteria kelulusan.');
                     }
 
                     $expoService->submitVisitorFeedback($team, [
@@ -570,10 +570,10 @@ class DatabaseSeeder extends Seeder
                 ]);
 
                 $blockLecturers = $block->blockLecturers()->with('user')->get();
-                foreach ($blockLecturers as $bl) {
-                    if ($bl->user) {
+                foreach ($blockLecturers as $blockLecturer) {
+                    if ($blockLecturer->user) {
                         try {
-                            $evalSvc->submitLecturerEval($block, $studentUser, $bl->user, [
+                            $evalSvc->submitLecturerEval($block, $studentUser, $blockLecturer->user, [
                                 'teaching_quality' => 4,
                                 'feedback_quality' => 4,
                                 'availability'     => 5,
@@ -702,8 +702,8 @@ class DatabaseSeeder extends Seeder
             for ($i = 0; $i < $needed; $i++) {
                 $rows[] = [
                     'id'              => (string) Str::uuid(),
-                    'type'            => \App\Notifications\LogbookVerified::class,
-                    'notifiable_type' => User::class,
+                    'type'            => \App\Notifications\NotificationTypes::aliasFor(\App\Notifications\LogbookVerified::class),
+                    'notifiable_type' => $pgStudent->getMorphClass(),
                     'notifiable_id'   => $pgStudent->id,
                     'data'            => json_encode(['message' => 'Logbook #' . ($i + 1) . ' telah diverifikasi.']),
                     'read_at'         => $i < 10 ? now()->subHours($i + 1)->toDateTimeString() : null,

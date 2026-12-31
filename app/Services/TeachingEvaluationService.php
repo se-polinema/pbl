@@ -48,13 +48,13 @@ class TeachingEvaluationService
         ])->exists();
 
         $lecturers = $block->blockLecturers()->with('user')->get();
-        $lecturerStatus = $lecturers->map(function ($bl) use ($block, $student) {
+        $lecturerStatus = $lecturers->map(function ($blockLecturer) use ($block, $student) {
             $done = TeachingEvaluation::where([
                 'pbl_block_id' => $block->id,
                 'user_id'      => $student->id,
-                'lecturer_id'  => $bl->user_id,
+                'lecturer_id'  => $blockLecturer->user_id,
             ])->exists();
-            return ['lecturer_id' => $bl->user_id, 'name' => $bl->user->name, 'done' => $done];
+            return ['lecturer_id' => $blockLecturer->user_id, 'name' => $blockLecturer->user->name, 'done' => $done];
         });
 
         return [

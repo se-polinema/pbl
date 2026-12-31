@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProposalStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,6 +22,7 @@ class ProjectProposal extends Model
         'reviewed_at'  => 'datetime',
         'submitted_at' => 'datetime',
         'metadata'     => 'array',
+        'status'       => ProposalStatus::class,
     ];
 
     public function project(): BelongsTo

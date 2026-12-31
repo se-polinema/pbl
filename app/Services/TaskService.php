@@ -2,22 +2,28 @@
 
 namespace App\Services;
 
+use App\Enums\TaskColumn;
+use App\Enums\TaskPriority;
 use App\Models\Milestone;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class TaskService
 {
-    private const VALID_COLUMNS = ['todo', 'in_progress', 'review', 'done'];
-
     public function create(Team $team, Milestone $milestone, array $data): Task
     {
         if ($team->pbl_block_id !== $milestone->pbl_block_id) {
             throw new \DomainException('Tim dan milestone harus berada di blok PBL yang sama.');
         }
 
-        $column    = $data['column'] ?? 'todo';
+        if (! empty($data['assigned_to_id']) && ! $team->members()->where('user_id', $data['assigned_to_id'])->exists()) {
+            throw new \DomainException('Pengguna bukan anggota tim ini.');
+        }
+
+        $column    = $data['column'] ?? TaskColumn::Todo;
         $maxOrder  = Task::where('team_id', $team->id)
             ->where('milestone_id', $milestone->id)
             ->where('column', $column)
@@ -32,32 +38,38 @@ class TaskService
             'sort_order'     => $maxOrder + 1,
             'assigned_to_id' => $data['assigned_to_id'] ?? null,
             'due_date'       => $data['due_date'] ?? null,
-            'priority'       => $data['priority'] ?? 'medium',
+            'priority'       => $data['priority'] ?? TaskPriority::Medium,
         ]);
     }
 
-    public function move(Task $task, string $column, int $sortOrder): Task
+    public function move(Task $task, TaskColumn $column, int $sortOrder): Task
     {
-        if (!in_array($column, self::VALID_COLUMNS, true)) {
-            throw new \DomainException('Kolom tidak valid. Pilihan: ' . implode(', ', self::VALID_COLUMNS));
-        }
-
         $task->update(['column' => $column, 'sort_order' => $sortOrder]);
 
         return $task->refresh();
     }
 
-    public function reorder(Team $team, string $column, array $orderedTaskIds): void
+    public function reorder(Team $team, array $orderedTaskIds): void
     {
-        if (!in_array($column, self::VALID_COLUMNS, true)) {
-            throw new \DomainException('Kolom tidak valid.');
-        }
-
         foreach ($orderedTaskIds as $index => $taskId) {
             Task::where('id', $taskId)
                 ->where('team_id', $team->id)
                 ->update(['sort_order' => $index]);
         }
+    }
+
+    public function update(Task $task, array $data): Task
+    {
+        return DB::transaction(function () use ($task, $data) {
+            if (array_key_exists('assigned_to_id', $data)) {
+                $assigneeId = $data['assigned_to_id'];
+                $this->assign($task, $assigneeId ? User::findOrFail($assigneeId) : null);
+            }
+
+            $task->update(Arr::except($data, 'assigned_to_id'));
+
+            return $task->refresh();
+        });
     }
 
     public function assign(Task $task, ?User $user): Task

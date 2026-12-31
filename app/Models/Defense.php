@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\DefenseStatus;
+use App\Enums\DefenseVerdict;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -20,6 +22,8 @@ class Defense extends Model
         'panel_user_ids' => 'array',
         'scheduled_at'   => 'datetime',
         'concluded_at'   => 'datetime',
+        'status'         => DefenseStatus::class,
+        'verdict'        => DefenseVerdict::class,
     ];
 
     public function team() { return $this->belongsTo(Team::class); }

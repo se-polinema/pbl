@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AuthProvider;
 use App\Contracts\SiakadClient;
 use App\Models\PblBlock;
 use App\Models\User;
@@ -48,7 +49,7 @@ it('SIAKAD login succeeds with valid credentials for existing student', function
     ]);
     $this->app->bind(SiakadClient::class, fn() => $fake);
 
-    $user = User::factory()->create(['nim' => '2341760001', 'auth_provider' => 'siakad']);
+    $user = User::factory()->create(['nim' => '2341760001', 'auth_provider' => AuthProvider::Siakad]);
     $user->assignRole('student');
 
     $this->post(route('login.siakad.post'), [

@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectType;
+use App\Enums\ProjectVisibility;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +28,10 @@ class Project extends Model
     protected $casts = [
         'metadata'     => 'array',
         'published_at' => 'datetime',
+        'type'         => ProjectType::class,
+        'sharing_mode' => ProjectSharingMode::class,
+        'status'       => ProjectStatus::class,
+        'visibility'   => ProjectVisibility::class,
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -81,8 +89,8 @@ class Project extends Model
     public function comments()  { return $this->hasMany(ProjectComment::class); }
     public function follows()   { return $this->hasMany(ProjectFollow::class); }
 
-    public function isPublic(): bool   { return in_array($this->visibility, ['public', 'featured']); }
-    public function isFeatured(): bool { return $this->visibility === 'featured'; }
+    public function isPublic(): bool   { return in_array($this->visibility, [ProjectVisibility::Public, ProjectVisibility::Featured]); }
+    public function isFeatured(): bool { return $this->visibility === ProjectVisibility::Featured; }
 
     // ── Query scopes ─────────────────────────────────────────────────────────
 

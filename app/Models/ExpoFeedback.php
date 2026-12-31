@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ExpoFeedbackType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,6 +20,7 @@ class ExpoFeedback extends Model
     protected $casts = [
         'responses'    => 'array',
         'submitted_at' => 'datetime',
+        'type'         => ExpoFeedbackType::class,
     ];
 
     public function team() { return $this->belongsTo(Team::class); }

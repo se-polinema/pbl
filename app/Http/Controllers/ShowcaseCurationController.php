@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CommentStatus;
 use App\Models\Project;
 use App\Models\ProjectComment;
 use App\Services\ShowcaseService;
@@ -53,7 +54,7 @@ class ShowcaseCurationController extends Controller
         $termId = app(\App\Services\TermContext::class)->currentId();
 
         return Inertia::render('Showcase/Moderation', [
-            'comments' => ProjectComment::where('status', 'pending')
+            'comments' => ProjectComment::where('status', CommentStatus::Pending)
                 ->when($termId, fn ($q) => $q->forTerm($termId))
                 ->with('project', 'user')
                 ->latest()

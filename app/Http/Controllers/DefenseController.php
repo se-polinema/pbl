@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DefenseVerdict;
 use App\Models\Defense;
 use App\Models\Milestone;
 use App\Models\Team;
 use App\Services\DefenseService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class DefenseController extends Controller
@@ -75,14 +77,14 @@ class DefenseController extends Controller
     public function verdict(Request $request, Defense $defense)
     {
         $request->validate([
-            'verdict'       => 'required|in:pass,revise,fail',
+            'verdict'       => ['required', Rule::enum(DefenseVerdict::class)],
             'verdict_notes' => 'nullable|string',
         ]);
 
         try {
             $this->service->setVerdict(
                 $defense,
-                $request->input('verdict'),
+                $request->enum('verdict', DefenseVerdict::class),
                 $request->input('verdict_notes')
             );
         } catch (\DomainException $e) {

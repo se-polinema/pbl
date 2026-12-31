@@ -1,12 +1,19 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head } from '@inertiajs/vue3';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
+import { Head, useForm } from '@inertiajs/vue3';
 
-defineProps({
+const props = defineProps({
     team: Object,
     contributions: Array,
     individualGrades: Array,
 });
+
+const form = useForm({});
+
+function recalculate() {
+    form.post(route('contributions.recalculate', props.team.id), { preserveScroll: true });
+}
 </script>
 
 <template>
@@ -17,6 +24,10 @@ defineProps({
         </template>
 
         <div class="py-8 max-w-5xl mx-auto px-4 space-y-6">
+
+            <div class="flex justify-end">
+                <PrimaryButton :disabled="form.processing" @click="recalculate">Hitung Ulang</PrimaryButton>
+            </div>
 
             <div class="bg-white rounded-lg shadow overflow-x-auto">
                 <div class="px-4 py-3 border-b font-semibold text-gray-700">Data Aktivitas Anggota</div>

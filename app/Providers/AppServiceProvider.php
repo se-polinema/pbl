@@ -9,6 +9,8 @@ use App\Services\Git\GitHubProvider;
 use App\Services\Originality\FakeOriginalityProvider;
 use App\Services\Siakad\HttpSiakadClient;
 use App\Services\TermContext;
+use App\Support\MorphMap;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -31,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        Relation::enforceMorphMap(MorphMap::ALIASES);
 
         // Override the siakad.enabled config from the DB settings table when available.
         // Falls back to env/config default when the table doesn't exist yet (first migration

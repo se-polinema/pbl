@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ObeReportStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -20,6 +21,7 @@ class ObeReport extends Model
         'cpl_summary'  => 'array',
         'eval_summary' => 'array',
         'finalized_at' => 'datetime',
+        'status'       => ObeReportStatus::class,
     ];
 
     public function pblBlock()    { return $this->belongsTo(PblBlock::class); }

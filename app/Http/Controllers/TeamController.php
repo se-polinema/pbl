@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProjectStatus;
 use App\Http\Requests\AssignMemberRequest;
 use App\Http\Requests\AssignProjectRequest;
 use App\Http\Requests\StoreTeamRequest;
@@ -42,7 +43,7 @@ class TeamController extends Controller
     {
         $block = PblBlock::findOrFail($request->query('block_id'));
         $projects = Project::where('pbl_block_id', $block->id)
-            ->where('status', 'approved')
+            ->where('status', ProjectStatus::Approved)
             ->get(['id', 'title', 'sharing_mode', 'max_teams']);
 
         return Inertia::render('Teams/Create', [

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ObeReportStatus;
 use App\Models\CplAttainment;
 use App\Models\CpmkAttainment;
 use App\Models\ObeReport;
@@ -21,7 +22,7 @@ class ObeReportService
                 return [
                     'cpmk_id'     => $cpmkId,
                     'code'        => $cpmk?->code,
-                    'name'        => $cpmk?->name,
+                    'description' => $cpmk?->description,
                     'avg_score'   => round($items->avg('score'), 2),
                     'teams_count' => $items->count(),
                 ];
@@ -38,7 +39,7 @@ class ObeReportService
                 return [
                     'cpl_id'    => $cplId,
                     'code'      => $cpl?->code,
-                    'name'      => $cpl?->name,
+                    'description' => $cpl?->description,
                     'avg_score' => round($items->avg('score'), 2),
                 ];
             })
@@ -78,7 +79,7 @@ class ObeReportService
                 'cpl_summary'         => $cplSummary,
                 'eval_summary'        => $evalSummary,
                 'improvement_actions' => $improvementActions,
-                'status'              => 'draft',
+                'status'              => ObeReportStatus::Draft,
                 'finalized_at'        => null,
             ]
         );
@@ -88,7 +89,7 @@ class ObeReportService
     {
         $report->update([
             'improvement_actions' => $improvementActions ?? $report->improvement_actions,
-            'status'              => 'finalized',
+            'status'              => ObeReportStatus::Finalized,
             'finalized_at'        => now(),
         ]);
 

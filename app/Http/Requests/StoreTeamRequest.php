@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\TeamJoinMode;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTeamRequest extends FormRequest
 {
@@ -17,7 +19,7 @@ class StoreTeamRequest extends FormRequest
             'name'        => ['required', 'string', 'max:255'],
             'code'        => ['nullable', 'string', 'max:10'],
             'max_members' => ['nullable', 'integer', 'min:2', 'max:20'],
-            'join_mode'   => ['required', 'in:open,lecturer_assign'],
+            'join_mode'   => ['required', Rule::enum(TeamJoinMode::class)],
             'project_id'  => ['nullable', 'integer', 'exists:projects,id'],
         ];
     }

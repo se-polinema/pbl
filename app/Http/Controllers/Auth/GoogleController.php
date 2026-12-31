@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AuthProvider;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -38,7 +39,7 @@ class GoogleController extends Controller
                 'email'             => $googleUser->getEmail(),
                 'google_id'         => $googleUser->getId(),
                 'avatar'            => $googleUser->getAvatar(),
-                'auth_provider'     => 'google',
+                'auth_provider'     => AuthProvider::Google,
                 'password'          => null,
                 'email_verified_at' => now(),
             ]);
@@ -47,7 +48,7 @@ class GoogleController extends Controller
             $updates = [
                 'google_id'     => $googleUser->getId(),
                 'avatar'        => $googleUser->getAvatar(),
-                'auth_provider' => 'google',
+                'auth_provider' => AuthProvider::Google,
             ];
             if (! $user->hasVerifiedEmail()) {
                 $updates['email_verified_at'] = now();

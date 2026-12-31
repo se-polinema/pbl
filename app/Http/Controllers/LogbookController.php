@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EvidenceType;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\Team;
 use App\Services\EvidenceVerifier;
 use App\Services\LogbookService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class LogbookController extends Controller
@@ -47,7 +49,7 @@ class LogbookController extends Controller
     public function addEvidence(Request $request, Logbook $logbook)
     {
         $data = $request->validate([
-            'type'        => 'required|in:git_commit,file,url,task_ref',
+            'type'        => ['required', Rule::enum(EvidenceType::class)],
             'ref'         => 'nullable|string',
             'commit_hash' => 'nullable|string|size:40',
             'provider'    => 'nullable|string',

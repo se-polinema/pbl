@@ -152,6 +152,7 @@ Route::middleware('auth')->group(function () {
 
     // Contributions
     Route::get('/teams/{team}/contributions', [ContributionController::class, 'show'])->name('contributions.show');
+    Route::post('/teams/{team}/contributions/recalculate', [ContributionController::class, 'recalculate'])->name('contributions.recalculate');
 
     // Analytics
     Route::get('/analytics/blocks/{pblBlock}', [AnalyticsController::class, 'block'])->name('analytics.block');

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Showcase;
 
+use App\Enums\CommentStatus;
+use App\Enums\ProjectVisibility;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\StudyProgram;
@@ -34,7 +36,7 @@ class ShowcaseController extends Controller
     public function show(string $slug)
     {
         $project = Project::where('slug', $slug)
-            ->whereIn('visibility', ['public', 'featured'])
+            ->whereIn('visibility', [ProjectVisibility::Public, ProjectVisibility::Featured])
             ->with([
                 'showcase',
                 'pblBlock.studyProgram',
@@ -48,7 +50,7 @@ class ShowcaseController extends Controller
 
         return Inertia::render('Public/Showcase/ProjectPage', [
             'project'  => $project,
-            'comments' => $project->comments()->where('status', 'approved')->latest()->get(),
+            'comments' => $project->comments()->where('status', CommentStatus::Approved)->latest()->get(),
             'myClaps'  => 0,
         ]);
     }

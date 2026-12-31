@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\CommentStatus;
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectVisibility;
 use App\Models\Project;
 use App\Models\ProjectClap;
 use App\Models\ProjectComment;
@@ -16,11 +19,11 @@ class ShowcaseService
 
     public function publish(Project $project, array $showcaseData = []): ProjectShowcase
     {
-        if (! in_array($project->status, ['approved', 'active', 'completed'])) {
+        if (! in_array($project->status, [ProjectStatus::Approved, ProjectStatus::Active, ProjectStatus::Completed])) {
             throw new \DomainException('Only approved or completed projects can be published.');
         }
 
-        $project->update(['visibility' => 'public']);
+        $project->update(['visibility' => ProjectVisibility::Public]);
 
         return ProjectShowcase::updateOrCreate(
             ['project_id' => $project->id],
@@ -34,7 +37,7 @@ class ShowcaseService
             throw new \DomainException('Project must be published before featuring.');
         }
 
-        $project->update(['visibility' => 'featured']);
+        $project->update(['visibility' => ProjectVisibility::Featured]);
 
         ProjectShowcase::updateOrCreate(
             ['project_id' => $project->id],
@@ -44,7 +47,7 @@ class ShowcaseService
 
     public function unfeature(Project $project): void
     {
-        $project->update(['visibility' => 'public']);
+        $project->update(['visibility' => ProjectVisibility::Public]);
         $project->showcase?->update(['featured_at' => null, 'feature_order' => null]);
     }
 
@@ -100,19 +103,19 @@ class ShowcaseService
             'user_id'      => $user?->id,
             'visitor_name' => $user ? $user->name : ($visitorName ?: 'Anonymous'),
             'body'         => $body,
-            'status'       => 'pending',
+            'status'       => CommentStatus::Pending,
         ]);
     }
 
     public function approveComment(ProjectComment $comment): ProjectComment
     {
-        $comment->update(['status' => 'approved', 'moderated_at' => now()]);
+        $comment->update(['status' => CommentStatus::Approved, 'moderated_at' => now()]);
         return $comment->fresh();
     }
 
     public function rejectComment(ProjectComment $comment): ProjectComment
     {
-        $comment->update(['status' => 'rejected', 'moderated_at' => now()]);
+        $comment->update(['status' => CommentStatus::Rejected, 'moderated_at' => now()]);
         return $comment->fresh();
     }
 
@@ -131,7 +134,7 @@ class ShowcaseService
 
     public function featured(): \Illuminate\Database\Eloquent\Collection
     {
-        return Project::where('visibility', 'featured')
+        return Project::where('visibility', ProjectVisibility::Featured)
             ->with(['showcase', 'pblBlock.studyProgram', 'teams'])
             ->whereHas('showcase', fn($q) => $q->whereNotNull('published_at'))
             ->orderBy(
@@ -145,7 +148,7 @@ class ShowcaseService
 
     public function trending(int $limit = 12): \Illuminate\Database\Eloquent\Collection
     {
-        return Project::whereIn('visibility', ['public', 'featured'])
+        return Project::whereIn('visibility', [ProjectVisibility::Public, ProjectVisibility::Featured])
             ->with(['showcase', 'pblBlock.studyProgram', 'teams'])
             ->whereHas('showcase', fn($q) => $q->whereNotNull('published_at'))
             ->orderBy(
@@ -160,12 +163,12 @@ class ShowcaseService
 
     public function browse(array $filters = []): \Illuminate\Pagination\LengthAwarePaginator
     {
-        $query = Project::whereIn('visibility', ['public', 'featured'])
+        $query = Project::whereIn('visibility', [ProjectVisibility::Public, ProjectVisibility::Featured])
             ->with(['showcase', 'pblBlock.studyProgram', 'teams'])
             ->whereHas('showcase', fn($q) => $q->whereNotNull('published_at'));
 
         if (! empty($filters['search'])) {
-            $query->where('title', 'ilike', '%' . $filters['search'] . '%');
+            $query->whereLike('title', '%' . $filters['search'] . '%');
         }
 
         if (! empty($filters['program_id'])) {
@@ -185,7 +188,7 @@ class ShowcaseService
     public function stats(): array
     {
         return [
-            'total_projects' => Project::whereIn('visibility', ['public', 'featured'])->count(),
+            'total_projects' => Project::whereIn('visibility', [ProjectVisibility::Public, ProjectVisibility::Featured])->count(),
             'total_claps'    => (int) ProjectShowcase::sum('clap_count'),
             'total_views'    => (int) ProjectShowcase::sum('view_count'),
         ];

@@ -34,9 +34,9 @@ class HttpSiakadClient implements SiakadClient
             if ($success === true) {
                 $data = $response->json('data') ?? [];
                 return [
-                    'nim'   => $username,
-                    'name'  => $data['mhsnama'] ?? '',
-                    'prodi' => $data['nm_jenjang_prodi'] ?? '',
+                    'nim'           => $username,
+                    'name'          => $data['mhsnama'] ?? '',
+                    'study_program' => $data['nm_jenjang_prodi'] ?? '',
                 ];
             }
 

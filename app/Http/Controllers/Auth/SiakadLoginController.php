@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AuthProvider;
 use App\Contracts\SiakadClient;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -63,7 +64,7 @@ class SiakadLoginController extends Controller
         }
 
         if (empty($user->name) && ! empty($studentData['name'])) {
-            $user->update(['name' => $studentData['name'], 'auth_provider' => 'siakad']);
+            $user->update(['name' => $studentData['name'], 'auth_provider' => AuthProvider::Siakad]);
         }
 
         Auth::login($user, remember: false);

@@ -1,6 +1,14 @@
 # Product requirement documents
 
-Change plans for PBL Polinema, written December 2026 after the audit in `docs/audit/`. All are drafts for owner review; none is implemented yet.
+Change plans for PBL Polinema, written December 2026 after the audit in `docs/audit/`. PRD-00b and PRD-01 are implemented (see the notes below); all others are drafts for owner review.
+
+## Current state
+
+- 230 tests, 866 assertions (2026-12-31), passing on SQLite and PostgreSQL; no `.env` needed.
+- 53 Eloquent models, 60 migrations, 26 service files.
+- Sprint 12 files do not exist in the repository.
+- Domain terms are defined in the [glossary](PRD-00b-conventions-and-glossary.md#glossary).
+- From PRD-00b, the `{pblBlock}` parameter rename and sprint-named test files wait for PRD-05, string translation for PRD-08, and new Sprint 12 names for PRD-10.
 
 ## Start here
 

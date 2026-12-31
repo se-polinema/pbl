@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\TeamStatus;
+use App\Enums\AuthProvider;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,6 +34,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'auth_provider'     => AuthProvider::class,
         ];
     }
 
@@ -84,7 +87,7 @@ class User extends Authenticatable
 
     public function activeTeam(): ?Team
     {
-        return $this->teams()->whereIn('teams.status', ['active', 'setup'])->latest('team_members.joined_at')->first();
+        return $this->teams()->whereIn('teams.status', [TeamStatus::Forming, TeamStatus::Active])->latest('team_members.joined_at')->first();
     }
 
     public function gitIdentities(): HasMany

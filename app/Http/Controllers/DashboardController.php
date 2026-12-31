@@ -2,6 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DeliverableStatus;
+use App\Enums\GateStatus;
+use App\Enums\LogbookStatus;
+use App\Enums\ProposalStatus;
+use App\Enums\TaskColumn;
 use App\Models\Consultation;
 use App\Models\Deliverable;
 use App\Models\Logbook;
@@ -50,7 +55,7 @@ class DashboardController extends Controller
                 : collect();
 
             $myTasks = Task::where('assigned_to_id', $user->id)
-                ->where('column', '!=', 'done')
+                ->where('column', '!=', TaskColumn::Done)
                 ->orderBy('due_date')
                 ->take(5)
                 ->get(['id', 'title', 'due_date', 'priority', 'column'])
@@ -64,9 +69,9 @@ class DashboardController extends Controller
                 ]);
 
             $logbookStats = [
-                'submitted' => $user->logbooks()->where('status', 'submitted')->count(),
-                'verified'  => $user->logbooks()->where('status', 'verified')->count(),
-                'rejected'  => $user->logbooks()->where('status', 'rejected')->count(),
+                'submitted' => $user->logbooks()->where('status', LogbookStatus::Submitted)->count(),
+                'verified'  => $user->logbooks()->where('status', LogbookStatus::Verified)->count(),
+                'rejected'  => $user->logbooks()->where('status', LogbookStatus::Rejected)->count(),
                 'total'     => $user->logbooks()->count(),
             ];
 
@@ -121,15 +126,15 @@ class DashboardController extends Controller
             $payload += [
                 'approver' => [
                     'logbooksToVerify'     => Logbook::whereIn('team_id', $teamIds)
-                        ->where('status', 'submitted')
+                        ->where('status', LogbookStatus::Submitted)
                         ->count(),
                     'gatesToApprove'       => MilestoneGate::whereIn('team_id', $teamIds)
-                        ->where('status', 'pending')
+                        ->where('status', GateStatus::Pending)
                         ->count(),
                     'deliverablesUnderReview' => Deliverable::whereIn('team_id', $teamIds)
-                        ->where('status', 'under_review')
+                        ->where('status', DeliverableStatus::UnderReview)
                         ->count(),
-                    'proposalsToReview'    => ProjectProposal::whereIn('status', ['submitted', 'under_review'])
+                    'proposalsToReview'    => ProjectProposal::whereIn('status', [ProposalStatus::Submitted, ProposalStatus::UnderReview])
                         ->count(),
                     'upcomingConsultations' => Consultation::where('lecturer_id', $user->id)
                         ->where('scheduled_at', '>=', now())

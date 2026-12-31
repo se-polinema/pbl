@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\EvidenceType;
+use App\Enums\LogbookStatus;
 use App\Models\Logbook;
 use App\Models\LogbookEvidence;
 use App\Models\Milestone;
@@ -24,7 +26,7 @@ class LogbookService
             'week'         => $data['week'],
             'activity'     => $data['activity'],
             'hours'        => $data['hours'],
-            'status'       => 'draft',
+            'status'       => LogbookStatus::Draft,
         ]);
     }
 
@@ -34,13 +36,15 @@ class LogbookService
             throw new \DomainException("Logbook entry is locked.");
         }
 
-        if ($evidence['type'] === 'git_commit' && empty($evidence['commit_hash'])) {
+        $type = $evidence['type'] instanceof EvidenceType ? $evidence['type'] : EvidenceType::from($evidence['type']);
+
+        if ($type === EvidenceType::GitCommit && empty($evidence['commit_hash'])) {
             throw new \DomainException("commit_hash required for git_commit evidence.");
         }
 
         return LogbookEvidence::create([
             'logbook_id'  => $logbook->id,
-            'type'        => $evidence['type'],
+            'type'        => $type,
             'ref'         => $evidence['ref'] ?? null,
             'commit_hash' => $evidence['commit_hash'] ?? null,
             'provider'    => $evidence['provider'] ?? null,
@@ -49,7 +53,7 @@ class LogbookService
 
     public function submit(Logbook $logbook, EvidenceVerifier $verifier): Logbook
     {
-        if ($logbook->status !== 'draft') {
+        if ($logbook->status !== LogbookStatus::Draft) {
             throw new \DomainException("Only draft logbooks can be submitted.");
         }
 
@@ -58,7 +62,7 @@ class LogbookService
         }
 
         $logbook->update([
-            'status'       => 'submitted',
+            'status'       => LogbookStatus::Submitted,
             'submitted_at' => now(),
             'locked_at'    => now(),
         ]);
@@ -70,12 +74,12 @@ class LogbookService
 
     public function verify(Logbook $logbook, User $lecturer): Logbook
     {
-        if ($logbook->status !== 'submitted') {
+        if ($logbook->status !== LogbookStatus::Submitted) {
             throw new \DomainException("Only submitted logbooks can be verified.");
         }
 
         $logbook->update([
-            'status'         => 'verified',
+            'status'         => LogbookStatus::Verified,
             'verified_at'    => now(),
             'verified_by_id' => $lecturer->id,
         ]);
@@ -88,7 +92,7 @@ class LogbookService
     public function reject(Logbook $logbook, User $lecturer, string $reason): Logbook
     {
         $logbook->update([
-            'status'           => 'rejected',
+            'status'           => LogbookStatus::Rejected,
             'rejection_reason' => $reason,
             'verified_by_id'   => $lecturer->id,
         ]);

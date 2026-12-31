@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ExpoFeedbackType;
 use App\Models\ExpoFeedback;
 use App\Models\Team;
 use App\Models\User;
@@ -19,7 +20,7 @@ class ExpoService
             'user_id'      => $user?->id,
             'visitor_name' => $data['visitor_name'] ?? null,
             'organization' => $data['organization'] ?? null,
-            'type'         => 'visitor',
+            'type'         => ExpoFeedbackType::Visitor,
             'rating'       => $data['rating'],
             'comment'      => $data['comment'] ?? null,
             'submitted_at' => now(),
@@ -40,7 +41,7 @@ class ExpoService
             'user_id'      => null,
             'visitor_name' => $data['contact_name'] ?? null,
             'organization' => $data['organization'],
-            'type'         => 'industry',
+            'type'         => ExpoFeedbackType::Industry,
             'rating'       => $data['rating'],
             'comment'      => $data['comment'] ?? null,
             'responses'    => $data['responses'] ?? null,

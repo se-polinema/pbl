@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\FeedbackStatus;
+use App\Enums\GateStatus;
+use App\Enums\MilestoneStatus;
 use App\Models\ChecklistItem;
 use App\Models\Milestone;
 use App\Models\MilestoneFeedback;
@@ -14,14 +17,14 @@ class MilestoneService
 {
     public function openMilestone(Milestone $milestone): Milestone
     {
-        $milestone->update(['status' => 'open']);
+        $milestone->update(['status' => MilestoneStatus::Open]);
 
         if ($milestone->is_gate) {
             $teams = $milestone->pblBlock->teams()->get();
             foreach ($teams as $team) {
                 MilestoneGate::firstOrCreate(
                     ['milestone_id' => $milestone->id, 'team_id' => $team->id],
-                    ['status' => 'pending']
+                    ['status' => GateStatus::Pending]
                 );
             }
         }
@@ -40,7 +43,7 @@ class MilestoneService
                     ->where('team_id', $team->id)
                     ->first();
 
-                if (!$gate || $gate->status !== 'approved') {
+                if (!$gate || $gate->status !== GateStatus::Approved) {
                     $unapproved++;
                 }
             }
@@ -52,7 +55,7 @@ class MilestoneService
             }
         }
 
-        $milestone->update(['status' => 'closed']);
+        $milestone->update(['status' => MilestoneStatus::Closed]);
 
         return $milestone->refresh();
     }
@@ -64,7 +67,7 @@ class MilestoneService
         }
 
         $gate->update([
-            'status'         => 'approved',
+            'status'         => GateStatus::Approved,
             'approved_by_id' => $approver->id,
             'approved_at'    => now(),
             'notes'          => $notes,
@@ -80,7 +83,7 @@ class MilestoneService
         }
 
         $gate->update([
-            'status'         => 'rejected',
+            'status'         => GateStatus::Rejected,
             'approved_by_id' => $approver->id,
             'approved_at'    => now(),
             'notes'          => $notes,
@@ -143,7 +146,7 @@ class MilestoneService
             'team_id'      => $team->id,
             'given_by_id'  => $lecturer->id,
             'content'      => $content,
-            'status'       => 'open',
+            'status'       => FeedbackStatus::Open,
         ]);
     }
 
@@ -155,7 +158,7 @@ class MilestoneService
         }
 
         $feedback->update([
-            'status'          => 'acknowledged',
+            'status'          => FeedbackStatus::Acknowledged,
             'acknowledged_at' => now(),
         ]);
 
@@ -172,7 +175,7 @@ class MilestoneService
         }
 
         $feedback->update([
-            'status'      => 'resolved',
+            'status'      => FeedbackStatus::Resolved,
             'resolved_at' => now(),
         ]);
 

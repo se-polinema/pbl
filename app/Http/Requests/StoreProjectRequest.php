@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreProjectRequest extends FormRequest
 {
@@ -21,8 +24,8 @@ class StoreProjectRequest extends FormRequest
             'pbl_block_id'       => 'required|exists:pbl_blocks,id',
             'title'              => 'required|string|max:255',
             'description'        => 'nullable|string',
-            'type'               => 'required|in:internal,industry',
-            'sharing_mode'       => 'required|in:exclusive,shared',
+            'type'               => ['required', Rule::enum(ProjectType::class)],
+            'sharing_mode'       => ['required', Rule::enum(ProjectSharingMode::class)],
             'max_team_size'      => 'required|integer|min:1|max:20',
             'max_teams'          => 'nullable|integer|min:1|max:10',
             'problem_statement'  => 'nullable|string',

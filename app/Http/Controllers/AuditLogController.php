@@ -18,7 +18,7 @@ class AuditLogController extends Controller
         }
 
         if ($request->filled('subject_type')) {
-            $query->where('subject_type', 'like', '%' . $request->subject_type . '%');
+            $query->whereLike('subject_type', '%' . $request->subject_type . '%');
         }
 
         if ($request->filled('date_from')) {
