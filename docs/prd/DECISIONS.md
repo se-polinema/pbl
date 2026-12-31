@@ -96,6 +96,24 @@ Added 2026-12-31, after the review session.
 
 D54 to D57 were taken on the author's recommendation at the owner's instruction. D42 to D53 settle what were the author's unconfirmed readings in the first versions of PRD-07, PRD-14 and PRD-15; D43 and D44 replace the earlier assumption that one approval verifies a week and that only verified hours count.
 
+## Keys, classes and oversight
+
+Added 2026-12-31.
+
+| # | Decision | PRD |
+|---|---|---|
+| D58 | Primary keys of users and domain tables are UUIDv7. ULID was rejected: it has no native PostgreSQL type. | 05 |
+| D59 | A grade belongs to each deliverable. | 02 |
+| D60 | A class is a record per study program and term; an enrollment refers to one. | 16 |
+| D61 | A team belongs to exactly one class. | 16 |
+| D62 | Logbook text is read only by its author and the block's lecturers. Program coordinator, kaprodi, kajur and admin see statistics only. | 16 |
+| D63 | Program coordinator, kaprodi and kajur get an overview grouped by class, down to team statistics with names; no logbook text, 360 answers or individual scores. | 16 |
+| D64 | The program coordinator keeps management actions only; deliverable and logbook review stay with block lecturers. | 16 |
+| D65 | The defense verdict is set by the block coordinator lecturer. | 16 |
+| D66 | Program coordinator and heads export final grades only after the block is completed. | 16 |
+
+D62, D64 and D65 narrow D4, D8 and D18.
+
 ## Still open
 
 Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.

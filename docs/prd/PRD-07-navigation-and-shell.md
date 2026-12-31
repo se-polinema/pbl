@@ -114,6 +114,7 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 ### Dashboards
 
 - NAV-11: `Pages/Dashboard.vue` is replaced by `Pages/Dashboard/Student.vue`, `Lecturer.vue`, `Coordinator.vue`, `Head.vue` (kaprodi and kajur), `Admin.vue` and `Partner.vue`; the controller selects one by the user's highest role.
+- NAV-11a: For program coordinator, kaprodi and kajur the dashboard is the class-grouped overview of PRD-16, placed below their "To complete" list.
 - NAV-12: Each dashboard's first section is a "To complete" list; every row links to the exact item that needs action, never to a generic list.
 - NAV-12a: Each row has one primary action button that opens the form or item directly (for example "Fill today's logbook", "Fill survey", "Review"), the due date and an overdue mark.
 - NAV-12b: Rows are sorted with blocking items first (pending survey or 360), then overdue items, then by due date.

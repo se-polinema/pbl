@@ -208,6 +208,10 @@ Order of work inside this PRD, by severity: Defense, Deliverable, Logbook, Rubri
 - PRD-01 for a green baseline.
 - PRD-11 for partner data; PRD-13 for the obligation hook.
 
+## Superseded rows
+
+PRD-16 (decisions D62 to D66) narrows this matrix and takes precedence: logbook content and the logbook export are for the author and block lecturers only; program coordinator has no deliverable review, verdict or individual results; the verdict belongs to the block coordinator lecturer; grade export for coordinator and heads is allowed only for completed blocks.
+
 ## Decisions
 
 Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
