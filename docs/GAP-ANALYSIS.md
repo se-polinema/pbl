@@ -1,5 +1,7 @@
 # Gap Analysis — PBL Polinema System
 
+> **Superseded.** This document is out of date. See `docs/audit/2026-12-architecture.md` for the current state and `docs/prd/README.md` for planned changes.
+
 > Snapshot date: Sprint 5 complete / Sprint 6 partial. 103 tests passing.
 
 ---

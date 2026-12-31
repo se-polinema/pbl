@@ -7,20 +7,22 @@ Laravel 13 + Inertia.js v2 + Vue 3 + Tailwind CSS v3 web app for managing PBL cy
 - **Frontend:** Inertia.js v2, Vue 3, Vite 8, Tailwind CSS v3
 - **Auth:** Breeze (email), Google OAuth (lecturers), SKKM/SIAKAD (students)
 - **RBAC:** Spatie laravel-permission — roles: student, lecturer, program_coordinator, kaprodi, kajur, admin
-- **Testing:** Pest PHP (222 tests, 623 assertions)
+- **Testing:** Pest PHP (200 tests, 578 assertions as of 2026-12-31; needs `APP_KEY` set, `phpunit.xml` does not provide one)
 - **Dev env:** `nix-shell shell.nix`
 
 ## Key directories
-- `app/Models/` — 59 Eloquent models
-- `app/Services/` — 24 domain service classes
+- `app/Models/` — 53 Eloquent models
+- `app/Services/` — 26 service files (21 top-level, 5 provider/client files in subfolders)
 - `app/Http/Controllers/` — feature controllers (Admin/, Auth/, Showcase/ subgroups)
 - `app/Contracts/` — interfaces (GitProvider, OriginalityProvider, SiakadClient)
 - `resources/js/Pages/` — Inertia page components (Vue 3)
 - `resources/js/Components/` — reusable Vue components
 - `resources/js/Layouts/` — AuthenticatedLayout, GuestLayout, PublicLayout
-- `database/migrations/` — ~80 migrations
+- `database/migrations/` — 58 migrations
 - `tests/` — Pest tests (Feature/ + Unit/)
-- `docs/` — architecture.md, domain-model.md, erd.md, sequences.md, GAP-ANALYSIS.md
+- `docs/audit/` — December 2026 audit (architecture, security, frontend, conventions); current source of truth
+- `docs/prd/` — change plans (start at `docs/prd/README.md`)
+- `docs/` — architecture.md and GAP-ANALYSIS.md are superseded by the audit; domain-model.md, erd.md, sequences.md
 
 ## Commands
 ```bash
@@ -40,7 +42,12 @@ php artisan migrate:fresh --seed  # reset DB
 - maatwebsite/excel for exports, barryvdh/laravel-dompdf for PDFs
 - `tightenco/ziggy` for JS-side route generation (`route('name', params)`)
 - Dark mode via Tailwind `class` strategy
-- Sprint-based development; feature tests named `SprintNTest.php`
+- Feature tests are currently named `SprintNTest.php`; new tests are named by context and behavior (see `docs/prd/PRD-00b-conventions-and-glossary.md`)
+- Code, comments, commits and docs in English; Indonesian only in user-facing translation files and seed content
 
 ## Current state
-Sprints 0-11 complete. Sprint 12 (upper OBE curriculum: CurriculumVersion, ProfilLulusan, BahanKajian, SubCpmk, Rps, RpsSession) is in progress with untracked files.
+Sprints 0-11 are in the repository. Sprint 12 (upper OBE curriculum) is not: no code for it exists in this checkout or its history, and it is planned fresh in `docs/prd/PRD-10-curriculum-obe.md`.
+
+A December 2026 audit found that the app has no authorization layer (no Policies; any logged-in user can change grades and read all data), an account-takeover path through open `/register` plus Google linking, and password hashes written to the activity log. See `docs/audit/2026-12-security.md`. Do not deploy before `docs/prd/PRD-02` and `PRD-03` are implemented.
+
+Planned direction (drafts in `docs/prd/`): authorization first, then a modular monolith under `app/Modules/<Context>`, then a UI rebuild on design tokens and Reka UI.
