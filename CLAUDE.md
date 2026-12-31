@@ -7,7 +7,7 @@ Laravel 13 + Inertia.js v2 + Vue 3 + Tailwind CSS v3 web app for managing PBL cy
 - **Frontend:** Inertia.js v2, Vue 3, Vite 8, Tailwind CSS v3
 - **Auth:** Breeze (email), Google OAuth (lecturers), SKKM/SIAKAD (students)
 - **RBAC:** Spatie laravel-permission — roles: student, lecturer, program_coordinator, kaprodi, kajur, admin
-- **Testing:** Pest PHP (200 tests, 578 assertions as of 2026-12-31; needs `APP_KEY` set, `phpunit.xml` does not provide one)
+- **Testing:** Pest PHP (230 tests, 866 assertions as of 2026-12-31; no `.env` needed; `composer test:pgsql` runs the PostgreSQL pass, required before merging migration or raw query changes)
 - **Dev env:** `nix-shell shell.nix`
 
 ## Key directories
@@ -15,10 +15,12 @@ Laravel 13 + Inertia.js v2 + Vue 3 + Tailwind CSS v3 web app for managing PBL cy
 - `app/Services/` — 26 service files (21 top-level, 5 provider/client files in subfolders)
 - `app/Http/Controllers/` — feature controllers (Admin/, Auth/, Showcase/ subgroups)
 - `app/Contracts/` — interfaces (GitProvider, OriginalityProvider, SiakadClient)
+- `app/Enums/` — backed enums for every status, type, role and mode value
+- `app/Support/MorphMap.php` — stable aliases for polymorphic columns; add every new model
 - `resources/js/Pages/` — Inertia page components (Vue 3)
 - `resources/js/Components/` — reusable Vue components
 - `resources/js/Layouts/` — AuthenticatedLayout, GuestLayout, PublicLayout
-- `database/migrations/` — 58 migrations
+- `database/migrations/` — 60 migrations
 - `tests/` — Pest tests (Feature/ + Unit/)
 - `docs/audit/` — December 2026 audit (architecture, security, frontend, conventions); current source of truth
 - `docs/prd/` — change plans (start at `docs/prd/README.md`)
@@ -44,6 +46,8 @@ php artisan migrate:fresh --seed  # reset DB
 - Dark mode via Tailwind `class` strategy
 - Feature tests are currently named `SprintNTest.php`; new tests are named by context and behavior (see `docs/prd/PRD-00b-conventions-and-glossary.md`)
 - Code, comments, commits and docs in English; Indonesian only in user-facing translation files and seed content
+- Status, type, role and mode values are enum cases, never string literals
+- Domain terms: see the glossary in `docs/prd/PRD-00b-conventions-and-glossary.md`
 
 ## Current state
 Sprints 0-11 are in the repository. Sprint 12 (upper OBE curriculum) is not: no code for it exists in this checkout or its history, and it is planned fresh in `docs/prd/PRD-10-curriculum-obe.md`.
