@@ -2,6 +2,7 @@
 
 namespace App\Exports\Sheets;
 
+use App\Exports\SanitizesCells;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -9,6 +10,8 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 
 class CplSheet implements FromCollection, WithHeadings, WithTitle
 {
+    use SanitizesCells;
+
     public function __construct(private Collection $rows) {}
 
     public function title(): string
@@ -23,6 +26,6 @@ class CplSheet implements FromCollection, WithHeadings, WithTitle
 
     public function collection(): Collection
     {
-        return $this->rows;
+        return $this->safeRows($this->rows);
     }
 }

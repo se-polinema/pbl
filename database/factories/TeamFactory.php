@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\PblBlock;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -11,7 +12,7 @@ class TeamFactory extends Factory
     {
         $name = $this->faker->words(2, true);
         return [
-            'pbl_block_id' => 1, // override in tests via forBlock() or state
+            'pbl_block_id' => PblBlock::factory(),
             'project_id'   => null,
             'name'         => ucwords($name),
             'slug'         => Str::slug($name) . '-' . Str::random(4),

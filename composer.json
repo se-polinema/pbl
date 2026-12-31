@@ -9,9 +9,7 @@
         "php": "^8.3",
         "barryvdh/laravel-dompdf": "^3.1",
         "inertiajs/inertia-laravel": "^2.0",
-        "laravel/breeze": "^2.4",
         "laravel/framework": "^13.8",
-        "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.29",
         "laravel/tinker": "^3.0",
         "maatwebsite/excel": "^3.1",
@@ -55,8 +53,24 @@
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
         ],
+        "audit:deps": [
+            "@composer audit --locked --ignore-severity=low",
+            "npm audit --audit-level=high"
+        ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
+            "@php artisan test"
+        ],
+        "test:pgsql": [
+            "Composer\\Config::disableProcessTimeout",
+            "docker compose up -d --wait postgres",
+            "docker compose exec -T postgres sh -c \"psql -U pbl -lqt | cut -d '|' -f 1 | grep -qw pbl_test || createdb -U pbl pbl_test\"",
+            "@putenv DB_CONNECTION=pgsql",
+            "@putenv DB_HOST=127.0.0.1",
+            "@putenv DB_PORT=5432",
+            "@putenv DB_DATABASE=pbl_test",
+            "@putenv DB_USERNAME=pbl",
+            "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
         "post-autoload-dump": [

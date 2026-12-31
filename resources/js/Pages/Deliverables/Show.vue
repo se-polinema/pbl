@@ -12,7 +12,7 @@
     </div>
 
     <!-- Lecturer Actions -->
-    <div v-if="['submitted','under_review'].includes(deliverable.status)" class="mb-6 flex gap-3">
+    <div v-if="can.review && ['submitted','under_review'].includes(deliverable.status)" class="mb-6 flex gap-3">
       <form @submit.prevent="acceptDeliverable">
         <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded text-sm hover:bg-green-700">
           Terima
@@ -97,7 +97,7 @@
 import { ref } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 
-const props = defineProps({ deliverable: Object, team: Object })
+const props = defineProps({ deliverable: Object, team: Object, can: Object })
 
 const showRevisionForm = ref(false)
 const showRejectForm   = ref(false)

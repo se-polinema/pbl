@@ -64,7 +64,7 @@
               <span v-if="task.due_date" class="text-xs text-gray-400">{{ task.due_date }}</span>
             </div>
             <!-- Move Buttons -->
-            <div class="flex gap-1 mt-2">
+            <div v-if="can.manage" class="flex gap-1 mt-2">
               <button
                 v-if="col.key !== 'todo'"
                 @click="moveTask(task, prevColumn(col.key))"
@@ -80,7 +80,7 @@
         </div>
 
         <!-- Add Task Form -->
-        <div class="mt-3">
+        <div v-if="can.manage" class="mt-3">
           <div v-if="addingTo === col.key" class="bg-white rounded-lg p-2 shadow-sm">
             <input
               v-model="newTask.title"
@@ -138,6 +138,7 @@ const props = defineProps({
   gateStatus: Object,
   checklistProgress: Object,
   feedbacks: Array,
+  can: Object,
 })
 
 const columns = [

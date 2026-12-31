@@ -2,10 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
+use App\Enums\ContributionScope;
+use App\Models\Contribution;
 use App\Models\Team;
 use App\Services\ContributionService;
 use App\Services\GradingService;
+use App\Support\Access\Abilities;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ContributionController extends Controller
 {
@@ -14,36 +21,37 @@ class ContributionController extends Controller
         private GradingService $grading,
     ) {}
 
-    public function show(Team $team)
+    public function show(Team $team): Response
     {
-        $this->contributions->recompute($team);
+        Gate::authorize('viewAny', [Contribution::class, $team]);
 
-        $members      = $team->users()->get();
+        $seesAll      = Gate::allows('viewAll', [Contribution::class, $team]);
+        $own          = auth()->id();
         $projectGrade = $this->grading->integratedProjectScore($team);
 
-        $individualGrades = $members->map(function ($user) use ($team, $projectGrade) {
-            $contribution = $team->contributions()
-                ->where('user_id', $user->id)
-                ->where('scope', 'overall')
-                ->first();
-            $factor = $contribution ? (float) $contribution->contribution_factor : 1.0;
-
-            return [
-                'user_id'             => $user->id,
-                'name'                => $user->name,
-                'project_grade'       => round($projectGrade, 2),
-                'contribution_factor' => round($factor, 4),
-                'individual_grade'    => round(min(100, $projectGrade * $factor), 2),
-            ];
-        });
+        $contributions = $team->contributions()
+            ->where('scope', ContributionScope::Overall)
+            ->when(! $seesAll, fn ($q) => $q->where('user_id', $own))
+            ->with('user')
+            ->get();
+        UserPresenter::for(auth()->user(), $team->block, $team)->on($contributions, 'user');
 
         return Inertia::render('Contributions/Show', [
             'team'             => $team->load('project'),
-            'contributions'    => $team->contributions()
-                ->where('scope', 'overall')
-                ->with('user')
-                ->get(),
-            'individualGrades' => $individualGrades,
+            'contributions'    => $contributions,
+            'individualGrades' => $this->contributions->individualGrades($team, $projectGrade)
+                ->when(! $seesAll, fn ($grades) => $grades->where('user_id', $own))
+                ->values(),
+            'can'              => Abilities::of(['recalculate' => ['recalculate', [Contribution::class, $team]]]),
         ]);
+    }
+
+    public function recalculate(Team $team): RedirectResponse
+    {
+        Gate::authorize('recalculate', [Contribution::class, $team]);
+
+        $this->contributions->recompute($team);
+
+        return back()->with('success', 'Kontribusi berhasil dihitung ulang.');
     }
 }

@@ -43,7 +43,7 @@
         <thead>
             <tr>
                 <th>Kode CPMK</th>
-                <th>Nama CPMK</th>
+                <th>Deskripsi CPMK</th>
                 <th style="text-align:right">Rata-rata Skor</th>
                 <th style="text-align:right">Jumlah Tim</th>
                 <th style="text-align:right">Status</th>
@@ -53,7 +53,7 @@
             @foreach($cpmkSummary as $row)
             <tr>
                 <td>{{ $row['code'] ?? '-' }}</td>
-                <td>{{ $row['name'] ?? '-' }}</td>
+                <td>{{ $row['description'] ?? '-' }}</td>
                 <td class="score">{{ number_format($row['avg_score'] ?? 0, 2) }}</td>
                 <td class="score">{{ $row['teams_count'] ?? 0 }}</td>
                 <td class="score">
@@ -79,7 +79,7 @@
         <thead>
             <tr>
                 <th>Kode CPL</th>
-                <th>Nama CPL</th>
+                <th>Deskripsi CPL</th>
                 <th style="text-align:right">Rata-rata Skor</th>
                 <th style="text-align:right">Status</th>
             </tr>
@@ -88,7 +88,7 @@
             @foreach($cplSummary as $row)
             <tr>
                 <td>{{ $row['code'] ?? '-' }}</td>
-                <td>{{ $row['name'] ?? '-' }}</td>
+                <td>{{ $row['description'] ?? '-' }}</td>
                 <td class="score">{{ number_format($row['avg_score'] ?? 0, 2) }}</td>
                 <td class="score">
                     @if(($row['avg_score'] ?? 0) >= 70)

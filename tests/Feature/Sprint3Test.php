@@ -1,6 +1,14 @@
 <?php
 
+use App\Enums\FeedbackStatus;
+use App\Enums\GateStatus;
+use App\Enums\MilestoneStatus;
+use App\Enums\TaskColumn;
+use App\Enums\TaskPriority;
+use App\Enums\TeamRole;
+use App\Enums\TeamStatus;
 use App\Models\AcademicTerm;
+use App\Models\BlockLecturer;
 use App\Models\ChecklistItem;
 use App\Models\Course;
 use App\Models\DeliverableTemplate;
@@ -64,10 +72,12 @@ function seedEnv3(): array
 
     Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $student->id, 'enrolled_at' => now()]);
 
-    $team = Team::factory()->forBlock($block->id)->create(['status' => 'active']);
-    TeamMember::create(['team_id' => $team->id, 'user_id' => $student->id, 'role' => 'leader', 'joined_at' => now()]);
+    $team = Team::factory()->forBlock($block->id)->create(['status' => TeamStatus::Active]);
+    TeamMember::create(['team_id' => $team->id, 'user_id' => $student->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);
 
     $milestone = $block->milestones()->where('is_proposal', true)->first();
+
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $lecturer->id, 'course_id' => Course::factory()->create()->id]);
 
     return compact('block', 'lecturer', 'student', 'team', 'milestone');
 }
@@ -81,13 +91,13 @@ it('opens a milestone and creates gates for all teams', function () {
     $service->openMilestone($env['milestone']);
 
     $env['milestone']->refresh();
-    expect($env['milestone']->status)->toBe('open');
+    expect($env['milestone']->status)->toBe(MilestoneStatus::Open);
 
     $gate = MilestoneGate::where('milestone_id', $env['milestone']->id)
         ->where('team_id', $env['team']->id)
         ->first();
     expect($gate)->not->toBeNull()
-        ->and($gate->status)->toBe('pending');
+        ->and($gate->status)->toBe(GateStatus::Pending);
 });
 
 it('approves a gate for a team', function () {
@@ -99,7 +109,7 @@ it('approves a gate for a team', function () {
 
     $updated = $service->approveGate($gate, $env['lecturer'], 'Proposal oke');
 
-    expect($updated->status)->toBe('approved')
+    expect($updated->status)->toBe(GateStatus::Approved)
         ->and($updated->approved_by_id)->toBe($env['lecturer']->id)
         ->and($updated->notes)->toBe('Proposal oke');
 });
@@ -113,7 +123,7 @@ it('rejects a gate for a team', function () {
 
     $updated = $service->rejectGate($gate, $env['lecturer'], 'Kurang detail');
 
-    expect($updated->status)->toBe('rejected')
+    expect($updated->status)->toBe(GateStatus::Rejected)
         ->and($updated->notes)->toBe('Kurang detail');
 });
 
@@ -138,7 +148,7 @@ it('closes milestone when all gates approved', function () {
 
     $closed = $service->closeMilestone($env['milestone']);
 
-    expect($closed->status)->toBe('closed');
+    expect($closed->status)->toBe(MilestoneStatus::Closed);
 });
 
 it('student cannot approve a gate', function () {
@@ -173,8 +183,8 @@ it('creates a task and assigns to column todo by default', function () {
     $task = $service->create($env['team'], $env['milestone'], ['title' => 'Tugas pertama']);
 
     expect($task)->toBeInstanceOf(Task::class)
-        ->and($task->column)->toBe('todo')
-        ->and($task->priority)->toBe('medium')
+        ->and($task->column)->toBe(TaskColumn::Todo)
+        ->and($task->priority)->toBe(TaskPriority::Medium)
         ->and($task->sort_order)->toBe(0);
 });
 
@@ -183,9 +193,9 @@ it('moves a task to a different column', function () {
     $service = app(TaskService::class);
 
     $task = $service->create($env['team'], $env['milestone'], ['title' => 'Task X']);
-    $moved = $service->move($task, 'in_progress', 0);
+    $moved = $service->move($task, TaskColumn::InProgress, 0);
 
-    expect($moved->column)->toBe('in_progress');
+    expect($moved->column)->toBe(TaskColumn::InProgress);
 });
 
 it('reorders tasks within a column', function () {
@@ -196,7 +206,7 @@ it('reorders tasks within a column', function () {
     $t2 = $service->create($env['team'], $env['milestone'], ['title' => 'Task 2']);
     $t3 = $service->create($env['team'], $env['milestone'], ['title' => 'Task 3']);
 
-    $service->reorder($env['team'], 'todo', [$t3->id, $t1->id, $t2->id]);
+    $service->reorder($env['team'], [$t3->id, $t1->id, $t2->id]);
 
     expect(Task::find($t3->id)->sort_order)->toBe(0)
         ->and(Task::find($t1->id)->sort_order)->toBe(1)
@@ -260,7 +270,7 @@ it('adds feedback to a milestone for a team', function () {
     $fb = $service->addFeedback($env['milestone'], $env['team'], $env['lecturer'], 'Perlu perbaikan laporan.');
 
     expect($fb)->toBeInstanceOf(MilestoneFeedback::class)
-        ->and($fb->status)->toBe('open')
+        ->and($fb->status)->toBe(FeedbackStatus::Open)
         ->and($fb->content)->toBe('Perlu perbaikan laporan.');
 });
 
@@ -271,17 +281,17 @@ it('acknowledges feedback as team member', function () {
     $fb = $service->addFeedback($env['milestone'], $env['team'], $env['lecturer'], 'Fix ini dan itu.');
     $updated = $service->acknowledgeFeedback($fb, $env['student']);
 
-    expect($updated->status)->toBe('acknowledged')
+    expect($updated->status)->toBe(FeedbackStatus::Acknowledged)
         ->and($updated->acknowledged_at)->not->toBeNull();
 });
 
-it('resolves feedback as lecturer', function () {
+it('resolves feedback as a team member', function () {
     $env     = seedEnv3();
     $service = app(MilestoneService::class);
 
     $fb = $service->addFeedback($env['milestone'], $env['team'], $env['lecturer'], 'Sudah diperbaiki?');
-    $updated = $service->resolveFeedback($fb, $env['lecturer']);
+    $updated = $service->resolveFeedback($fb, $env['student']);
 
-    expect($updated->status)->toBe('resolved')
+    expect($updated->status)->toBe(FeedbackStatus::Resolved)
         ->and($updated->resolved_at)->not->toBeNull();
 });

@@ -1,4 +1,5 @@
 <script setup>
+import { safeHref } from '@/lib/safeHref';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useForm, Head } from '@inertiajs/vue3';
 
@@ -6,6 +7,7 @@ const props = defineProps({
     team: Object,
     checks: Array,
     latest: Object,
+    can: Object,
 });
 
 const submitForm = useForm({ deliverable_id: '' });
@@ -16,7 +18,7 @@ const submit = () => {
 };
 
 const poll = (checkId) => {
-    pollForm.post(route('originality.poll', { team: props.team.id, check: checkId }), { preserveScroll: true });
+    pollForm.post(route('originality.poll', { team: props.team.id, originalityCheck: checkId }), { preserveScroll: true });
 };
 
 const statusColors = {
@@ -47,18 +49,18 @@ const statusColors = {
                         {{ latest.score }}% similarity
                     </span>
                 </div>
-                <a v-if="latest.report_url" :href="latest.report_url" target="_blank"
+                <a v-if="safeHref(latest.report_url)" :href="safeHref(latest.report_url)" target="_blank" rel="noopener noreferrer"
                     class="mt-2 inline-block text-indigo-600 text-sm hover:underline">
                     Lihat laporan →
                 </a>
-                <button v-if="latest.status === 'processing'" @click="poll(latest.id)"
+                <button v-if="can.submit && latest.status === 'processing'" @click="poll(latest.id)"
                     :disabled="pollForm.processing"
                     class="mt-3 block bg-gray-100 text-gray-700 px-4 py-2 rounded text-sm hover:bg-gray-200">
                     Refresh status
                 </button>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.submit" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Submit Originality Check</h3>
                 <p class="text-sm text-gray-500 mb-3">Kosongkan deliverable untuk cek keseluruhan proyek.</p>
                 <button @click="submit" :disabled="submitForm.processing"

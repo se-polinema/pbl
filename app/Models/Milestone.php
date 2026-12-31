@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MilestoneStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,12 +20,13 @@ class Milestone extends Model
     ];
 
     protected $casts = [
-        'due_date'        => 'date',
-        'is_gate'         => 'boolean',
-        'is_proposal'     => 'boolean',
-        'is_defense'      => 'boolean',
+        'due_date'          => 'date',
+        'is_gate'           => 'boolean',
+        'is_proposal'       => 'boolean',
+        'is_defense'        => 'boolean',
         'approval_required' => 'boolean',
-        'weight'          => 'decimal:2',
+        'weight'            => 'decimal:2',
+        'status'            => MilestoneStatus::class,
     ];
 
     public function pblBlock(): BelongsTo

@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-gray-100 p-6">
     <div class="mb-6 flex items-center justify-between">
       <h1 class="text-2xl font-bold text-gray-900">Rubrik — {{ block.name }}</h1>
-      <button @click="showCreateForm = !showCreateForm"
+      <button v-if="can.create" @click="showCreateForm = !showCreateForm"
         class="bg-indigo-600 text-white px-4 py-2 rounded text-sm hover:bg-indigo-700">
         + Tambah Rubrik
       </button>
@@ -28,6 +28,7 @@
           <label class="block text-sm font-medium text-gray-700 mb-1">Definisi (JSON)</label>
           <textarea v-model="definitionJson" rows="6" class="w-full border rounded px-3 py-2 text-sm font-mono text-xs"></textarea>
           <p v-if="jsonError" class="text-xs text-red-600 mt-1">{{ jsonError }}</p>
+          <p v-for="(message, field) in createForm.errors" :key="field" class="text-xs text-red-600 mt-1">{{ message }}</p>
         </div>
         <button type="submit" :disabled="createForm.processing"
           class="bg-indigo-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50">
@@ -61,7 +62,7 @@
             </td>
             <td class="px-6 py-4">
               <Link :href="route('rubrics.show', r.id)"
-                class="text-indigo-600 hover:text-indigo-900 text-sm">Nilai Tim</Link>
+                class="text-indigo-600 hover:text-indigo-900 text-sm">Lihat</Link>
             </td>
           </tr>
         </tbody>
@@ -74,7 +75,7 @@
 import { ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 
-const props = defineProps({ block: Object, rubrics: Array })
+const props = defineProps({ block: Object, rubrics: Array, can: Object })
 
 const showCreateForm = ref(false)
 const jsonError      = ref('')

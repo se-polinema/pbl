@@ -39,9 +39,14 @@ return [
         'client_id'     => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect'      => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+        // Workspace domain of staff accounts; checked against the ID token's hd claim.
+        'staff_domain'  => env('GOOGLE_STAFF_DOMAIN', 'polinema.ac.id'),
     ],
 
     'siakad' => [
+        // 'demo' accepts the seeded demo students without calling SKKM. Honoured in local and testing only.
+        'driver' => env('SIAKAD_DRIVER', 'http'),
+
         // Whether the SIAKAD/SKKM student login is enabled. Off by default; flip via SIAKAD_LOGIN_ENABLED=true.
         // When false: the "Login Mahasiswa" button is hidden and the routes return 404.
         'enabled' => filter_var(env('SIAKAD_LOGIN_ENABLED', false), FILTER_VALIDATE_BOOL),

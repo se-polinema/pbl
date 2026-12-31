@@ -8,6 +8,7 @@ use App\Models\CpmkAttainment;
 use App\Models\Rubric;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Access\Scope;
 
 class GradingService
 {
@@ -40,8 +41,10 @@ class GradingService
         ?string $feedback = null,
         ?int    $deliverableId = null
     ): Assessment {
-        if (! $evaluator->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
-            throw new \DomainException('Only lecturers and above can grade assessments.');
+        $scope = app(Scope::class);
+
+        if ($rubric->pbl_block_id !== $team->pbl_block_id || ! $scope->teachesCourse($evaluator, $team->block, $rubric->course_id)) {
+            throw new \DomainException('Only the lecturer of the rubric\'s course in this block can grade with it.');
         }
 
         $criteriaIds = collect($rubric->definition['criteria'] ?? [])->pluck('id')->all();
@@ -80,69 +83,85 @@ class GradingService
         return $assessment;
     }
 
+    /**
+     * A CPMK's score in one assessment is the weighted average of the criteria
+     * mapped to it: the weights only rank those criteria against each other.
+     * The team's CPMK attainment is the mean over its assessments, and a CPL is
+     * the mean of the CPMK mapped to it. Rows nothing feeds any more are removed.
+     */
     public function recomputeAttainments(Team $team): void
     {
-        $assessments = $team->assessments()
-            ->with(['rubric.course.cpmks.cpls'])
-            ->whereNull('deleted_at')
-            ->get();
+        $assessments = $team->assessments()->with('rubric')->get();
 
         $cpmkScores = [];
-        $cpmkCount  = [];
 
         foreach ($assessments as $assessment) {
-            $rubric   = $assessment->rubric;
-            $criteria = $rubric->definition['criteria'] ?? [];
-
-            $totalWeight = array_sum(array_column($criteria, 'weight'));
-            if ($totalWeight === 0) {
-                continue;
-            }
-
-            foreach ($criteria as $criterion) {
-                $cpmkId = $criterion['cpmk_id'] ?? null;
-                if (! $cpmkId) {
-                    continue;
-                }
-
-                $score  = $assessment->scores[$criterion['id']] ?? 0;
-                $weight = $criterion['weight'] ?? 0;
-
-                $attainmentContrib = ($score / 4) * 100 * ($weight / $totalWeight);
-
-                $cpmkScores[$cpmkId] = ($cpmkScores[$cpmkId] ?? 0) + $attainmentContrib;
-                $cpmkCount[$cpmkId]  = ($cpmkCount[$cpmkId] ?? 0) + 1;
+            foreach ($this->cpmkScoresOf($assessment) as $cpmkId => $score) {
+                $cpmkScores[$cpmkId][] = $score;
             }
         }
 
-        foreach ($cpmkScores as $cpmkId => $total) {
-            $avg = $total / $cpmkCount[$cpmkId];
+        foreach ($cpmkScores as $cpmkId => $scores) {
             CpmkAttainment::updateOrCreate(
                 ['team_id' => $team->id, 'cpmk_id' => $cpmkId],
-                ['score' => round($avg, 2), 'computed_at' => now()]
+                ['score' => round(array_sum($scores) / count($scores), 2), 'computed_at' => now()]
             );
         }
+
+        $team->cpmkAttainments()->whereNotIn('cpmk_id', array_keys($cpmkScores))->delete();
 
         // CPL rollup
         $cpmkAttainments = $team->cpmkAttainments()->with('cpmk.cpls')->get();
 
         $cplScores = [];
-        $cplCount  = [];
 
         foreach ($cpmkAttainments as $attainment) {
             foreach ($attainment->cpmk->cpls as $cpl) {
-                $cplScores[$cpl->id] = ($cplScores[$cpl->id] ?? 0) + $attainment->score;
-                $cplCount[$cpl->id]  = ($cplCount[$cpl->id] ?? 0) + 1;
+                $cplScores[$cpl->id][] = $attainment->score;
             }
         }
 
-        foreach ($cplScores as $cplId => $total) {
-            $avg = $total / $cplCount[$cplId];
+        foreach ($cplScores as $cplId => $scores) {
             CplAttainment::updateOrCreate(
                 ['team_id' => $team->id, 'cpl_id' => $cplId],
-                ['score' => round($avg, 2), 'computed_at' => now()]
+                ['score' => round(array_sum($scores) / count($scores), 2), 'computed_at' => now()]
             );
         }
+
+        $team->cplAttainments()->whereNotIn('cpl_id', array_keys($cplScores))->delete();
+    }
+
+    /**
+     * Criteria without a CPMK count towards the total score only, and a CPMK
+     * whose criteria all weigh 0 is not assessed.
+     *
+     * @return array<int, float> CPMK id => score on a 0-100 scale
+     */
+    private function cpmkScoresOf(Assessment $assessment): array
+    {
+        $weightedSums = [];
+        $weights      = [];
+
+        foreach ($assessment->rubric->definition['criteria'] ?? [] as $criterion) {
+            $cpmkId = $criterion['cpmk_id'] ?? null;
+            $weight = $criterion['weight'] ?? 0;
+            if (! $cpmkId || $weight <= 0) {
+                continue;
+            }
+
+            $score = $assessment->scores[$criterion['id']] ?? 0;
+
+            $weightedSums[$cpmkId] = ($weightedSums[$cpmkId] ?? 0) + $score * $weight;
+            $weights[$cpmkId]      = ($weights[$cpmkId] ?? 0) + $weight;
+        }
+
+        $scores = [];
+        foreach ($weightedSums as $cpmkId => $sum) {
+            // (weighted_avg_on_4_scale / 4) * 100
+            $scores[$cpmkId] = ($sum / $weights[$cpmkId]) * 25;
+        }
+
+        return $scores;
     }
 
     public function integratedProjectScore(Team $team): float

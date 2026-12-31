@@ -1,6 +1,7 @@
 <?php
 
 use App\Contracts\SiakadClient;
+use App\Enums\AuthProvider;
 use App\Models\PblBlock;
 use App\Models\User;
 use App\Services\Siakad\FakeSiakadClient;
@@ -48,7 +49,7 @@ it('SIAKAD login succeeds with valid credentials for existing student', function
     ]);
     $this->app->bind(SiakadClient::class, fn() => $fake);
 
-    $user = User::factory()->create(['nim' => '2341760001', 'auth_provider' => 'siakad']);
+    $user = User::factory()->create(['nim' => '2341760001', 'auth_provider' => AuthProvider::Siakad]);
     $user->assignRole('student');
 
     $this->post(route('login.siakad.post'), [
@@ -121,8 +122,8 @@ it('FakeSiakadClient rejects wrong password for seeded NIM', function () {
 
 it('student import page loads for authenticated user', function () {
     $block = PblBlock::factory()->create();
-    $user  = User::factory()->create();
-    $user->assignRole('lecturer');
+    $user  = User::factory()->create(['study_program_id' => $block->study_program_id]);
+    $user->assignRole('program_coordinator');
 
     $this->actingAs($user)
         ->get(route('students.import', $block))
@@ -132,8 +133,8 @@ it('student import page loads for authenticated user', function () {
 
 it('student CSV import creates new user accounts', function () {
     $block = PblBlock::factory()->create();
-    $user  = User::factory()->create();
-    $user->assignRole('lecturer');
+    $user  = User::factory()->create(['study_program_id' => $block->study_program_id]);
+    $user->assignRole('program_coordinator');
 
     $csv  = "nim,name,email\n2341760010,Ahmad Fauzi,ahmad@student.polinema.ac.id\n";
     $file = UploadedFile::fake()->createWithContent('students.csv', $csv);
@@ -147,8 +148,8 @@ it('student CSV import creates new user accounts', function () {
 
 it('student CSV import skips existing NIMs', function () {
     $block = PblBlock::factory()->create();
-    $user  = User::factory()->create();
-    $user->assignRole('lecturer');
+    $user  = User::factory()->create(['study_program_id' => $block->study_program_id]);
+    $user->assignRole('program_coordinator');
 
     User::factory()->create(['nim' => '9999999999']);
 

@@ -1,5 +1,7 @@
 # System Architecture
 
+> **Superseded.** This document is out of date. See `docs/audit/2026-12-architecture.md` for the current state and `docs/prd/README.md` for planned changes.
+
 ## Layered Architecture Overview
 
 ```mermaid

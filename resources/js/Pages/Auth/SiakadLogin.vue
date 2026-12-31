@@ -51,15 +51,8 @@ const submit = () => {
             </button>
         </form>
 
-        <div class="mt-6 border-t border-gray-100 pt-5 space-y-2 text-center text-sm text-gray-500">
-            <p>
-                Sudah punya password email?
-                <Link :href="route('login')" class="text-indigo-600 hover:underline">Login dengan email</Link>
-            </p>
-            <p>
-                Belum punya password?
-                <Link :href="route('password.request')" class="text-indigo-600 hover:underline">Atur password email</Link>
-            </p>
+        <div class="mt-6 border-t border-gray-100 pt-5 text-center text-sm text-gray-500">
+            <Link :href="route('login')" class="text-indigo-600 hover:underline">Other sign-in options</Link>
         </div>
     </GuestLayout>
 </template>

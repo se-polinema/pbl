@@ -2,11 +2,17 @@
 
 namespace App\Services;
 
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectStatus;
+use App\Enums\TeamJoinMode;
+use App\Enums\TeamRole;
+use App\Enums\TeamStatus;
 use App\Models\PblBlock;
 use App\Models\Project;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Support\Access\Scope;
 use Illuminate\Support\Str;
 
 class TeamService
@@ -38,15 +44,15 @@ class TeamService
             'name'         => $data['name'],
             'slug'         => $slug,
             'code'         => $data['code'] ?? null,
-            'status'       => 'forming',
+            'status'       => TeamStatus::Forming,
             'max_members'  => $maxMembers,
-            'join_mode'    => $data['join_mode'] ?? 'open',
+            'join_mode'    => $data['join_mode'] ?? TeamJoinMode::Open,
         ]);
 
         TeamMember::create([
             'team_id'   => $team->id,
             'user_id'   => $creator->id,
-            'role'      => 'leader',
+            'role'      => TeamRole::Leader,
             'joined_at' => now(),
         ]);
 
@@ -55,7 +61,7 @@ class TeamService
 
     public function join(Team $team, User $student): TeamMember
     {
-        if ($team->join_mode !== 'open') {
+        if ($team->join_mode !== TeamJoinMode::Open) {
             throw new \DomainException('Tim ini tidak menerima anggota secara mandiri. Hubungi dosen untuk pendaftaran.');
         }
 
@@ -77,21 +83,21 @@ class TeamService
             throw new \DomainException('Tim sudah penuh.');
         }
 
-        if ($team->status !== 'forming') {
+        if ($team->status !== TeamStatus::Forming) {
             throw new \DomainException('Tim tidak lagi menerima anggota baru.');
         }
 
         return TeamMember::create([
             'team_id'   => $team->id,
             'user_id'   => $student->id,
-            'role'      => 'member',
+            'role'      => TeamRole::Member,
             'joined_at' => now(),
         ]);
     }
 
     public function assignMember(Team $team, User $student, User $assigner): TeamMember
     {
-        if (!$assigner->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
+        if (!$assigner->isAdmin() && !app(Scope::class)->manages($assigner, $team->block)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menambahkan anggota secara manual.');
         }
 
@@ -113,14 +119,14 @@ class TeamService
             throw new \DomainException('Tim sudah penuh.');
         }
 
-        if ($team->status !== 'forming') {
+        if ($team->status !== TeamStatus::Forming) {
             throw new \DomainException('Tim tidak lagi menerima anggota baru.');
         }
 
         return TeamMember::create([
             'team_id'   => $team->id,
             'user_id'   => $student->id,
-            'role'      => 'member',
+            'role'      => TeamRole::Member,
             'joined_at' => now(),
         ]);
     }
@@ -133,11 +139,11 @@ class TeamService
 
         $memberCount = $team->members()->count();
 
-        if ($member->role === 'leader' && $memberCount === 1) {
+        if ($member->role === TeamRole::Leader && $memberCount === 1) {
             throw new \DomainException('Tidak dapat menghapus leader satu-satunya. Bubarkan tim terlebih dahulu.');
         }
 
-        if ($member->role === 'leader' && $memberCount > 1) {
+        if ($member->role === TeamRole::Leader && $memberCount > 1) {
             // Promote earliest-joined non-leader member
             $nextLeader = $team->members()
                 ->where('user_id', '!=', $student->id)
@@ -146,7 +152,7 @@ class TeamService
                 ->first();
 
             if ($nextLeader) {
-                $nextLeader->update(['role' => 'leader']);
+                $nextLeader->update(['role' => TeamRole::Leader]);
             }
         }
 
@@ -163,16 +169,16 @@ class TeamService
             throw new \DomainException('Pengguna bukan anggota tim ini.');
         }
 
-        if ($newMember->role === 'leader') {
+        if ($newMember->role === TeamRole::Leader) {
             return; // already leader
         }
 
         // Demote current leader
         TeamMember::where('team_id', $team->id)
-            ->where('role', 'leader')
-            ->update(['role' => 'member']);
+            ->where('role', TeamRole::Leader)
+            ->update(['role' => TeamRole::Member]);
 
-        $newMember->update(['role' => 'leader']);
+        $newMember->update(['role' => TeamRole::Leader]);
     }
 
     public function assignProject(Team $team, Project $project): void
@@ -181,11 +187,11 @@ class TeamService
             throw new \DomainException('Proyek tidak berasal dari blok PBL yang sama.');
         }
 
-        if (!in_array($project->status, ['approved', 'active'])) {
+        if (!in_array($project->status, [ProjectStatus::Approved, ProjectStatus::Active])) {
             throw new \DomainException('Proyek belum disetujui.');
         }
 
-        if ($project->sharing_mode === 'exclusive') {
+        if ($project->sharing_mode === ProjectSharingMode::Exclusive) {
             $taken = Team::where('project_id', $project->id)
                 ->where('id', '!=', $team->id)
                 ->whereNull('deleted_at')
@@ -205,7 +211,7 @@ class TeamService
 
         $team->update([
             'project_id' => $project->id,
-            'status'     => 'active',
+            'status'     => TeamStatus::Active,
         ]);
     }
 
@@ -213,7 +219,7 @@ class TeamService
     {
         $team->update([
             'project_id' => null,
-            'status'     => 'forming',
+            'status'     => TeamStatus::Forming,
         ]);
     }
 }

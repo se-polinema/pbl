@@ -1,45 +1,75 @@
 <?php
+
 namespace App\Imports;
 
+use App\Enums\AuthProvider;
 use App\Models\User;
-use Maatwebsite\Excel\Concerns\ToModel;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\SkipsOnError;
-use Maatwebsite\Excel\Concerns\SkipsErrors;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
-class StudentsImport implements ToModel, WithHeadingRow, SkipsOnError
+class StudentsImport extends AccountImport
 {
-    use SkipsErrors;
+    /** @var array<int, int> */
+    private array $studentIds = [];
 
-    private int $imported = 0;
-    private int $skipped  = 0;
+    private ?string $unusablePassword = null;
 
-    public function model(array $row): ?User
+    protected function importRow(array $data): ?string
     {
-        $nim  = trim($row['nim']  ?? '');
-        $name = trim($row['name'] ?? $row['nama'] ?? '');
+        $nim  = $data['nim'] ?? '';
+        $name = ($data['name'] ?? '') !== '' ? $data['name'] : ($data['nama'] ?? '');
 
-        if (empty($nim)) {
+        if (! preg_match(config('import.nim_pattern'), $nim)) {
+            return 'NIM is missing or not in the expected format.';
+        }
+
+        $existing = User::withTrashed()->where('nim', $nim)->first();
+
+        if ($existing) {
             $this->skipped++;
+
+            // A listed student who already has an account still belongs to the imported class.
+            if (! $existing->trashed() && $existing->isStudent()) {
+                $this->studentIds[] = $existing->id;
+            }
+
             return null;
         }
 
-        if (User::where('nim', $nim)->exists()) {
-            $this->skipped++;
-            return null;
+        $email = Str::lower(($data['email'] ?? '') !== '' ? $data['email'] : $nim.'@student.polinema.ac.id');
+
+        $validator = Validator::make(compact('name', 'email'), [
+            'name'  => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+        ]);
+
+        if ($validator->fails()) {
+            return $validator->errors()->first();
         }
 
-        $this->imported++;
+        // SEC-27: random and never shown; students sign in through SIAKAD. One hash
+        // serves the whole file, as nobody knows the value behind it.
+        $this->unusablePassword ??= Hash::make(Str::random(64));
 
-        return new User([
+        $student = User::create([
             'nim'           => $nim,
             'name'          => $name,
-            'email'         => trim($row['email'] ?? ($nim . '@student.polinema.ac.id')),
-            'password'      => null,
-            'auth_provider' => 'siakad',
+            'email'         => $email,
+            'password'      => $this->unusablePassword,
+            'auth_provider' => AuthProvider::Siakad,
         ]);
+        $student->assignRole('student');
+
+        $this->imported++;
+        $this->studentIds[] = $student->id;
+
+        return null;
     }
 
-    public function importedCount(): int { return $this->imported; }
-    public function skippedCount(): int  { return $this->skipped; }
+    /** @return array<int, int> Accounts of the students listed in the file. */
+    public function studentIds(): array
+    {
+        return array_values(array_unique($this->studentIds));
+    }
 }

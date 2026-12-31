@@ -16,6 +16,14 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        // The address of a Google or SIAKAD account identifies it; only an admin changes it.
+        if (! $this->user()->usesPassword()) {
+            return [
+                'name' => ['required', 'string', 'max:255'],
+                'email' => ['required', Rule::in([$this->user()->getAttribute('email')])],
+            ];
+        }
+
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => [

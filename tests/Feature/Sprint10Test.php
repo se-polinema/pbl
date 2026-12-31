@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\ObeReportStatus;
+use App\Models\BlockLecturer;
+use App\Models\Course;
 use App\Models\ObeReport;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -32,6 +35,7 @@ function makeReportBlock(): array
 
     $lecturer = User::factory()->create();
     $lecturer->assignRole('lecturer');
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $lecturer->id, 'course_id' => Course::factory()->create()->id]);
 
     return compact('block', 'lecturer', 'program', 'term');
 }
@@ -49,7 +53,7 @@ function insertNotification(User $user, bool $unread = true): string
     DB::table('notifications')->insert([
         'id'              => $id,
         'type'            => 'App\\Notifications\\TestNotif',
-        'notifiable_type' => 'App\\Models\\User',
+        'notifiable_type' => 'user',
         'notifiable_id'   => $user->id,
         'data'            => json_encode(['message' => 'hello']),
         'read_at'         => $unread ? null : now(),
@@ -133,7 +137,7 @@ test('obe pdf download returns pdf content-type when report exists', function ()
         'cpmk_summary'    => [],
         'cpl_summary'     => [],
         'eval_summary'    => ['block_avg' => 0, 'block_count' => 0, 'lecturer_evals' => []],
-        'status'          => 'draft',
+        'status'          => ObeReportStatus::Draft,
     ]);
 
     $response = $this->actingAs($lecturer)
@@ -146,10 +150,10 @@ test('obe pdf download returns pdf content-type when report exists', function ()
 // ── Audit Log ─────────────────────────────────────────────────────────────────
 
 test('audit log index returns inertia page', function () {
-    $kajur = User::factory()->create();
-    $kajur->assignRole('kajur');
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
 
-    $this->actingAs($kajur)->withHeaders(inertiaHeaders10())
+    $this->actingAs($admin)->withHeaders(inertiaHeaders10())
         ->get(route('audit-log.index'))
         ->assertOk()
         ->assertJson(['component' => 'AuditLog/Index'])
@@ -157,12 +161,12 @@ test('audit log index returns inertia page', function () {
 });
 
 test('audit log filters by subject_type returns results', function () {
-    $kajur = User::factory()->create();
-    $kajur->assignRole('kajur');
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
 
-    activity()->causedBy($kajur)->performedOn($kajur)->log('test event');
+    activity()->causedBy($admin)->performedOn($admin)->log('test event');
 
-    $response = $this->actingAs($kajur)->withHeaders(inertiaHeaders10())
+    $response = $this->actingAs($admin)->withHeaders(inertiaHeaders10())
         ->get(route('audit-log.index', ['subject_type' => 'User']))
         ->assertOk()
         ->assertJson(['component' => 'AuditLog/Index']);
@@ -172,10 +176,10 @@ test('audit log filters by subject_type returns results', function () {
 });
 
 test('audit log date range filter returns zero for future dates', function () {
-    $kajur = User::factory()->create();
-    $kajur->assignRole('kajur');
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
 
-    $response = $this->actingAs($kajur)->withHeaders(inertiaHeaders10())
+    $response = $this->actingAs($admin)->withHeaders(inertiaHeaders10())
         ->get(route('audit-log.index', ['date_from' => '2099-01-01', 'date_to' => '2099-12-31']))
         ->assertOk()
         ->assertJson(['component' => 'AuditLog/Index']);

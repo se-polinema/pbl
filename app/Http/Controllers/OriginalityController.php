@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\OriginalityCheck;
 use App\Models\Team;
 use App\Services\OriginalityService;
+use App\Support\Access\Abilities;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class OriginalityController extends Controller
@@ -14,18 +16,23 @@ class OriginalityController extends Controller
 
     public function show(Team $team)
     {
+        Gate::authorize('viewAny', [OriginalityCheck::class, $team]);
+
         return Inertia::render('Originality/Show', [
             'team'   => $team->load('project'),
             'checks' => $team->originalityChecks()->latest()->get(),
             'latest' => $this->service->latestCheck($team),
+            'can'    => Abilities::of(['submit' => ['create', [OriginalityCheck::class, $team]]]),
         ]);
     }
 
     public function submit(Request $request, Team $team)
     {
+        Gate::authorize('create', [OriginalityCheck::class, $team]);
+
         $deliverable = null;
         if ($request->deliverable_id) {
-            $deliverable = \App\Models\Deliverable::findOrFail($request->deliverable_id);
+            $deliverable = $team->deliverables()->findOrFail($request->deliverable_id);
         }
 
         $check = $this->service->submitCheck($team, $deliverable);
@@ -33,10 +40,12 @@ class OriginalityController extends Controller
         return back()->with('success', 'Originality check submitted (ID: ' . $check->id . ').');
     }
 
-    public function poll(Team $team, OriginalityCheck $check)
+    public function poll(Team $team, OriginalityCheck $originalityCheck)
     {
-        $check = $this->service->pollCheck($check);
+        Gate::authorize('update', $originalityCheck);
 
-        return back()->with('success', 'Status: ' . $check->status . ($check->score !== null ? ' | Score: ' . $check->score . '%' : ''));
+        $check = $this->service->pollCheck($originalityCheck);
+
+        return back()->with('success', 'Status: ' . $check->status->value . ($check->score !== null ? ' | Score: ' . $check->score . '%' : ''));
     }
 }

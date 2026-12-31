@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import RejectedRows from '@/Components/RejectedRows.vue';
 import { useForm, Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -44,13 +45,15 @@ const submit = () => {
                 <strong>Format CSV/Excel yang diharapkan:</strong><br>
                 Kolom wajib: <code>nim</code>, <code>name</code> (atau <code>nama</code>)<br>
                 Kolom opsional: <code>email</code><br>
-                NIM yang sudah ada di sistem akan dilewati.
+                NIM yang sudah ada di sistem akan dilewati. Baris yang tidak valid ditolak dan dilaporkan.
             </div>
 
             <div v-if="$page.props.flash?.success"
                 class="bg-green-50 border border-green-200 rounded-lg p-4 text-sm text-green-700">
                 {{ $page.props.flash.success }}
             </div>
+
+            <RejectedRows :rows="$page.props.flash?.rejected" />
 
             <div class="bg-white rounded-lg shadow p-6 space-y-4">
                 <p class="text-sm text-gray-600">Mahasiswa terdaftar saat ini: <strong>{{ enrolled }}</strong></p>

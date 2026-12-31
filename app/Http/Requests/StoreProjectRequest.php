@@ -2,17 +2,24 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectType;
+use App\Models\PblBlock;
+use App\Models\Project;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreProjectRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return $this->user()->hasAnyRole(['student', 'lecturer', 'program_coordinator', 'kaprodi', 'kajur']);
+        $block = PblBlock::find($this->integer('pbl_block_id'));
+
+        // Without a block, validation reports it to anyone who may propose at all.
+        return $block
+            ? $this->user()->can('propose', [Project::class, $block])
+            : $this->user()->can('create', Project::class);
     }
 
     public function rules(): array
@@ -21,8 +28,8 @@ class StoreProjectRequest extends FormRequest
             'pbl_block_id'       => 'required|exists:pbl_blocks,id',
             'title'              => 'required|string|max:255',
             'description'        => 'nullable|string',
-            'type'               => 'required|in:internal,industry',
-            'sharing_mode'       => 'required|in:exclusive,shared',
+            'type'               => ['required', Rule::enum(ProjectType::class)],
+            'sharing_mode'       => ['required', Rule::enum(ProjectSharingMode::class)],
             'max_team_size'      => 'required|integer|min:1|max:20',
             'max_teams'          => 'nullable|integer|min:1|max:10',
             'problem_statement'  => 'nullable|string',

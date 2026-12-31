@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BlockStatus;
 use App\Models\AcademicTerm;
 use App\Models\Enrollment;
 use App\Models\PblBlock;
@@ -20,7 +21,7 @@ class PblBlockService
                 'coordinator_id'      => $data['coordinator_id'] ?? null,
                 'name'                => $data['name'],
                 'description'         => $data['description'] ?? null,
-                'status'              => 'setup',
+                'status'              => BlockStatus::Setup,
                 'max_teams_per_project' => $data['max_teams_per_project'] ?? 3,
             ]);
 
@@ -54,21 +55,21 @@ class PblBlockService
 
         $templateMilestones = $block->scheduleTemplate->milestones()->orderBy('sort_order')->get();
 
-        foreach ($templateMilestones as $tm) {
+        foreach ($templateMilestones as $templateMilestone) {
             // week_offset 1 = start date itself; offset 4 = start + 3 weeks
-            $dueDate = $startDate->copy()->addDays(($tm->week_offset - 1) * 7);
+            $dueDate = $startDate->copy()->addDays(($templateMilestone->week_offset - 1) * 7);
 
             $block->milestones()->create([
-                'template_milestone_id' => $tm->id,
-                'label'                 => $tm->label,
+                'template_milestone_id' => $templateMilestone->id,
+                'label'                 => $templateMilestone->label,
                 'due_date'              => $dueDate->toDateString(),
-                'week_offset'           => $tm->week_offset,
-                'sort_order'            => $tm->sort_order,
-                'is_gate'               => $tm->is_gate,
-                'is_proposal'           => $tm->is_proposal,
-                'is_defense'            => $tm->is_defense,
-                'weight'                => $tm->weight,
-                'approval_required'     => $tm->is_gate,
+                'week_offset'           => $templateMilestone->week_offset,
+                'sort_order'            => $templateMilestone->sort_order,
+                'is_gate'               => $templateMilestone->is_gate,
+                'is_proposal'           => $templateMilestone->is_proposal,
+                'is_defense'            => $templateMilestone->is_defense,
+                'weight'                => $templateMilestone->weight,
+                'approval_required'     => $templateMilestone->is_gate,
             ]);
         }
     }

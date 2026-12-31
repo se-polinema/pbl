@@ -8,7 +8,7 @@ class AssignMemberRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('assignMember', $this->route('team'));
     }
 
     public function rules(): array

@@ -5,17 +5,22 @@ services:
     environment:
       POSTGRES_DB: pbl
       POSTGRES_USER: pbl
-      POSTGRES_PASSWORD: pbl_secret
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pbl -d pbl"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   adminer:
     image: adminer:latest
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       - postgres
 

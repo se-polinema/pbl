@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\TeamJoinMode;
+use App\Enums\TeamRole;
+use App\Enums\TeamStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +22,11 @@ class Team extends Model
     protected $fillable = [
         'pbl_block_id', 'project_id', 'name', 'slug', 'code',
         'status', 'max_members', 'join_mode',
+    ];
+
+    protected $casts = [
+        'status'    => TeamStatus::class,
+        'join_mode' => TeamJoinMode::class,
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -48,7 +56,7 @@ class Team extends Model
 
     public function leader(): HasOne
     {
-        return $this->hasOne(TeamMember::class)->where('role', 'leader');
+        return $this->hasOne(TeamMember::class)->where('role', TeamRole::Leader);
     }
 
     public function users(): BelongsToMany
@@ -61,6 +69,12 @@ class Team extends Model
     public function isFull(): bool
     {
         return $this->members()->count() >= $this->max_members;
+    }
+
+    /** Milestones of the team's block; lets {team}/{milestone} bindings be scoped. */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(Milestone::class, 'pbl_block_id', 'pbl_block_id');
     }
 
     public function tasks(): HasMany

@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Support\Like;
+use App\Http\Resources\User\MemberUserResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Spatie\Activitylog\Models\Activity;
 
@@ -10,6 +14,8 @@ class AuditLogController extends Controller
 {
     public function index(Request $request)
     {
+        Gate::authorize('viewAny', Activity::class);
+
         $query = Activity::with('causer', 'subject')
             ->latest();
 
@@ -18,7 +24,7 @@ class AuditLogController extends Controller
         }
 
         if ($request->filled('subject_type')) {
-            $query->where('subject_type', 'like', '%' . $request->subject_type . '%');
+            Like::contains($query, 'subject_type', (string) $request->string('subject_type'));
         }
 
         if ($request->filled('date_from')) {
@@ -30,6 +36,15 @@ class AuditLogController extends Controller
         }
 
         $logs = $query->paginate(50)->withQueryString();
+
+        // Accounts appear as resources, like everywhere else (SEC-16).
+        foreach ($logs as $log) {
+            foreach (['causer', 'subject'] as $relation) {
+                if ($log->{$relation} instanceof User) {
+                    $log->setRelation($relation, collect((new MemberUserResource($log->{$relation}))->resolve()));
+                }
+            }
+        }
 
         return Inertia::render('AuditLog/Index', [
             'logs'    => $logs,

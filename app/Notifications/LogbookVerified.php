@@ -17,12 +17,17 @@ class LogbookVerified extends Notification
         return ['database'];
     }
 
+    public function databaseType(object $notifiable): string
+    {
+        return NotificationTypes::aliasFor(self::class);
+    }
+
     public function toArray(object $notifiable): array
     {
         return [
             'message'    => "Logbook minggu {$this->logbook->week} telah diverifikasi.",
             'logbook_id' => $this->logbook->id,
-            'type'       => 'logbook_verified',
+            'type'       => NotificationTypes::aliasFor(self::class),
         ];
     }
 }

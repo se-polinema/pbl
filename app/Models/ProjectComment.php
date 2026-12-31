@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CommentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -13,7 +14,10 @@ class ProjectComment extends Model
         'project_id', 'user_id', 'visitor_name', 'body', 'status', 'moderated_at',
     ];
 
-    protected $casts = ['moderated_at' => 'datetime'];
+    protected $casts = [
+        'moderated_at' => 'datetime',
+        'status'       => CommentStatus::class,
+    ];
 
     public function project() { return $this->belongsTo(Project::class); }
     public function user()    { return $this->belongsTo(User::class); }

@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Models\PblBlock;
+use App\Models\TeachingEvaluation;
+use App\Models\User;
 use App\Services\TeachingEvaluationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class TeachingEvaluationController extends Controller
@@ -13,8 +17,12 @@ class TeachingEvaluationController extends Controller
 
     public function index(PblBlock $pblBlock)
     {
+        Gate::authorize('create', [TeachingEvaluation::class, $pblBlock]);
+
         $student   = auth()->user();
         $lecturers = $pblBlock->blockLecturers()->with('user', 'course')->get();
+
+        UserPresenter::for($student, $pblBlock)->on($lecturers, 'user');
 
         return Inertia::render('TeachingEvaluation/Index', [
             'block'             => $pblBlock->load('academicTerm', 'studyProgram'),
@@ -27,16 +35,18 @@ class TeachingEvaluationController extends Controller
 
     public function storeBlock(Request $request, PblBlock $pblBlock)
     {
-        $request->validate([
+        Gate::authorize('create', [TeachingEvaluation::class, $pblBlock]);
+
+        $data = $request->validate([
             'responses.overall'     => 'required|integer|between:1,5',
             'responses.relevance'   => 'required|integer|between:1,5',
             'responses.methodology' => 'required|integer|between:1,5',
             'responses.support'     => 'required|integer|between:1,5',
-            'responses.comment'     => 'nullable|string',
+            'responses.comment'     => 'nullable|string|max:2000',
         ]);
 
         try {
-            $this->service->submitBlockEval($pblBlock, auth()->user(), $request->input('responses'));
+            $this->service->submitBlockEval($pblBlock, auth()->user(), $data['responses']);
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
         }
@@ -46,18 +56,20 @@ class TeachingEvaluationController extends Controller
 
     public function storeLecturer(Request $request, PblBlock $pblBlock)
     {
-        $request->validate([
+        Gate::authorize('create', [TeachingEvaluation::class, $pblBlock, User::find($request->integer('lecturer_id'))]);
+
+        $data = $request->validate([
             'lecturer_id'                => 'required|integer|exists:users,id',
             'responses.teaching_quality' => 'required|integer|between:1,5',
             'responses.feedback_quality' => 'required|integer|between:1,5',
             'responses.availability'     => 'required|integer|between:1,5',
-            'responses.comment'          => 'nullable|string',
+            'responses.comment'          => 'nullable|string|max:2000',
         ]);
 
         try {
-            $lecturer = \App\Models\User::findOrFail($request->lecturer_id);
+            $lecturer = User::findOrFail($request->lecturer_id);
             $this->service->submitLecturerEval(
-                $pblBlock, auth()->user(), $lecturer, $request->input('responses')
+                $pblBlock, auth()->user(), $lecturer, $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);

@@ -2,9 +2,14 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Support\Access\ZiggyGroups;
+use App\Http\Resources\User\SelfUserResource;
+use App\Models\Setting;
 use App\Services\TermContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Spatie\Activitylog\Models\Activity;
 use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
@@ -34,8 +39,15 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user'        => $request->user(),
+                'user'        => $request->user() ? (new SelfUserResource($request->user()))->resolve() : null,
                 'roles'       => $request->user()?->getRoleNames() ?? [],
+                // Menu visibility; the pages enforce the same policies.
+                'can'         => fn () => $request->user() ? [
+                    'moderateShowcase' => $request->user()->can('showcase.moderateAny'),
+                    'viewAuditLog'     => $request->user()->can('viewAny', Activity::class),
+                    'manageSettings'   => $request->user()->can('viewAny', Setting::class),
+                    'manageStaff'      => $request->user()->can('viewAny', User::class),
+                ] : [],
                 'unreadCount' => $request->user()?->unreadNotifications()->count() ?? 0,
             ],
             // ── Academic term selector ────────────────────────────────────────
@@ -49,8 +61,12 @@ class HandleInertiaRequests extends Middleware
                 'is_active' => $t->is_active,
             ]),
             'activeTermId' => fn () => app(TermContext::class)->currentId(),
+            'flash' => fn () => [
+                'success'  => $request->session()->get('success'),
+                'rejected' => $request->session()->get('rejected'),
+            ],
             'ziggy' => fn () => [
-                ...(new Ziggy)->toArray(),
+                ...(new Ziggy(ZiggyGroups::for($request->user())))->toArray(),
                 'location' => $request->url(),
             ],
         ];

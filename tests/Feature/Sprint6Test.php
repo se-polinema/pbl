@@ -1,5 +1,14 @@
 <?php
 
+use App\Enums\EvidenceType;
+use App\Enums\EvidenceVerificationStatus;
+use App\Enums\LogbookStatus;
+use App\Enums\MilestoneStatus;
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectStatus;
+use App\Enums\TaskColumn;
+use App\Enums\TaskPriority;
+use App\Enums\TeamRole;
 use App\Models\Department;
 use App\Models\Enrollment;
 use App\Models\Logbook;
@@ -45,12 +54,12 @@ function makeBlock6(): array
         'is_gate'      => true,
         'is_proposal'  => true,
         'weight'       => 15,
-        'status'       => 'open',
+        'status'       => MilestoneStatus::Open,
     ]);
     $project = Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'approved',
-        'sharing_mode' => 'exclusive',
+        'status'       => ProjectStatus::Approved,
+        'sharing_mode' => ProjectSharingMode::Exclusive,
     ]);
     $team = Team::factory()->create([
         'pbl_block_id' => $block->id,
@@ -61,8 +70,8 @@ function makeBlock6(): array
     $u1->assignRole('student');
     $u2 = User::factory()->create();
     $u2->assignRole('student');
-    TeamMember::create(['team_id' => $team->id, 'user_id' => $u1->id, 'role' => 'leader', 'joined_at' => now()]);
-    TeamMember::create(['team_id' => $team->id, 'user_id' => $u2->id, 'role' => 'member', 'joined_at' => now()]);
+    TeamMember::create(['team_id' => $team->id, 'user_id' => $u1->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);
+    TeamMember::create(['team_id' => $team->id, 'user_id' => $u2->id, 'role' => TeamRole::Member, 'joined_at' => now()]);
     Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $u1->id, 'class_name' => '3B', 'enrolled_at' => now()]);
     Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $u2->id, 'class_name' => '3B', 'enrolled_at' => now()]);
 
@@ -176,23 +185,23 @@ it('recomputes contribution with logbook hours and tasks', function () {
         'week'         => 1,
         'activity'     => 'test',
         'hours'        => 4.0,
-        'status'       => 'verified',
+        'status'       => LogbookStatus::Verified,
         'submitted_at' => now(),
         'locked_at'    => now(),
         'verified_at'  => now(),
     ]);
     LogbookEvidence::create([
         'logbook_id'          => $logbook->id,
-        'type'                => 'url',
+        'type'                => EvidenceType::Url,
         'ref'                 => 'https://example.com',
-        'verification_status' => 'verified',
+        'verification_status' => EvidenceVerificationStatus::Verified,
     ]);
     Task::create([
         'team_id'        => $team->id,
         'milestone_id'   => $m->id,
         'title'          => 'Task 1',
-        'column'         => 'done',
-        'priority'       => 'medium',
+        'column'         => TaskColumn::Done,
+        'priority'       => TaskPriority::Medium,
         'sort_order'     => 1,
         'assigned_to_id' => $u1->id,
     ]);
@@ -257,7 +266,7 @@ it('peer score averages across multiple raters', function () {
 
     $u3 = User::factory()->create();
     $u3->assignRole('student');
-    TeamMember::create(['team_id' => $team->id, 'user_id' => $u3->id, 'role' => 'member', 'joined_at' => now()]);
+    TeamMember::create(['team_id' => $team->id, 'user_id' => $u3->id, 'role' => TeamRole::Member, 'joined_at' => now()]);
     Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $u3->id, 'class_name' => '3B', 'enrolled_at' => now()]);
 
     $svc = app(PeerAssessmentService::class);

@@ -1,9 +1,11 @@
 <script setup>
+import { paginationLabel } from '@/lib/paginationLabel';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
     blocks: Object,
+    can: Object,
 });
 </script>
 
@@ -15,6 +17,7 @@ defineProps({
             <div class="flex items-center justify-between">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">PBL Blocks</h2>
                 <Link
+                    v-if="can.create"
                     :href="route('blocks.create')"
                     class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
                 >
@@ -73,13 +76,11 @@ defineProps({
                                 v-for="link in blocks.links"
                                 :key="link.label"
                                 :href="link.url ?? '#'"
-                                v-html="link.label"
                                 :class="[
                                     'rounded px-3 py-1 text-sm',
                                     link.active ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50',
                                     !link.url ? 'cursor-default opacity-50' : '',
-                                ]"
-                            />
+                                ]">{{ paginationLabel(link.label) }}</Link>
                         </div>
                     </div>
                 </div>

@@ -1,61 +1,46 @@
 <?php
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Services\DemoGoogleSignIn;
+use App\Services\GoogleAccountLinker;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleController extends Controller
 {
-    public function redirect()
+    private const REMEMBER = 'auth.google.remember';
+
+    public function redirect(Request $request, DemoGoogleSignIn $demo)
     {
+        if ($demo->enabled()) {
+            return redirect()->route('auth.google.demo');
+        }
+
+        $request->session()->put(self::REMEMBER, $request->boolean('remember'));
+
         return Socialite::driver('google')
-            ->with(['hd' => 'polinema.ac.id'])
+            ->with(['hd' => config('services.google.staff_domain')])
             ->redirect();
     }
 
-    public function callback()
+    public function callback(Request $request, GoogleAccountLinker $linker)
     {
         try {
-            $googleUser = Socialite::driver('google')->user();
+            $google = Socialite::driver('google')->user();
         } catch (\Exception $e) {
-            return redirect()->route('login')->withErrors(['google' => 'Google login gagal. Coba lagi.']);
+            return redirect()->route('login')->withErrors(['google' => 'Google sign-in failed. Try again.']);
         }
 
-        if (! str_ends_with($googleUser->getEmail(), '@polinema.ac.id')) {
-            return redirect()->route('login')
-                ->withErrors(['google' => 'Hanya akun @polinema.ac.id yang diizinkan.']);
+        try {
+            $user = $linker->link((string) $google->getId(), (string) $google->getEmail(), $google->user, $google->getAvatar());
+        } catch (\DomainException $e) {
+            return redirect()->route('login')->withErrors(['google' => $e->getMessage()]);
         }
 
-        $user = User::where('google_id', $googleUser->getId())
-            ->orWhere('email', $googleUser->getEmail())
-            ->first();
-
-        if (! $user) {
-            $user = User::create([
-                'name'              => $googleUser->getName(),
-                'email'             => $googleUser->getEmail(),
-                'google_id'         => $googleUser->getId(),
-                'avatar'            => $googleUser->getAvatar(),
-                'auth_provider'     => 'google',
-                'password'          => null,
-                'email_verified_at' => now(),
-            ]);
-            $user->assignRole('lecturer');
-        } else {
-            $updates = [
-                'google_id'     => $googleUser->getId(),
-                'avatar'        => $googleUser->getAvatar(),
-                'auth_provider' => 'google',
-            ];
-            if (! $user->hasVerifiedEmail()) {
-                $updates['email_verified_at'] = now();
-            }
-            $user->update($updates);
-        }
-
-        Auth::login($user, remember: true);
+        Auth::login($user, remember: (bool) $request->session()->pull(self::REMEMBER, false));
 
         return redirect()->intended(route('dashboard'));
     }

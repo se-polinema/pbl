@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\OriginalityStatus;
 use App\Contracts\OriginalityProvider;
 use App\Models\Deliverable;
 use App\Models\OriginalityCheck;
@@ -18,7 +19,7 @@ class OriginalityService
 
     public function pollCheck(OriginalityCheck $check): OriginalityCheck
     {
-        if ($check->status === 'completed') {
+        if ($check->status === OriginalityStatus::Completed) {
             return $check;
         }
         return $this->provider->poll($check);

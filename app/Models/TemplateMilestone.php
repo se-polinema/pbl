@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TemplateMilestone extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'schedule_template_id', 'label', 'week_offset', 'sort_order',
         'is_gate', 'is_proposal', 'is_defense', 'weight',

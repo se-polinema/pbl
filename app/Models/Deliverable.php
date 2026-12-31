@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\RevisionRequestStatus;
+use App\Enums\DeliverableStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,11 +25,12 @@ class Deliverable extends Model implements HasMedia
     protected $casts = [
         'submitted_at' => 'datetime',
         'accepted_at'  => 'datetime',
+        'status'       => DeliverableStatus::class,
     ];
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('deliverable_files')->useDisk('public');
+        $this->addMediaCollection('deliverable_files')->useDisk('deliverables');
     }
 
     public function team(): BelongsTo
@@ -52,7 +55,7 @@ class Deliverable extends Model implements HasMedia
 
     public function revisionRequests(): HasMany
     {
-        return $this->hasMany(RevisionRequest::class)->where('status', 'open');
+        return $this->hasMany(RevisionRequest::class)->where('status', RevisionRequestStatus::Open);
     }
 
     public function assessments(): HasMany

@@ -8,7 +8,7 @@ class AssignProjectRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('assignProject', $this->route('team'));
     }
 
     public function rules(): array

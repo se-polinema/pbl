@@ -10,6 +10,8 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class GradeReportExport implements WithMultipleSheets
 {
+    use SanitizesCells;
+
     public function __construct(private PblBlock $block) {}
 
     public function sheets(): array
@@ -23,29 +25,29 @@ class GradeReportExport implements WithMultipleSheets
         $cplRows  = new Collection();
 
         foreach ($teams as $team) {
-            foreach ($team->cpmkAttainments as $att) {
+            foreach ($team->cpmkAttainments as $attainment) {
                 $cpmkRows->push([
                     $team->name,
-                    $att->cpmk->code ?? '-',
-                    $att->cpmk->name ?? '-',
-                    round($att->score, 2),
-                    $att->computed_at?->format('Y-m-d H:i') ?? '-',
+                    $attainment->cpmk->code ?? '-',
+                    $attainment->cpmk->description ?? '-',
+                    round($attainment->score, 2),
+                    $attainment->computed_at?->format('Y-m-d H:i') ?? '-',
                 ]);
             }
-            foreach ($team->cplAttainments as $att) {
+            foreach ($team->cplAttainments as $attainment) {
                 $cplRows->push([
                     $team->name,
-                    $att->cpl->code ?? '-',
-                    $att->cpl->name ?? '-',
-                    round($att->score, 2),
-                    $att->computed_at?->format('Y-m-d H:i') ?? '-',
+                    $attainment->cpl->code ?? '-',
+                    $attainment->cpl->description ?? '-',
+                    round($attainment->score, 2),
+                    $attainment->computed_at?->format('Y-m-d H:i') ?? '-',
                 ]);
             }
         }
 
         return [
-            new CpmkSheet($cpmkRows),
-            new CplSheet($cplRows),
+            new CpmkSheet($this->safeRows($cpmkRows)),
+            new CplSheet($this->safeRows($cplRows)),
         ];
     }
 }

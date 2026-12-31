@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BlockStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,10 @@ class PblBlock extends Model
     protected $fillable = [
         'study_program_id', 'academic_term_id', 'schedule_template_id', 'coordinator_id',
         'name', 'description', 'status', 'max_teams_per_project',
+    ];
+
+    protected $casts = [
+        'status' => BlockStatus::class,
     ];
 
     public function studyProgram(): BelongsTo

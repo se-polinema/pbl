@@ -1,6 +1,16 @@
 <?php
 
 use App\Contracts\OriginalityProvider;
+use App\Enums\DefenseStatus;
+use App\Enums\DefenseVerdict;
+use App\Enums\ExpoFeedbackType;
+use App\Enums\MilestoneStatus;
+use App\Enums\OriginalityStatus;
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectStatus;
+use App\Enums\TeamRole;
+use App\Models\BlockLecturer;
+use App\Models\Course;
 use App\Models\Defense;
 use App\Models\DefenseScore;
 use App\Models\ExpoFeedback;
@@ -11,8 +21,8 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\DefenseService;
 use App\Services\ExpoService;
-use App\Services\OriginalityService;
 use App\Services\Originality\FakeOriginalityProvider;
+use App\Services\OriginalityService;
 use Spatie\Permission\Models\Role;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -42,13 +52,13 @@ function makeDefenseBlock(): array
         'is_gate'      => true,
         'is_defense'   => true,
         'weight'       => 40,
-        'status'       => 'open',
+        'status'       => MilestoneStatus::Open,
         'due_date'     => '2026-01-31',
     ]);
     $project = \App\Models\Project::factory()->create([
         'pbl_block_id' => $block->id,
-        'status'       => 'approved',
-        'sharing_mode' => 'exclusive',
+        'status'       => ProjectStatus::Approved,
+        'sharing_mode' => ProjectSharingMode::Exclusive,
     ]);
     $team = Team::factory()->create([
         'pbl_block_id' => $block->id,
@@ -59,7 +69,7 @@ function makeDefenseBlock(): array
     $student->assignRole('student');
     $lecturer = User::factory()->create();
     $lecturer->assignRole('lecturer');
-    TeamMember::create(['team_id' => $team->id, 'user_id' => $student->id, 'role' => 'leader', 'joined_at' => now()]);
+    TeamMember::create(['team_id' => $team->id, 'user_id' => $student->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);
 
     return compact('block', 'team', 'milestone', 'student', 'lecturer');
 }
@@ -153,10 +163,10 @@ it('sets verdict after panel scoring', function () {
     $svc->submitScore($defense, $lecturer, [
         'presentation' => 4, 'q_and_a' => 4, 'innovation' => 4, 'impact' => 4,
     ]);
-    $defense = $svc->setVerdict($defense, 'pass', 'Excellent work.');
+    $defense = $svc->setVerdict($defense, DefenseVerdict::Pass, 'Excellent work.');
 
-    expect($defense->verdict)->toBe('pass')
-        ->and($defense->status)->toBe('completed');
+    expect($defense->verdict)->toBe(DefenseVerdict::Pass)
+        ->and($defense->status)->toBe(DefenseStatus::Completed);
 });
 
 it('rejects verdict without any panel scores', function () {
@@ -164,16 +174,21 @@ it('rejects verdict without any panel scores', function () {
     $svc     = app(DefenseService::class);
     $defense = $svc->schedule($team, $milestone, ['scheduled_at' => '2026-01-20 09:00:00']);
 
-    expect(fn () => $svc->setVerdict($defense, 'pass'))->toThrow(\DomainException::class);
+    expect(fn () => $svc->setVerdict($defense, DefenseVerdict::Pass))->toThrow(\DomainException::class);
 });
 
 it('rejects invalid verdict value', function () {
     ['team' => $team, 'milestone' => $milestone, 'lecturer' => $lecturer] = makeDefenseBlock();
+    BlockLecturer::create(['pbl_block_id' => $team->pbl_block_id, 'user_id' => $lecturer->id, 'course_id' => Course::factory()->create()->id, 'is_coordinator' => true]);
     $svc     = app(DefenseService::class);
     $defense = $svc->schedule($team, $milestone, ['scheduled_at' => '2026-01-20 09:00:00']);
     $svc->submitScore($defense, $lecturer, ['presentation' => 3, 'q_and_a' => 3, 'innovation' => 3, 'impact' => 3]);
 
-    expect(fn () => $svc->setVerdict($defense, 'maybe'))->toThrow(\DomainException::class);
+    $this->actingAs($lecturer)
+        ->post(route('defense.verdict', $defense), ['verdict' => 'maybe'])
+        ->assertSessionHasErrors('verdict');
+
+    expect($defense->fresh()->verdict)->toBeNull();
 });
 
 it('updates existing panel score on re-submission', function () {
@@ -200,7 +215,7 @@ it('submits visitor expo feedback', function () {
     ]);
 
     expect($fb)->toBeInstanceOf(ExpoFeedback::class)
-        ->and($fb->type)->toBe('visitor')
+        ->and($fb->type)->toBe(ExpoFeedbackType::Visitor)
         ->and($fb->rating)->toBe(5);
 });
 
@@ -221,7 +236,7 @@ it('submits industry feedback with required organization', function () {
         'comment'      => 'Good potential.',
     ]);
 
-    expect($fb->type)->toBe('industry')
+    expect($fb->type)->toBe(ExpoFeedbackType::Industry)
         ->and($fb->organization)->toBe('PT Industry');
 });
 
@@ -251,7 +266,7 @@ it('originality check is submitted via fake provider', function () {
     $check = $svc->submitCheck($team);
 
     expect($check)->toBeInstanceOf(OriginalityCheck::class)
-        ->and($check->status)->toBe('processing');
+        ->and($check->status)->toBe(OriginalityStatus::Processing);
 });
 
 it('originality check can be polled to completed', function () {
@@ -264,6 +279,6 @@ it('originality check can be polled to completed', function () {
     $check = $svc->submitCheck($team);
     $check = $svc->pollCheck($check);
 
-    expect($check->status)->toBe('completed')
+    expect($check->status)->toBe(OriginalityStatus::Completed)
         ->and((float) $check->score)->toBe(8.5);
 });

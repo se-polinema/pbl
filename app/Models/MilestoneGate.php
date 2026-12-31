@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\GateStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,7 @@ class MilestoneGate extends Model
 
     protected $casts = [
         'approved_at' => 'datetime',
+        'status'      => GateStatus::class,
     ];
 
     public function milestone(): BelongsTo

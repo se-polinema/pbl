@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\BlockStatus;
+use App\Enums\MilestoneStatus;
 use App\Models\AcademicTerm;
 use App\Models\PblBlock;
 use Carbon\Carbon;
@@ -22,43 +24,43 @@ class BlockCloneService
                 'schedule_template_id'  => $source->schedule_template_id,
                 'coordinator_id'        => $source->coordinator_id,
                 'name'                  => $newName ?? $source->name . ' (Clone)',
-                'status'                => 'setup',
+                'status'                => BlockStatus::Setup,
                 'max_teams_per_project' => $source->max_teams_per_project,
             ]);
 
-            foreach ($source->blockCourses as $bc) {
+            foreach ($source->blockCourses as $blockCourse) {
                 $newBlock->blockCourses()->create([
-                    'course_id'    => $bc->course_id,
-                    'grade_weight' => $bc->grade_weight,
+                    'course_id'    => $blockCourse->course_id,
+                    'grade_weight' => $blockCourse->grade_weight,
                 ]);
             }
 
-            foreach ($source->blockLecturers as $bl) {
+            foreach ($source->blockLecturers as $blockLecturer) {
                 $newBlock->blockLecturers()->create([
-                    'user_id'        => $bl->user_id,
-                    'course_id'      => $bl->course_id,
-                    'is_coordinator' => $bl->is_coordinator,
+                    'user_id'        => $blockLecturer->user_id,
+                    'course_id'      => $blockLecturer->course_id,
+                    'is_coordinator' => $blockLecturer->is_coordinator,
                 ]);
             }
 
             $template = $source->scheduleTemplate;
             if ($template) {
-                foreach ($template->milestones()->orderBy('sort_order')->get() as $tm) {
+                foreach ($template->milestones()->orderBy('sort_order')->get() as $templateMilestone) {
                     $dueDate = Carbon::parse($newTerm->start_date)
-                        ->addDays(($tm->week_offset - 1) * 7);
+                        ->addDays(($templateMilestone->week_offset - 1) * 7);
 
                     $newBlock->milestones()->create([
-                        'template_milestone_id' => $tm->id,
-                        'label'                 => $tm->label,
+                        'template_milestone_id' => $templateMilestone->id,
+                        'label'                 => $templateMilestone->label,
                         'due_date'              => $dueDate->toDateString(),
-                        'week_offset'           => $tm->week_offset,
-                        'sort_order'            => $tm->sort_order,
-                        'is_gate'               => $tm->is_gate,
-                        'is_proposal'           => $tm->is_proposal,
-                        'is_defense'            => $tm->is_defense,
-                        'approval_required'     => $tm->is_gate,
-                        'weight'                => $tm->weight,
-                        'status'                => 'upcoming',
+                        'week_offset'           => $templateMilestone->week_offset,
+                        'sort_order'            => $templateMilestone->sort_order,
+                        'is_gate'               => $templateMilestone->is_gate,
+                        'is_proposal'           => $templateMilestone->is_proposal,
+                        'is_defense'            => $templateMilestone->is_defense,
+                        'approval_required'     => $templateMilestone->is_gate,
+                        'weight'                => $templateMilestone->weight,
+                        'status'                => MilestoneStatus::Upcoming,
                     ]);
                 }
             }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DegreeLevel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,10 @@ class StudyProgram extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = ['department_id', 'code', 'name', 'short_name', 'level', 'vision', 'mission'];
+
+    protected $casts = [
+        'level' => DegreeLevel::class,
+    ];
 
     public function department(): BelongsTo
     {

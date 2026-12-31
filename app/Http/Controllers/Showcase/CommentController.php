@@ -13,17 +13,19 @@ class CommentController extends Controller
 
     public function store(Request $request, Project $project)
     {
+        // Private projects are not revealed to exist (AUTH-8).
+        abort_unless($project->isPublic(), 404);
+
         $request->validate([
             'body'         => 'required|string|max:1000',
-            'visitor_name' => 'nullable|string|max:100',
         ]);
 
         try {
             $this->service->submitComment(
                 $project,
                 $request->input('body'),
-                $request->input('visitor_name'),
-                auth()->user()
+                null,
+                $request->user()
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);

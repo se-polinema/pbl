@@ -24,29 +24,36 @@ class HttpSiakadClient implements SiakadClient
                 ]);
 
             $success = $response->json('success');
+            // SEC-24: no response body and no NIM in clear; both are personal data.
             Log::debug('SKKM auth response', [
-                'username' => $username,
+                'nim_hash' => $this->hash($username),
                 'status'   => $response->status(),
-                'success'  => $success,
-                'body'     => $response->json() ?? $response->body(),
+                'success'  => $success === true,
             ]);
 
             if ($success === true) {
                 $data = $response->json('data') ?? [];
                 return [
-                    'nim'   => $username,
-                    'name'  => $data['mhsnama'] ?? '',
-                    'prodi' => $data['nm_jenjang_prodi'] ?? '',
+                    'nim'           => $username,
+                    'name'          => $data['mhsnama'] ?? '',
+                    'study_program' => $data['nm_jenjang_prodi'] ?? '',
                 ];
             }
 
             return null;
         } catch (\Exception $e) {
+            // The message of an HTTP exception can quote the request or response.
             Log::warning('SKKM auth verification failed', [
-                'username' => $username,
-                'error'    => $e->getMessage(),
+                'nim_hash' => $this->hash($username),
+                'error'    => $e::class,
             ]);
             return null;
         }
+    }
+
+    /** Keyed, because a plain hash of a ten-digit NIM is easy to reverse. */
+    private function hash(string $nim): string
+    {
+        return hash_hmac('sha256', $nim, (string) config('app.key'));
     }
 }

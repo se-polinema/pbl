@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Showcase;
 
+use App\Http\Resources\User\PublicUserResource;
+use App\Enums\CommentStatus;
+use App\Enums\ProjectVisibility;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\StudyProgram;
@@ -34,7 +37,7 @@ class ShowcaseController extends Controller
     public function show(string $slug)
     {
         $project = Project::where('slug', $slug)
-            ->whereIn('visibility', ['public', 'featured'])
+            ->whereIn('visibility', [ProjectVisibility::Public, ProjectVisibility::Featured])
             ->with([
                 'showcase',
                 'pblBlock.studyProgram',
@@ -46,9 +49,15 @@ class ShowcaseController extends Controller
 
         $this->service->recordView($project);
 
+        // SEC-17: anonymous visitors get the public fields of team members only.
+        foreach ($project->teams as $team) {
+            $team->setRelation('users', $team->users->toBase()
+                ->map(fn ($user) => collect((new PublicUserResource($user))->resolve())));
+        }
+
         return Inertia::render('Public/Showcase/ProjectPage', [
             'project'  => $project,
-            'comments' => $project->comments()->where('status', 'approved')->latest()->get(),
+            'comments' => $project->comments()->where('status', CommentStatus::Approved)->latest()->get(),
             'myClaps'  => 0,
         ]);
     }

@@ -7,7 +7,7 @@
 
     <div class="py-8 max-w-4xl mx-auto px-4 space-y-6">
       <!-- Schedule Form -->
-      <div class="bg-white rounded-lg shadow p-6">
+      <div v-if="can.create" class="bg-white rounded-lg shadow p-6">
         <h3 class="font-semibold text-gray-700 mb-4">Schedule Consultation</h3>
         <form @submit.prevent="schedule" class="grid grid-cols-2 gap-4">
           <div>
@@ -20,6 +20,14 @@
           <div>
             <label class="block text-sm font-medium text-gray-700">Scheduled At</label>
             <input v-model="form.scheduled_at" type="datetime-local" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" required />
+          </div>
+          <div v-if="lecturers.length" class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700">Lecturer</label>
+            <select v-model="form.lecturer_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" required>
+              <option value="">Select lecturer</option>
+              <option v-for="l in lecturers" :key="l.id" :value="l.id">{{ l.name }}</option>
+            </select>
+            <p v-if="form.errors.lecturer_id" class="mt-1 text-sm text-red-600">{{ form.errors.lecturer_id }}</p>
           </div>
           <div class="col-span-2">
             <label class="block text-sm font-medium text-gray-700">Topic</label>
@@ -47,9 +55,9 @@
               <p v-if="c.notes" class="mt-1 text-sm text-gray-600">{{ c.notes }}</p>
             </div>
             <div class="flex gap-2 ml-4">
-              <button v-if="c.status === 'scheduled'" @click="hold(c.id)"
+              <button v-if="c.status === 'scheduled' && c.can.hold" @click="hold(c.id)"
                 class="text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">Mark Held</button>
-              <button v-if="c.status === 'scheduled'" @click="cancel(c.id)"
+              <button v-if="c.status === 'scheduled' && c.can.cancel" @click="cancel(c.id)"
                 class="text-sm bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700">Cancel</button>
             </div>
           </div>
@@ -68,9 +76,11 @@ const props = defineProps({
   team: Object,
   consultations: Array,
   milestones: Array,
+  lecturers: Array,
+  can: Object,
 })
 
-const form = useForm({ milestone_id: '', scheduled_at: '', topic: '' })
+const form = useForm({ milestone_id: '', scheduled_at: '', topic: '', lecturer_id: '' })
 
 const schedule = () => {
   form.post(route('consultations.store', props.team.id), { onSuccess: () => form.reset() })

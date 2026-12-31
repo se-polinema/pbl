@@ -2,16 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
+use App\Enums\ProjectStatus;
+use App\Enums\TeamJoinMode;
+use App\Enums\TeamStatus;
 use App\Http\Requests\AssignMemberRequest;
 use App\Http\Requests\AssignProjectRequest;
 use App\Http\Requests\StoreTeamRequest;
+use App\Models\Enrollment;
 use App\Models\PblBlock;
 use App\Models\Project;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\TeamService;
+use App\Support\Access\Abilities;
+use App\Support\Access\Scope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +29,9 @@ class TeamController extends Controller
 
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', Team::class);
+
+        $user    = $request->user();
         $blockId = $request->query('block_id');
         $termId  = app(\App\Services\TermContext::class)->currentId();
 
@@ -28,26 +39,54 @@ class TeamController extends Controller
             // A direct block filter takes priority over the term filter.
             ->when($blockId, fn ($q) => $q->where('pbl_block_id', $blockId))
             ->when(! $blockId && $termId, fn ($q) => $q->forTerm($termId))
+            ->tap(fn ($q) => app(Scope::class)->visibleTeams($q, $user))
             ->latest()
             ->paginate(15)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(function (Team $team) use ($user) {
+                $team->setAttribute('can', [
+                    'view' => $user->can('view', $team),
+                    'join' => $user->can('join', $team) && ! app(Scope::class)->isTeamMember($user, $team),
+                ]);
+
+                // Of other teams a student sees the name and the project title only (D17).
+                if (! $team->can['view']) {
+                    $team->unsetRelation('leader');
+                    $team->setRelation('project', $team->project?->setVisible(['id', 'title']));
+                }
+
+                if ($team->relationLoaded('leader') && $team->leader) {
+                    UserPresenter::for($user, $team->block, $team)->on($team->leader, 'user');
+                }
+
+                return $team;
+            });
+
+        // Without a block filter a student creates in the block they are enrolled in.
+        $createBlock = PblBlock::find($blockId ?: Enrollment::where('user_id', $user->id)->latest('enrolled_at')->value('pbl_block_id'));
 
         return Inertia::render('Teams/Index', [
-            'teams'   => $teams,
-            'blockId' => $blockId,
+            'teams'         => $teams,
+            'blockId'       => $blockId,
+            'createBlockId' => $createBlock?->id,
+            'can'           => ['create' => $createBlock !== null && $user->can('create', [Team::class, $createBlock])],
         ]);
     }
 
     public function create(Request $request): Response
     {
         $block = PblBlock::findOrFail($request->query('block_id'));
+
+        Gate::authorize('create', [Team::class, $block]);
+
         $projects = Project::where('pbl_block_id', $block->id)
-            ->where('status', 'approved')
+            ->where('status', ProjectStatus::Approved)
             ->get(['id', 'title', 'sharing_mode', 'max_teams']);
 
         return Inertia::render('Teams/Create', [
             'block'    => $block,
             'projects' => $projects,
+            'can'      => Abilities::of(['createAssigned' => ['create', [Team::class, $block, TeamJoinMode::LecturerAssign]]]),
         ]);
     }
 
@@ -66,21 +105,40 @@ class TeamController extends Controller
 
     public function show(Team $team): Response
     {
+        Gate::authorize('view', $team);
+
         $team->load(['block', 'project', 'members.user']);
+
+        $user      = auth()->user();
+        $presenter = UserPresenter::for($user, $team->block, $team);
+
+        $members = $team->members->map(fn($m) => [
+            'id'        => $m->id,
+            'user'      => $presenter->present($m->user),
+            'role'      => $m->role,
+            'joined_at' => $m->joined_at,
+            'can'       => ['remove' => $user->can('removeMember', [$team, $m->user])],
+        ]);
+        $presenter->on($team, 'members.user');
 
         return Inertia::render('Teams/Show', [
             'team'    => $team,
-            'members' => $team->members->map(fn($m) => [
-                'id'        => $m->id,
-                'user'      => $m->user->only(['id', 'name', 'nim']),
-                'role'      => $m->role,
-                'joined_at' => $m->joined_at,
+            'members' => $members,
+            'can'     => Abilities::of([
+                'join'               => ['join', $team],
+                'leave'              => ['leave', $team],
+                'assignMember'       => ['assignMember', $team],
+                'removeMember'       => ['removeMember', $team],
+                'assignProject'      => ['assignProject', $team],
+                'transferLeadership' => ['transferLeadership', $team],
             ]),
         ]);
     }
 
     public function join(Team $team, Request $request): RedirectResponse
     {
+        Gate::authorize('join', $team);
+
         try {
             $this->teamService->join($team, $request->user());
         } catch (\DomainException $e) {
@@ -92,6 +150,8 @@ class TeamController extends Controller
 
     public function leave(Team $team, Request $request): RedirectResponse
     {
+        Gate::authorize('leave', $team);
+
         try {
             $this->teamService->removeMember($team, $request->user());
         } catch (\DomainException $e) {
@@ -114,12 +174,25 @@ class TeamController extends Controller
         return back()->with('success', 'Anggota berhasil ditambahkan.');
     }
 
-    public function removeMember(Team $team, User $user): RedirectResponse
+    public function removeMember(Request $request, Team $team, User $user): RedirectResponse
     {
+        Gate::authorize('removeMember', [$team, $user]);
+
+        // Once a team is past forming, staff say why membership changes (D19).
+        $reason = $team->status === TeamStatus::Forming
+            ? null
+            : $request->validate(['reason' => ['required', 'string', 'max:500']])['reason'];
+
         try {
             $this->teamService->removeMember($team, $user);
         } catch (\DomainException $e) {
             return back()->withErrors(['team' => $e->getMessage()]);
+        }
+
+        if ($reason !== null) {
+            activity()->performedOn($team)->causedBy($request->user())
+                ->withProperties(['user_id' => $user->id, 'reason' => $reason])
+                ->log('team member removed');
         }
 
         return back()->with('success', 'Anggota berhasil dihapus dari tim.');
@@ -140,6 +213,8 @@ class TeamController extends Controller
 
     public function transferLeadership(Team $team, Request $request): RedirectResponse
     {
+        Gate::authorize('transferLeadership', $team);
+
         $newLeader = User::findOrFail($request->input('user_id'));
 
         try {

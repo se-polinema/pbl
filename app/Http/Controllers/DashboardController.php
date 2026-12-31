@@ -2,14 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DeliverableStatus;
+use App\Enums\GateStatus;
+use App\Enums\LogbookStatus;
+use App\Enums\ProposalStatus;
+use App\Enums\TaskColumn;
 use App\Models\Consultation;
 use App\Models\Deliverable;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\MilestoneGate;
+use App\Models\Project;
 use App\Models\ProjectProposal;
 use App\Models\Task;
+use App\Support\Access\Scope;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +58,7 @@ class DashboardController extends Controller
                 : collect();
 
             $myTasks = Task::where('assigned_to_id', $user->id)
-                ->where('column', '!=', 'done')
+                ->where('column', '!=', TaskColumn::Done)
                 ->orderBy('due_date')
                 ->take(5)
                 ->get(['id', 'title', 'due_date', 'priority', 'column'])
@@ -64,16 +72,19 @@ class DashboardController extends Controller
                 ]);
 
             $logbookStats = [
-                'submitted' => $user->logbooks()->where('status', 'submitted')->count(),
-                'verified'  => $user->logbooks()->where('status', 'verified')->count(),
-                'rejected'  => $user->logbooks()->where('status', 'rejected')->count(),
+                'submitted' => $user->logbooks()->where('status', LogbookStatus::Submitted)->count(),
+                'verified'  => $user->logbooks()->where('status', LogbookStatus::Verified)->count(),
+                'rejected'  => $user->logbooks()->where('status', LogbookStatus::Rejected)->count(),
                 'total'     => $user->logbooks()->count(),
             ];
 
-            $contribution = $user->contributions()
-                ->when($team, fn ($q) => $q->where('team_id', $team->id))
-                ->latest('computed_at')
-                ->first(['contribution_factor', 'logbook_hours', 'tasks_completed', 'peer_score']);
+            // Held back until the block's grades are released.
+            $contribution = $team && app(Scope::class)->gradesReleased($team->block)
+                ? $user->contributions()
+                    ->where('team_id', $team->id)
+                    ->latest('computed_at')
+                    ->first(['contribution_factor', 'logbook_hours', 'tasks_completed', 'peer_score'])
+                : null;
 
             $payload += [
                 'student' => [
@@ -121,15 +132,18 @@ class DashboardController extends Controller
             $payload += [
                 'approver' => [
                     'logbooksToVerify'     => Logbook::whereIn('team_id', $teamIds)
-                        ->where('status', 'submitted')
+                        ->where('status', LogbookStatus::Submitted)
                         ->count(),
                     'gatesToApprove'       => MilestoneGate::whereIn('team_id', $teamIds)
-                        ->where('status', 'pending')
+                        ->where('status', GateStatus::Pending)
                         ->count(),
                     'deliverablesUnderReview' => Deliverable::whereIn('team_id', $teamIds)
-                        ->where('status', 'under_review')
+                        ->where('status', DeliverableStatus::UnderReview)
                         ->count(),
-                    'proposalsToReview'    => ProjectProposal::whereIn('status', ['submitted', 'under_review'])
+                    'proposalsToReview'    => ProjectProposal::whereIn('status', [ProposalStatus::Submitted, ProposalStatus::UnderReview])
+                        ->whereIn('project_id', Project::query()
+                            ->tap(fn ($q) => app(Scope::class)->visibleProjects($q, $user))
+                            ->select('projects.id'))
                         ->count(),
                     'upcomingConsultations' => Consultation::where('lecturer_id', $user->id)
                         ->where('scheduled_at', '>=', now())
@@ -161,10 +175,12 @@ class DashboardController extends Controller
                     ->with('studyProgram.department')
                     ->first();
 
+                $block = $block && Gate::allows('analytics.block', $block) ? $block : null;
+
                 $payload += [
                     'staff' => [
                         'blockSummary'   => $block ? $analytics->blockSummary($block) : null,
-                        'programSummary' => $block?->studyProgram
+                        'programSummary' => $block?->studyProgram && Gate::allows('analytics.program', $block->studyProgram)
                             ? $analytics->programSummary($block->studyProgram)
                             : null,
                         'deptSummary'    => ($user->hasRole('kajur') && $block?->studyProgram?->department)

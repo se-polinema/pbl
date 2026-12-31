@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\DefenseVerdict;
+use App\Enums\DefenseStatus;
 use App\Models\Defense;
 use App\Models\DefenseScore;
 use App\Models\Milestone;
@@ -33,7 +35,7 @@ class DefenseService
                 'location'         => $data['location'] ?? null,
                 'duration_minutes' => $data['duration_minutes'] ?? 60,
                 'panel_user_ids'   => $data['panel_user_ids'] ?? [],
-                'status'           => 'scheduled',
+                'status'           => DefenseStatus::Scheduled,
             ]
         );
     }
@@ -69,11 +71,8 @@ class DefenseService
         return round(($weighted / $totalWeight) * 25, 2);
     }
 
-    public function setVerdict(Defense $defense, string $verdict, ?string $notes = null): Defense
+    public function setVerdict(Defense $defense, DefenseVerdict $verdict, ?string $notes = null): Defense
     {
-        if (! in_array($verdict, ['pass', 'revise', 'fail'])) {
-            throw new \DomainException('Verdict must be pass, revise, or fail.');
-        }
         if ($defense->scores()->count() === 0) {
             throw new \DomainException('No panel scores submitted yet.');
         }
@@ -81,7 +80,7 @@ class DefenseService
         $defense->update([
             'verdict'       => $verdict,
             'verdict_notes' => $notes,
-            'status'        => 'completed',
+            'status'        => DefenseStatus::Completed,
             'concluded_at'  => now(),
         ]);
 

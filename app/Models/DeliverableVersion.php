@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DeliverableVersionStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,11 +20,12 @@ class DeliverableVersion extends Model implements HasMedia
 
     protected $casts = [
         'reviewed_at' => 'datetime',
+        'status'      => DeliverableVersionStatus::class,
     ];
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('version_files')->useDisk('public');
+        $this->addMediaCollection('version_files')->useDisk('deliverables');
     }
 
     public function deliverable(): BelongsTo

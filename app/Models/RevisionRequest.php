@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RevisionRequestStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,7 @@ class RevisionRequest extends Model
 
     protected $casts = [
         'addressed_at' => 'datetime',
+        'status'       => RevisionRequestStatus::class,
     ];
 
     public function deliverable(): BelongsTo

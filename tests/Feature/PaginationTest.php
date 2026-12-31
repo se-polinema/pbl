@@ -1,5 +1,9 @@
 <?php
 
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectVisibility;
+use App\Models\BlockLecturer;
+use App\Models\Course;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\PblBlock;
@@ -7,8 +11,10 @@ use App\Models\Project;
 use App\Models\ProjectComment;
 use App\Models\ProjectShowcase;
 use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Notifications\LogbookVerified;
+use App\Notifications\NotificationTypes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
@@ -28,7 +34,10 @@ it('blocks index returns page 2 when more than 15 blocks exist', function () {
     $user->assignRole('lecturer');
 
     // 17 blocks spans two pages
-    PblBlock::factory()->count(17)->create();
+    $course = Course::factory()->create();
+    PblBlock::factory()->count(17)->create()->each(fn (PblBlock $block) => BlockLecturer::create(
+        ['pbl_block_id' => $block->id, 'user_id' => $user->id, 'course_id' => $course->id]
+    ));
 
     $this->actingAs($user)
         ->get(route('blocks.index', ['page' => 2]))
@@ -48,6 +57,7 @@ it('projects index returns page 2 when more than 15 projects exist', function ()
     $user->assignRole('lecturer');
 
     $block = PblBlock::factory()->create();
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $user->id, 'course_id' => Course::factory()->create()->id]);
     Project::factory()->count(17)->create(['pbl_block_id' => $block->id]);
 
     $this->actingAs($user)
@@ -68,6 +78,7 @@ it('teams index returns page 2 when more than 15 teams exist', function () {
     $user->assignRole('lecturer');
 
     $block = PblBlock::factory()->create();
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $user->id, 'course_id' => Course::factory()->create()->id]);
     Team::factory()->count(17)->create(['pbl_block_id' => $block->id]);
 
     $this->actingAs($user)
@@ -91,6 +102,7 @@ it('teams index page 2 respects block_id filter', function () {
     $other  = PblBlock::factory()->create();
 
     // 20 teams for $block (will span 2 pages of 15), 5 for $other
+    BlockLecturer::create(['pbl_block_id' => $block->id, 'user_id' => $user->id, 'course_id' => Course::factory()->create()->id]);
     Team::factory()->count(20)->create(['pbl_block_id' => $block->id]);
     Team::factory()->count(5)->create(['pbl_block_id'  => $other->id]);
 
@@ -113,6 +125,8 @@ it('logbook index returns page 2 when team has more than 20 logbooks', function 
     $block     = PblBlock::factory()->create();
     $team      = Team::factory()->create(['pbl_block_id' => $block->id]);
     $milestone = Milestone::factory()->create(['pbl_block_id' => $block->id]);
+
+    TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id]);
 
     Logbook::factory()->count(22)->create([
         'team_id'      => $team->id,
@@ -141,8 +155,8 @@ it('notifications index returns page 2 when user has more than 20 notifications'
     for ($i = 0; $i < 25; $i++) {
         $rows[] = [
             'id'              => (string) Str::uuid(),
-            'type'            => LogbookVerified::class,
-            'notifiable_type' => User::class,
+            'type'            => NotificationTypes::aliasFor(LogbookVerified::class),
+            'notifiable_type' => $user->getMorphClass(),
             'notifiable_id'   => $user->id,
             'data'            => json_encode(['message' => 'Logbook #' . ($i + 1) . ' diverifikasi.']),
             'read_at'         => null,
@@ -170,6 +184,7 @@ it('showcase moderation returns page 2 when more than 20 pending comments exist'
     $staff->assignRole('kaprodi');
 
     $block   = PblBlock::factory()->create();
+    $staff->forceFill(['study_program_id' => $block->study_program_id])->save();
     $project = Project::factory()->create(['pbl_block_id' => $block->id]);
 
     ProjectComment::factory()->count(25)->create([
@@ -191,8 +206,9 @@ it('showcase moderation returns page 2 when more than 20 pending comments exist'
 // ── 8. Audit log index (page size 50) ─────────────────────────────────────
 
 it('audit log returns page 2 when more than 50 activity records exist', function () {
+    Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
     $user = User::factory()->create();
-    $user->assignRole('kaprodi');
+    $user->assignRole('admin');
 
     $block = PblBlock::factory()->create();
 
@@ -222,8 +238,8 @@ it('public showcase browse returns page 2 when more than 12 public projects exis
     for ($i = 0; $i < 15; $i++) {
         $project = Project::factory()->create([
             'pbl_block_id' => $block->id,
-            'status'       => 'completed',
-            'visibility'   => 'public',
+            'status'       => ProjectStatus::Completed,
+            'visibility'   => ProjectVisibility::Public,
         ]);
         ProjectShowcase::factory()->create([
             'project_id'   => $project->id,

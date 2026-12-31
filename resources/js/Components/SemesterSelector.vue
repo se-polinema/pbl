@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { usePage, router } from '@inertiajs/vue3';
-import { CalendarDays, Check } from 'lucide-vue-next';
+import { CalendarDays, Check } from '@lucide/vue';
 import Dropdown from '@/Components/Dropdown.vue';
 
 const page = usePage();

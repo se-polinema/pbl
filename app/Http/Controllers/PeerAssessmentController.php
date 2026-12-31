@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\User\UserPresenter;
 use App\Models\Milestone;
+use App\Models\PeerAssessment;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\PeerAssessmentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class PeerAssessmentController extends Controller
@@ -15,8 +18,10 @@ class PeerAssessmentController extends Controller
 
     public function index(Team $team, Milestone $milestone)
     {
+        Gate::authorize('viewOwn', [PeerAssessment::class, $team]);
+
         $authUser = auth()->user();
-        $members  = $team->users()->get();
+        $members  = UserPresenter::for($authUser, $team->block, $team)->many($team->users()->get());
 
         return Inertia::render('PeerAssessment/Index', [
             'team'             => $team->load('project'),
@@ -40,12 +45,14 @@ class PeerAssessmentController extends Controller
 
     public function storePeer(Request $request, Team $team, Milestone $milestone)
     {
-        $request->validate([
+        Gate::authorize('submit', [PeerAssessment::class, $team]);
+
+        $data = $request->validate([
             'evaluatee_id'           => 'required|integer|exists:users,id',
             'responses.contribution'  => 'required|integer|between:1,4',
             'responses.communication' => 'required|integer|between:1,4',
             'responses.quality'       => 'required|integer|between:1,4',
-            'responses.comment'       => 'nullable|string',
+            'responses.comment'       => 'nullable|string|max:2000',
         ]);
 
         try {
@@ -55,7 +62,7 @@ class PeerAssessmentController extends Controller
                 auth()->user(),
                 $evaluatee,
                 $team,
-                $request->input('responses')
+                $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
@@ -66,11 +73,13 @@ class PeerAssessmentController extends Controller
 
     public function storeSelf(Request $request, Team $team, Milestone $milestone)
     {
-        $request->validate([
+        Gate::authorize('submit', [PeerAssessment::class, $team]);
+
+        $data = $request->validate([
             'responses.contribution'  => 'required|integer|between:1,4',
             'responses.communication' => 'required|integer|between:1,4',
             'responses.quality'       => 'required|integer|between:1,4',
-            'responses.comment'       => 'nullable|string',
+            'responses.comment'       => 'nullable|string|max:2000',
         ]);
 
         try {
@@ -78,7 +87,7 @@ class PeerAssessmentController extends Controller
                 $milestone,
                 auth()->user(),
                 $team,
-                $request->input('responses')
+                $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
@@ -89,10 +98,12 @@ class PeerAssessmentController extends Controller
 
     public function storeReflection(Request $request, Team $team, Milestone $milestone)
     {
-        $request->validate([
-            'responses.what_went_well'   => 'required|string',
-            'responses.what_to_improve'  => 'required|string',
-            'responses.learning_outcome' => 'required|string',
+        Gate::authorize('submit', [PeerAssessment::class, $team]);
+
+        $data = $request->validate([
+            'responses.what_went_well'   => 'required|string|max:5000',
+            'responses.what_to_improve'  => 'required|string|max:5000',
+            'responses.learning_outcome' => 'required|string|max:5000',
             'responses.rating'           => 'nullable|integer|between:1,5',
         ]);
 
@@ -101,7 +112,7 @@ class PeerAssessmentController extends Controller
                 $milestone,
                 auth()->user(),
                 $team,
-                $request->input('responses')
+                $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);

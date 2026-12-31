@@ -2,6 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\ContributionScope;
+use App\Enums\EvidenceType;
+use App\Enums\EvidenceVerificationStatus;
+use App\Enums\LogbookStatus;
+use App\Enums\TaskColumn;
 use App\Models\Contribution;
 use App\Models\Logbook;
 use App\Models\LogbookEvidence;
@@ -11,25 +16,26 @@ use App\Models\SelfAssessment;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 class ContributionService
 {
     public function recompute(Team $team, ?Milestone $milestone = null): void
     {
         $members = $team->users()->get();
-        $scope   = $milestone ? 'per_milestone' : 'overall';
+        $scope   = $milestone ? ContributionScope::PerMilestone : ContributionScope::Overall;
 
         // First pass: gather raw activity data for all members to compute avg_activity_raw
         $activityRaws = [];
         foreach ($members as $member) {
             $logbookHours = Logbook::where('team_id', $team->id)
                 ->where('user_id', $member->id)
-                ->where('status', 'verified')
+                ->where('status', LogbookStatus::Verified)
                 ->when($milestone, fn($q) => $q->where('milestone_id', $milestone->id))
                 ->sum('hours');
 
-            $verifiedCommits = LogbookEvidence::where('type', 'git_commit')
-                ->where('verification_status', 'verified')
+            $verifiedCommits = LogbookEvidence::where('type', EvidenceType::GitCommit)
+                ->where('verification_status', EvidenceVerificationStatus::Verified)
                 ->whereHas('logbook', function ($q) use ($team, $member, $milestone) {
                     $q->where('team_id', $team->id)->where('user_id', $member->id);
                     if ($milestone) {
@@ -40,7 +46,7 @@ class ContributionService
 
             $tasksCompleted = Task::where('team_id', $team->id)
                 ->where('assigned_to_id', $member->id)
-                ->where('column', 'done')
+                ->where('column', TaskColumn::Done)
                 ->when($milestone, fn($q) => $q->where('milestone_id', $milestone->id))
                 ->count();
 
@@ -57,12 +63,12 @@ class ContributionService
         foreach ($members as $member) {
             $logbookHours = Logbook::where('team_id', $team->id)
                 ->where('user_id', $member->id)
-                ->where('status', 'verified')
+                ->where('status', LogbookStatus::Verified)
                 ->when($milestone, fn($q) => $q->where('milestone_id', $milestone->id))
                 ->sum('hours');
 
-            $verifiedCommits = LogbookEvidence::where('type', 'git_commit')
-                ->where('verification_status', 'verified')
+            $verifiedCommits = LogbookEvidence::where('type', EvidenceType::GitCommit)
+                ->where('verification_status', EvidenceVerificationStatus::Verified)
                 ->whereHas('logbook', function ($q) use ($team, $member, $milestone) {
                     $q->where('team_id', $team->id)->where('user_id', $member->id);
                     if ($milestone) {
@@ -73,7 +79,7 @@ class ContributionService
 
             $tasksCompleted = Task::where('team_id', $team->id)
                 ->where('assigned_to_id', $member->id)
-                ->where('column', 'done')
+                ->where('column', TaskColumn::Done)
                 ->when($milestone, fn($q) => $q->where('milestone_id', $milestone->id))
                 ->count();
 
@@ -133,15 +139,30 @@ class ContributionService
         }
     }
 
+    /** Individual grade breakdown of every member, read from the stored contribution factors. */
+    public function individualGrades(Team $team, float $projectGrade): Collection
+    {
+        return $team->users()->get()->map(fn (User $user) => [
+            'user_id'             => $user->id,
+            'name'                => $user->name,
+            'project_grade'       => round($projectGrade, 2),
+            'contribution_factor' => round($this->contributionFactor($team, $user), 4),
+            'individual_grade'    => round($this->individualGrade($team, $user, $projectGrade), 2),
+        ]);
+    }
+
     public function individualGrade(Team $team, User $user, float $projectGrade): float
+    {
+        return min(100, $projectGrade * $this->contributionFactor($team, $user));
+    }
+
+    private function contributionFactor(Team $team, User $user): float
     {
         $contribution = Contribution::where('team_id', $team->id)
             ->where('user_id', $user->id)
-            ->where('scope', 'overall')
+            ->where('scope', ContributionScope::Overall)
             ->first();
 
-        $factor = $contribution ? (float) $contribution->contribution_factor : 1.0;
-
-        return min(100, $projectGrade * $factor);
+        return $contribution ? (float) $contribution->contribution_factor : 1.0;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Originality;
 
+use App\Enums\OriginalityStatus;
 use App\Contracts\OriginalityProvider;
 use App\Models\Deliverable;
 use App\Models\OriginalityCheck;
@@ -23,7 +24,7 @@ class FakeOriginalityProvider implements OriginalityProvider
             'team_id'        => $team->id,
             'deliverable_id' => $deliverable?->id,
             'provider'       => 'fake',
-            'status'         => 'processing',
+            'status'         => OriginalityStatus::Processing,
             'metadata'       => ['fake' => true],
         ]);
     }
@@ -31,7 +32,7 @@ class FakeOriginalityProvider implements OriginalityProvider
     public function poll(OriginalityCheck $check): OriginalityCheck
     {
         $check->update([
-            'status'     => 'completed',
+            'status'     => OriginalityStatus::Completed,
             'score'      => $this->fakeScore,
             'report_url' => 'https://fake-originality.test/report/' . $check->id,
             'checked_at' => now(),

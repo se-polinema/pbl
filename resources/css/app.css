@@ -1,3 +1,6 @@
+/* Bundled with the build, so no third-party font origin is needed (HARD-14). */
+@import '@fontsource-variable/figtree';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

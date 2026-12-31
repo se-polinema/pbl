@@ -28,14 +28,14 @@
       <!-- Pagination -->
       <div v-if="notifications.links?.length > 3" class="flex gap-1 pt-2">
         <Link v-for="link in notifications.links" :key="link.label" :href="link.url || '#'"
-          class="px-3 py-1 border rounded text-sm" :class="link.active ? 'bg-blue-600 text-white' : 'text-gray-600'"
-          v-html="link.label" />
+          class="px-3 py-1 border rounded text-sm" :class="link.active ? 'bg-blue-600 text-white' : 'text-gray-600'">{{ paginationLabel(link.label) }}</Link>
       </div>
     </div>
   </AuthenticatedLayout>
 </template>
 
 <script setup>
+import { paginationLabel } from '@/lib/paginationLabel';
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 

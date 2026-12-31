@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\OriginalityStatus;
+use App\Support\SafeUrl;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -17,8 +20,15 @@ class OriginalityCheck extends Model
     protected $casts = [
         'metadata'   => 'array',
         'checked_at' => 'datetime',
+        'status'     => OriginalityStatus::class,
     ];
 
     public function team() { return $this->belongsTo(Team::class); }
     public function deliverable() { return $this->belongsTo(Deliverable::class); }
+
+    /** HARD-16: the link comes from an outside service; anything but https is dropped. */
+    protected function reportUrl(): Attribute
+    {
+        return Attribute::set(fn (?string $url) => SafeUrl::isHttps($url) ? $url : null);
+    }
 }

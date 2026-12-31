@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\EvidenceType;
+use App\Enums\EvidenceVerificationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,9 +20,11 @@ class LogbookEvidence extends Model
     ];
 
     protected $casts = [
-        'committed_at' => 'datetime',
-        'verified_at'  => 'datetime',
-        'checks'       => 'array',
+        'committed_at'        => 'datetime',
+        'verified_at'         => 'datetime',
+        'checks'              => 'array',
+        'type'                => EvidenceType::class,
+        'verification_status' => EvidenceVerificationStatus::class,
     ];
 
     public function logbook(): BelongsTo

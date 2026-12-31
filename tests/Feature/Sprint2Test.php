@@ -1,6 +1,13 @@
 <?php
 
+use App\Enums\ProjectSharingMode;
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectType;
+use App\Enums\TeamJoinMode;
+use App\Enums\TeamRole;
+use App\Enums\TeamStatus;
 use App\Models\AcademicTerm;
+use App\Models\BlockLecturer;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Enrollment;
@@ -62,13 +69,13 @@ function seedEnv(): array
         'pbl_block_id'    => $block->id,
         'title'           => 'Proyek Alpha',
         'slug'            => 'proyek-alpha',
-        'type'            => 'internal',
-        'sharing_mode'    => 'exclusive',
+        'type'            => ProjectType::Internal,
+        'sharing_mode'    => ProjectSharingMode::Exclusive,
         'max_team_size'   => 5,
         'max_teams'       => 1,
         'proposed_by_id'  => $student->id,
         'proposed_by_role'=> 'student',
-        'status'          => 'approved',
+        'status'          => ProjectStatus::Approved,
     ]);
 
     return compact('block', 'lecturer', 'student', 'project');
@@ -82,25 +89,25 @@ test('student can create a team and becomes leader', function () {
 
     $team = $service->create($env['block'], $env['student'], [
         'name'      => 'Tim Alpha',
-        'join_mode' => 'open',
+        'join_mode' => TeamJoinMode::Open,
     ]);
 
     expect($team)->toBeInstanceOf(Team::class)
         ->and($team->name)->toBe('Tim Alpha')
-        ->and($team->status)->toBe('forming');
+        ->and($team->status)->toBe(TeamStatus::Forming);
 
     $leader = TeamMember::where('team_id', $team->id)->where('user_id', $env['student']->id)->first();
     expect($leader)->not->toBeNull()
-        ->and($leader->role)->toBe('leader');
+        ->and($leader->role)->toBe(TeamRole::Leader);
 });
 
 test('student cannot create two teams in the same block', function () {
     $env     = seedEnv();
     $service = app(TeamService::class);
 
-    $service->create($env['block'], $env['student'], ['name' => 'Tim 1', 'join_mode' => 'open']);
+    $service->create($env['block'], $env['student'], ['name' => 'Tim 1', 'join_mode' => TeamJoinMode::Open]);
 
-    expect(fn () => $service->create($env['block'], $env['student'], ['name' => 'Tim 2', 'join_mode' => 'open']))
+    expect(fn () => $service->create($env['block'], $env['student'], ['name' => 'Tim 2', 'join_mode' => TeamJoinMode::Open]))
         ->toThrow(\DomainException::class, 'sudah tergabung');
 });
 
@@ -113,10 +120,10 @@ test('enrolled student can join an open team', function () {
     $leader->assignRole('student');
     Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $leader->id, 'enrolled_at' => now()]);
 
-    $team = $service->create($env['block'], $leader, ['name' => 'Tim Beta', 'join_mode' => 'open']);
+    $team = $service->create($env['block'], $leader, ['name' => 'Tim Beta', 'join_mode' => TeamJoinMode::Open]);
     $member = $service->join($team, $env['student']);
 
-    expect($member->role)->toBe('member')
+    expect($member->role)->toBe(TeamRole::Member)
         ->and($member->user_id)->toBe($env['student']->id);
 });
 
@@ -136,7 +143,7 @@ test('student cannot join a full team', function () {
 
     $team = Team::factory()->forBlock($env['block']->id)->create(['max_members' => 1]);
     // Fill the one slot via TeamMember directly (bypass service to test isFull)
-    TeamMember::create(['team_id' => $team->id, 'user_id' => $env['lecturer']->id, 'role' => 'leader', 'joined_at' => now()]);
+    TeamMember::create(['team_id' => $team->id, 'user_id' => $env['lecturer']->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);
 
     expect(fn () => $service->join($team, $env['student']))
         ->toThrow(\DomainException::class, 'penuh');
@@ -161,9 +168,10 @@ test('lecturer can assign enrolled student to team', function () {
     $service = app(TeamService::class);
 
     $team   = Team::factory()->forBlock($env['block']->id)->create();
+    BlockLecturer::create(['pbl_block_id' => $env['block']->id, 'user_id' => $env['lecturer']->id, 'course_id' => Course::factory()->create()->id]);
     $member = $service->assignMember($team, $env['student'], $env['lecturer']);
 
-    expect($member->role)->toBe('member');
+    expect($member->role)->toBe(TeamRole::Member);
 });
 
 test('non-staff cannot use assignMember', function () {
@@ -184,7 +192,7 @@ test('removing leader when alone throws', function () {
     $env     = seedEnv();
     $service = app(TeamService::class);
 
-    $team = $service->create($env['block'], $env['student'], ['name' => 'Solo', 'join_mode' => 'open']);
+    $team = $service->create($env['block'], $env['student'], ['name' => 'Solo', 'join_mode' => TeamJoinMode::Open]);
 
     expect(fn () => $service->removeMember($team, $env['student']))
         ->toThrow(\DomainException::class, 'leader satu-satunya');
@@ -197,11 +205,11 @@ test('removing leader promotes next member', function () {
     $student2->assignRole('student');
     Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $student2->id, 'enrolled_at' => now()]);
 
-    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Promo', 'join_mode' => 'open']);
+    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Promo', 'join_mode' => TeamJoinMode::Open]);
     $service->join($team, $student2);
     $service->removeMember($team, $env['student']);
 
-    $newLeader = TeamMember::where('team_id', $team->id)->where('role', 'leader')->first();
+    $newLeader = TeamMember::where('team_id', $team->id)->where('role', TeamRole::Leader)->first();
     expect($newLeader?->user_id)->toBe($student2->id);
 });
 
@@ -214,11 +222,11 @@ test('leadership can be transferred to existing member', function () {
     $student2->assignRole('student');
     Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $student2->id, 'enrolled_at' => now()]);
 
-    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Transfer', 'join_mode' => 'open']);
+    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Transfer', 'join_mode' => TeamJoinMode::Open]);
     $service->join($team, $student2);
     $service->transferLeadership($team, $student2);
 
-    $newLeader = TeamMember::where('team_id', $team->id)->where('role', 'leader')->first();
+    $newLeader = TeamMember::where('team_id', $team->id)->where('role', TeamRole::Leader)->first();
     expect($newLeader?->user_id)->toBe($student2->id);
 });
 
@@ -227,7 +235,7 @@ test('cannot transfer leadership to non-member', function () {
     $service  = app(TeamService::class);
     $outsider = User::factory()->create();
 
-    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim X', 'join_mode' => 'open']);
+    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim X', 'join_mode' => TeamJoinMode::Open]);
 
     expect(fn () => $service->transferLeadership($team, $outsider))
         ->toThrow(\DomainException::class, 'bukan anggota');
@@ -239,12 +247,12 @@ test('team can be assigned an approved project', function () {
     $env     = seedEnv();
     $service = app(TeamService::class);
 
-    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Project', 'join_mode' => 'open']);
+    $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Project', 'join_mode' => TeamJoinMode::Open]);
     $service->assignProject($team, $env['project']);
 
     $team->refresh();
     expect($team->project_id)->toBe($env['project']->id)
-        ->and($team->status)->toBe('active');
+        ->and($team->status)->toBe(TeamStatus::Active);
 });
 
 test('exclusive project cannot be assigned to two teams', function () {
@@ -254,11 +262,11 @@ test('exclusive project cannot be assigned to two teams', function () {
     $student2->assignRole('student');
     Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $student2->id, 'enrolled_at' => now()]);
 
-    $team1 = $service->create($env['block'], $env['student'], ['name' => 'Tim A', 'join_mode' => 'open']);
+    $team1 = $service->create($env['block'], $env['student'], ['name' => 'Tim A', 'join_mode' => TeamJoinMode::Open]);
     $service->assignProject($team1, $env['project']);
 
     // team2 needs a different student as creator who is enrolled and not in a team
-    $team2 = Team::factory()->forBlock($env['block']->id)->create(['status' => 'forming']);
+    $team2 = Team::factory()->forBlock($env['block']->id)->create(['status' => TeamStatus::Forming]);
 
     expect(fn () => $service->assignProject($team2, $env['project']))
         ->toThrow(\DomainException::class, 'eksklusif');

@@ -15,8 +15,7 @@ defineProps({
 defineEmits(['close']);
 
 const page = usePage();
-const roles = computed(() => page.props.auth?.roles ?? []);
-const groups = computed(() => visibleGroups(roles.value));
+const groups = computed(() => visibleGroups(page.props.auth?.can ?? {}));
 </script>
 
 <template>

@@ -5,6 +5,7 @@ import { ref } from 'vue';
 
 defineProps({
     block: Object,
+    can: Object,
 });
 
 const showEnrollForm = ref(false);
@@ -122,7 +123,7 @@ function submitEnroll(blockId) {
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="flex items-center justify-between border-b px-6 py-4">
                         <h3 class="font-medium">Projects</h3>
-                        <Link :href="route('projects.create', { block_id: block.id })" class="text-sm text-indigo-600 hover:text-indigo-800">
+                        <Link v-if="can.propose" :href="route('projects.create', { block_id: block.id })" class="text-sm text-indigo-600 hover:text-indigo-800">
                             + Propose Project
                         </Link>
                     </div>
@@ -141,10 +142,10 @@ function submitEnroll(blockId) {
                 </div>
 
                 <!-- Enrollments -->
-                <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                <div v-if="can.viewEnrollments" class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="flex items-center justify-between border-b px-6 py-4">
                         <h3 class="font-medium">Enrolled Students ({{ block.enrollments?.length ?? 0 }})</h3>
-                        <button @click="showEnrollForm = !showEnrollForm" class="text-sm text-indigo-600 hover:text-indigo-800">
+                        <button v-if="can.enroll" @click="showEnrollForm = !showEnrollForm" class="text-sm text-indigo-600 hover:text-indigo-800">
                             + Enroll
                         </button>
                     </div>

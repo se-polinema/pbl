@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\DeliverableStatus;
+use App\Enums\DeliverableVersionStatus;
+use App\Enums\RevisionRequestStatus;
 use App\Models\Deliverable;
 use App\Models\Milestone;
 use App\Models\RevisionRequest;
@@ -15,7 +18,7 @@ class DeliverableService
         $deliverable = Deliverable::withTrashed()
             ->firstOrNew(['team_id' => $team->id, 'milestone_id' => $milestone->id]);
 
-        if ($deliverable->exists && ! in_array($deliverable->status, ['draft', 'revision_requested'])) {
+        if ($deliverable->exists && ! in_array($deliverable->status, [DeliverableStatus::Draft, DeliverableStatus::RevisionRequested])) {
             throw new \DomainException('Deliverable already submitted and cannot be resubmitted in its current status.');
         }
 
@@ -31,7 +34,7 @@ class DeliverableService
         $deliverable->fill([
             'title'        => $data['title'] ?? $deliverable->title ?? 'Deliverable',
             'description'  => $data['description'] ?? $deliverable->description,
-            'status'       => 'submitted',
+            'status'       => DeliverableStatus::Submitted,
             'submitted_at' => now(),
             'version'      => $newVersion,
         ]);
@@ -42,7 +45,7 @@ class DeliverableService
             'version'         => $newVersion,
             'submitted_by_id' => $submitter->id,
             'notes'           => $data['notes'] ?? null,
-            'status'          => 'submitted',
+            'status'          => DeliverableVersionStatus::Submitted,
         ]);
 
         foreach ($files as $file) {
@@ -54,16 +57,16 @@ class DeliverableService
 
     public function requestRevision(Deliverable $deliverable, User $reviewer, string $reason): RevisionRequest
     {
-        if (! in_array($deliverable->status, ['submitted', 'under_review'])) {
+        if (! in_array($deliverable->status, [DeliverableStatus::Submitted, DeliverableStatus::UnderReview])) {
             throw new \DomainException('Cannot request revision: deliverable is not in submitted or under_review status.');
         }
 
-        $deliverable->update(['status' => 'revision_requested']);
+        $deliverable->update(['status' => DeliverableStatus::RevisionRequested]);
 
         $latest = $deliverable->latestVersion;
         if ($latest) {
             $latest->update([
-                'status'         => 'revision_requested',
+                'status'         => DeliverableVersionStatus::RevisionRequested,
                 'reviewer_id'    => $reviewer->id,
                 'reviewer_notes' => $reason,
                 'reviewed_at'    => now(),
@@ -74,45 +77,45 @@ class DeliverableService
             'deliverable_id'   => $deliverable->id,
             'requested_by_id'  => $reviewer->id,
             'reason'           => $reason,
-            'status'           => 'open',
+            'status'           => RevisionRequestStatus::Open,
         ]);
     }
 
     public function accept(Deliverable $deliverable, User $reviewer): Deliverable
     {
-        if (! in_array($deliverable->status, ['submitted', 'under_review'])) {
+        if (! in_array($deliverable->status, [DeliverableStatus::Submitted, DeliverableStatus::UnderReview])) {
             throw new \DomainException('Cannot accept deliverable: it is not in submitted or under_review status.');
         }
 
         $deliverable->update([
-            'status'      => 'accepted',
+            'status'      => DeliverableStatus::Accepted,
             'accepted_at' => now(),
         ]);
 
         $latest = $deliverable->latestVersion;
         if ($latest) {
             $latest->update([
-                'status'      => 'accepted',
+                'status'      => DeliverableVersionStatus::Accepted,
                 'reviewer_id' => $reviewer->id,
                 'reviewed_at' => now(),
             ]);
         }
 
         RevisionRequest::where('deliverable_id', $deliverable->id)
-            ->where('status', 'open')
-            ->update(['status' => 'closed']);
+            ->where('status', RevisionRequestStatus::Open)
+            ->update(['status' => RevisionRequestStatus::Closed]);
 
         return $deliverable->refresh();
     }
 
     public function reject(Deliverable $deliverable, User $reviewer, string $reason): Deliverable
     {
-        $deliverable->update(['status' => 'rejected']);
+        $deliverable->update(['status' => DeliverableStatus::Rejected]);
 
         $latest = $deliverable->latestVersion;
         if ($latest) {
             $latest->update([
-                'status'         => 'rejected',
+                'status'         => DeliverableVersionStatus::Rejected,
                 'reviewer_id'    => $reviewer->id,
                 'reviewer_notes' => $reason,
                 'reviewed_at'    => now(),

@@ -6,6 +6,7 @@ const props = defineProps({
     team: Object,
     feedbacks: Array,
     averageRating: Number,
+    can: Object,
 });
 
 const feedbackForm = useForm({
@@ -55,7 +56,7 @@ const submitIndustry = () => {
                 <div class="text-sm text-gray-600">{{ feedbacks.length }} feedback diterima</div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.feedback" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Berikan Feedback (Pengunjung)</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                     <input v-model="feedbackForm.visitor_name" placeholder="Nama (opsional)"
@@ -80,7 +81,7 @@ const submitIndustry = () => {
                 </button>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.industryFeedback" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Industry/Stakeholder Feedback</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                     <input v-model="industryForm.contact_name" placeholder="Nama kontak"

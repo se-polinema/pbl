@@ -1,6 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import { Menu } from 'lucide-vue-next';
+import { Menu } from '@lucide/vue';
 import { bottomNavItems } from '@/menu.js';
 
 defineEmits(['open-menu']);

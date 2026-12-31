@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\FeedbackStatus;
+use App\Enums\GateStatus;
+use App\Enums\MilestoneStatus;
 use App\Models\ChecklistItem;
 use App\Models\Milestone;
 use App\Models\MilestoneFeedback;
@@ -9,19 +12,20 @@ use App\Models\MilestoneGate;
 use App\Models\Team;
 use App\Models\TeamChecklistCompletion;
 use App\Models\User;
+use App\Support\Access\Scope;
 
 class MilestoneService
 {
     public function openMilestone(Milestone $milestone): Milestone
     {
-        $milestone->update(['status' => 'open']);
+        $milestone->update(['status' => MilestoneStatus::Open]);
 
         if ($milestone->is_gate) {
             $teams = $milestone->pblBlock->teams()->get();
             foreach ($teams as $team) {
                 MilestoneGate::firstOrCreate(
                     ['milestone_id' => $milestone->id, 'team_id' => $team->id],
-                    ['status' => 'pending']
+                    ['status' => GateStatus::Pending]
                 );
             }
         }
@@ -40,7 +44,7 @@ class MilestoneService
                     ->where('team_id', $team->id)
                     ->first();
 
-                if (!$gate || $gate->status !== 'approved') {
+                if (!$gate || $gate->status !== GateStatus::Approved) {
                     $unapproved++;
                 }
             }
@@ -52,19 +56,19 @@ class MilestoneService
             }
         }
 
-        $milestone->update(['status' => 'closed']);
+        $milestone->update(['status' => MilestoneStatus::Closed]);
 
         return $milestone->refresh();
     }
 
     public function approveGate(MilestoneGate $gate, User $approver, ?string $notes = null): MilestoneGate
     {
-        if (!$approver->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
+        if (!app(Scope::class)->manages($approver, $gate->milestone->pblBlock)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menyetujui gate milestone.');
         }
 
         $gate->update([
-            'status'         => 'approved',
+            'status'         => GateStatus::Approved,
             'approved_by_id' => $approver->id,
             'approved_at'    => now(),
             'notes'          => $notes,
@@ -75,12 +79,12 @@ class MilestoneService
 
     public function rejectGate(MilestoneGate $gate, User $approver, ?string $notes = null): MilestoneGate
     {
-        if (!$approver->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur'])) {
+        if (!app(Scope::class)->manages($approver, $gate->milestone->pblBlock)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menolak gate milestone.');
         }
 
         $gate->update([
-            'status'         => 'rejected',
+            'status'         => GateStatus::Rejected,
             'approved_by_id' => $approver->id,
             'approved_at'    => now(),
             'notes'          => $notes,
@@ -143,19 +147,18 @@ class MilestoneService
             'team_id'      => $team->id,
             'given_by_id'  => $lecturer->id,
             'content'      => $content,
-            'status'       => 'open',
+            'status'       => FeedbackStatus::Open,
         ]);
     }
 
     public function acknowledgeFeedback(MilestoneFeedback $feedback, User $user): MilestoneFeedback
     {
-        $isMember = $feedback->team->members()->where('user_id', $user->id)->exists();
-        if (!$isMember) {
+        if (!app(Scope::class)->isTeamMember($user, $feedback->team)) {
             throw new \DomainException('Hanya anggota tim yang dapat mengakui feedback ini.');
         }
 
         $feedback->update([
-            'status'          => 'acknowledged',
+            'status'          => FeedbackStatus::Acknowledged,
             'acknowledged_at' => now(),
         ]);
 
@@ -164,15 +167,12 @@ class MilestoneService
 
     public function resolveFeedback(MilestoneFeedback $feedback, User $user): MilestoneFeedback
     {
-        $isGiver = $feedback->given_by_id === $user->id;
-        $isStaff = $user->hasAnyRole(['program_coordinator', 'kaprodi', 'kajur']);
-
-        if (!$isGiver && !$isStaff) {
-            throw new \DomainException('Hanya pemberi feedback atau koordinator yang dapat menyelesaikan feedback ini.');
+        if (!app(Scope::class)->isTeamMember($user, $feedback->team)) {
+            throw new \DomainException('Hanya anggota tim yang dapat menyelesaikan feedback ini.');
         }
 
         $feedback->update([
-            'status'      => 'resolved',
+            'status'      => FeedbackStatus::Resolved,
             'resolved_at' => now(),
         ]);
 

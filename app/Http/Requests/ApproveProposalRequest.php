@@ -7,12 +7,9 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class ApproveProposalRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return $this->user()->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi', 'kajur']);
+        return $this->user()->can('review', $this->route('proposal'));
     }
 
     public function rules(): array

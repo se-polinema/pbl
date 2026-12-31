@@ -17,12 +17,17 @@ class ConsultationScheduled extends Notification
         return ['database'];
     }
 
+    public function databaseType(object $notifiable): string
+    {
+        return NotificationTypes::aliasFor(self::class);
+    }
+
     public function toArray(object $notifiable): array
     {
         return [
             'message'         => "Bimbingan dijadwalkan: {$this->consultation->topic}",
             'consultation_id' => $this->consultation->id,
-            'type'            => 'consultation_scheduled',
+            'type'            => NotificationTypes::aliasFor(self::class),
         ];
     }
 }

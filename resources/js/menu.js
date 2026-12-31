@@ -7,9 +7,8 @@ import {
     ShieldCheck,
     ScrollText,
     Settings2,
-} from 'lucide-vue-next';
-
-export const STAFF = ['lecturer', 'program_coordinator', 'kaprodi', 'kajur'];
+    UserCog,
+} from '@lucide/vue';
 
 export const menuGroups = [
     {
@@ -24,33 +23,28 @@ export const menuGroups = [
     },
     {
         heading: 'Staff',
-        roles: STAFF,
         items: [
-            { label: 'Moderation', routeName: 'showcase.moderation', icon: ShieldCheck },
-            { label: 'Audit Log',  routeName: 'audit-log.index',     icon: ScrollText },
+            { label: 'Moderation', routeName: 'showcase.moderation', icon: ShieldCheck, can: 'moderateShowcase' },
+            { label: 'Audit Log',  routeName: 'audit-log.index',     icon: ScrollText,  can: 'viewAuditLog' },
         ],
     },
     {
         heading: 'Admin',
-        roles: ['admin'],
         items: [
-            { label: 'Settings', routeName: 'admin.settings', icon: Settings2 },
+            { label: 'Staff accounts', routeName: 'admin.staff.index', icon: UserCog,   can: 'manageStaff' },
+            { label: 'Settings',       routeName: 'admin.settings',    icon: Settings2, can: 'manageSettings' },
         ],
     },
 ];
 
 /**
- * Filter menu groups + items by the current user's role list.
- * @param {string[]} roles
+ * Hide the items the server says the current user may not open (`auth.can`).
+ * @param {Object<string, boolean>} can
  * @returns {Array}
  */
-export function visibleGroups(roles) {
+export function visibleGroups(can) {
     return menuGroups
-        .filter(g => !g.roles || g.roles.some(r => roles.includes(r)))
-        .map(g => ({
-            ...g,
-            items: g.items.filter(i => !i.roles || i.roles.some(r => roles.includes(r))),
-        }))
+        .map(g => ({ ...g, items: g.items.filter(i => !i.can || can[i.can]) }))
         .filter(g => g.items.length > 0);
 }
 

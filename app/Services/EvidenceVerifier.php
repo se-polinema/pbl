@@ -2,11 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\EvidenceType;
+use App\Enums\EvidenceVerificationStatus;
 use App\Contracts\GitProvider;
 use App\Models\Logbook;
 use App\Models\LogbookEvidence;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Crypt;
 
 class EvidenceVerifier
 {
@@ -26,15 +27,14 @@ class EvidenceVerifier
         ];
 
         if (! $repo) {
-            $evidence->update(['verification_status' => 'failed', 'checks' => $checks]);
+            $evidence->update(['verification_status' => EvidenceVerificationStatus::Failed, 'checks' => $checks]);
             return $evidence;
         }
 
-        $token      = $repo->token_encrypted ? Crypt::decryptString($repo->token_encrypted) : null;
-        $commitData = $this->git->getCommit($repo->url, $evidence->commit_hash, $token);
+        $commitData = $this->git->getCommit($repo->url, $evidence->commit_hash, $repo->token);
 
         if (! $commitData) {
-            $evidence->update(['verification_status' => 'failed', 'checks' => $checks]);
+            $evidence->update(['verification_status' => EvidenceVerificationStatus::Failed, 'checks' => $checks]);
             return $evidence;
         }
 
@@ -61,7 +61,7 @@ class EvidenceVerifier
         $evidence->update([
             'author_email'        => $commitData['author_email'],
             'committed_at'        => $committedAt,
-            'verification_status' => $allPassed ? 'verified' : 'failed',
+            'verification_status' => $allPassed ? EvidenceVerificationStatus::Verified : EvidenceVerificationStatus::Failed,
             'checks'              => $checks,
         ]);
 
@@ -72,11 +72,11 @@ class EvidenceVerifier
     {
         foreach (
             $logbook->evidences()
-                ->where('type', 'git_commit')
-                ->where('verification_status', 'pending')
-                ->get() as $ev
+                ->where('type', EvidenceType::GitCommit)
+                ->where('verification_status', EvidenceVerificationStatus::Pending)
+                ->get() as $evidence
         ) {
-            $this->verifyGitCommit($ev, $logbook);
+            $this->verifyGitCommit($evidence, $logbook);
         }
     }
 }
