@@ -1,7 +1,9 @@
 <script setup>
-/* The dashboard of program coordinator, kaprodi and kajur. */
+/* The dashboard of lecturers, program coordinators, kaprodi and kajur. */
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import RecentNotifications from '@/Components/Dashboard/RecentNotifications.vue';
+import SummaryStrip from '@/Components/Dashboard/SummaryStrip.vue';
 import OversightOverview from '@/Components/OversightOverview.vue';
 import { EmptyState, PageHeader, Panel, Progress } from '@/Components/ui';
 
@@ -44,22 +46,13 @@ const attainment = computed(() => {
     ].filter(([, score]) => score != null);
 });
 
-const link = 'focus-ring rounded text-accent underline-offset-2 hover:underline';
 </script>
 
 <template>
     <div class="space-y-4 px-4 py-4 lg:px-6 lg:py-6">
         <PageHeader title="Dashboard" :description="subtitle" />
 
-        <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border lg:grid-cols-4">
-            <div v-for="total in totals" :key="total.label" class="bg-surface px-4 py-2">
-                <dt class="text-sm font-semibold text-text">{{ total.label }}</dt>
-                <dd class="flex items-baseline gap-2">
-                    <span class="text-xl font-bold tabular-nums text-text">{{ total.value }}</span>
-                    <span class="text-xs text-muted">{{ total.note }}</span>
-                </dd>
-            </div>
-        </dl>
+        <SummaryStrip :totals="totals" />
 
         <div class="grid items-start gap-4 lg:grid-cols-2">
             <Panel title="Needs your action" padding="none">
@@ -96,20 +89,6 @@ const link = 'focus-ring rounded text-accent underline-offset-2 hover:underline'
             <p v-else class="text-sm text-muted">No scores recorded yet.</p>
         </Panel>
 
-        <Panel title="Recent notifications" padding="none">
-            <template v-if="recentNotifications.length" #actions>
-                <Link :href="route('notifications.index')" :class="[link, 'inline-flex items-center text-sm font-semibold touch:min-h-11']">View all</Link>
-            </template>
-            <ul v-if="recentNotifications.length" class="divide-y divide-border">
-                <li v-for="note in recentNotifications" :key="note.id" class="flex min-h-9 items-center gap-2 px-4 py-1 text-sm">
-                    <span :class="['h-2 w-2 shrink-0 rounded-full', note.read ? '' : 'bg-accent']" aria-hidden="true" />
-                    <p :class="['min-w-0 flex-1', note.read ? 'text-muted' : 'font-semibold text-text']">
-                        <span v-if="!note.read" class="sr-only">Unread: </span>{{ note.message }}
-                    </p>
-                    <span class="shrink-0 text-xs text-muted">{{ note.time }}</span>
-                </li>
-            </ul>
-            <EmptyState v-else title="No notifications yet" />
-        </Panel>
+        <RecentNotifications :notifications="recentNotifications" />
     </div>
 </template>
