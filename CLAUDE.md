@@ -7,12 +7,12 @@ Laravel 13 + Inertia.js v2 + Vue 3 + Tailwind CSS v3 web app for managing PBL cy
 - **Frontend:** Inertia.js v2, Vue 3, Vite 8, Tailwind CSS v3
 - **Auth:** Breeze (email), Google OAuth (lecturers), SKKM/SIAKAD (students)
 - **RBAC:** Spatie laravel-permission — roles: student, lecturer, program_coordinator, kaprodi, kajur, admin
-- **Testing:** Pest PHP (230 tests, 866 assertions as of 2026-12-31; no `.env` needed; `composer test:pgsql` runs the PostgreSQL pass, required before merging migration or raw query changes)
+- **Testing:** Pest PHP (558 tests, 6160 assertions as of 2026-12-31; no `.env` needed; `composer test:pgsql` runs the PostgreSQL pass, required before merging migration or raw query changes)
 - **Dev env:** `nix-shell shell.nix`
 
 ## Key directories
 - `app/Models/` — 53 Eloquent models
-- `app/Services/` — 26 service files (21 top-level, 5 provider/client files in subfolders)
+- `app/Services/` — 30 service files (23 top-level, 7 provider/client files in subfolders)
 - `app/Http/Controllers/` — feature controllers (Admin/, Auth/, Showcase/ subgroups)
 - `app/Contracts/` — interfaces (GitProvider, OriginalityProvider, SiakadClient)
 - `app/Enums/` — backed enums for every status, type, role and mode value
@@ -20,7 +20,7 @@ Laravel 13 + Inertia.js v2 + Vue 3 + Tailwind CSS v3 web app for managing PBL cy
 - `resources/js/Pages/` — Inertia page components (Vue 3)
 - `resources/js/Components/` — reusable Vue components
 - `resources/js/Layouts/` — AuthenticatedLayout, GuestLayout, PublicLayout
-- `database/migrations/` — 60 migrations
+- `database/migrations/` — 63 migrations
 - `tests/` — Pest tests (Feature/ + Unit/)
 - `docs/audit/` — December 2026 audit (architecture, security, frontend, conventions); current source of truth
 - `docs/prd/` — change plans (start at `docs/prd/README.md`)
