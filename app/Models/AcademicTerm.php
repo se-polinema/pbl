@@ -19,4 +19,18 @@ class AcademicTerm extends Model
         'is_active'     => 'boolean',
         'semester_type' => SemesterType::class,
     ];
+
+    /**
+     * Name shown to users, built from the structured columns so that the
+     * numeric semester suffix of the code never reaches the screen.
+     */
+    public function getLabelAttribute(): string
+    {
+        $semester = match ($this->semester_type) {
+            SemesterType::Odd  => 'Ganjil',
+            SemesterType::Even => 'Genap',
+        };
+
+        return sprintf('%s %d/%d', $semester, $this->academic_year, $this->academic_year + 1);
+    }
 }

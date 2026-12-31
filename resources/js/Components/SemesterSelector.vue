@@ -32,11 +32,11 @@ function switchTerm(termId) {
         <template #trigger>
             <button
                 class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-                :title="activeTerm?.name"
+                :title="activeTerm?.label"
             >
                 <CalendarDays :size="15" class="shrink-0 text-gray-400 dark:text-gray-500" />
-                <span class="hidden max-w-[100px] truncate sm:block">
-                    {{ activeTerm?.code ?? '—' }}
+                <span class="hidden whitespace-nowrap sm:block">
+                    {{ activeTerm?.label ?? '—' }}
                 </span>
             </button>
         </template>
@@ -63,8 +63,7 @@ function switchTerm(termId) {
                     <span v-else class="mt-0.5 inline-block h-3.5 w-3.5 shrink-0" />
 
                     <div class="min-w-0 flex-1">
-                        <div class="truncate">{{ term.name }}</div>
-                        <div class="text-xs text-gray-400 dark:text-gray-500">{{ term.code }}</div>
+                        <div class="truncate">{{ term.label }}</div>
                     </div>
 
                     <span

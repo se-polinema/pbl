@@ -56,8 +56,7 @@ class HandleInertiaRequests extends Middleware
             // page.props.activeTermId without an extra API call.
             'terms' => fn () => app(TermContext::class)->all()->map(fn ($t) => [
                 'id'        => $t->id,
-                'name'      => $t->name,
-                'code'      => $t->code,
+                'label'     => $t->label,
                 'is_active' => $t->is_active,
             ]),
             'activeTermId' => fn () => app(TermContext::class)->currentId(),
