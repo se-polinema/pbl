@@ -8,7 +8,7 @@ import {
     ScrollText,
     Settings2,
     UserCog,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 
 export const menuGroups = [
     {

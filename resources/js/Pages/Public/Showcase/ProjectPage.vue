@@ -5,7 +5,7 @@
             <meta property="og:title" :content="project.title" />
             <meta property="og:description" :content="project.showcase?.tagline ?? project.title" />
             <meta property="og:type" content="article" />
-            <meta v-if="project.showcase?.cover_image_url" property="og:image" :content="project.showcase.cover_image_url" />
+            <meta v-if="coverImage" property="og:image" :content="coverImage" />
             <meta name="twitter:card" content="summary_large_image" />
             <meta name="twitter:title" :content="project.title" />
             <meta name="twitter:description" :content="project.showcase?.tagline ?? project.title" />
@@ -13,8 +13,8 @@
 
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             <!-- Cover -->
-            <div v-if="project.showcase?.cover_image_url" class="rounded-2xl overflow-hidden mb-8 h-64">
-                <img :src="project.showcase.cover_image_url" class="w-full h-full object-cover" :alt="project.title" />
+            <div v-if="coverImage" class="rounded-2xl overflow-hidden mb-8 h-64">
+                <img :src="coverImage" class="w-full h-full object-cover" :alt="project.title" />
             </div>
 
             <!-- Header -->
@@ -168,6 +168,7 @@
 </template>
 
 <script setup>
+import { safeHref } from '@/lib/safeHref';
 import { ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
@@ -179,7 +180,8 @@ const props = defineProps({
     myClaps: { type: Number, default: 0 },
 });
 
-const page = usePage();
+const page       = usePage();
+const coverImage = safeHref(props.project.showcase?.cover_image_url);
 
 const localClapTotal = ref(props.project.showcase?.clap_count ?? 0);
 const myClaps        = ref(props.myClaps ?? 0);

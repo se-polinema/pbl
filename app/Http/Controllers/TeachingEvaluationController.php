@@ -37,16 +37,16 @@ class TeachingEvaluationController extends Controller
     {
         Gate::authorize('create', [TeachingEvaluation::class, $pblBlock]);
 
-        $request->validate([
+        $data = $request->validate([
             'responses.overall'     => 'required|integer|between:1,5',
             'responses.relevance'   => 'required|integer|between:1,5',
             'responses.methodology' => 'required|integer|between:1,5',
             'responses.support'     => 'required|integer|between:1,5',
-            'responses.comment'     => 'nullable|string',
+            'responses.comment'     => 'nullable|string|max:2000',
         ]);
 
         try {
-            $this->service->submitBlockEval($pblBlock, auth()->user(), $request->input('responses'));
+            $this->service->submitBlockEval($pblBlock, auth()->user(), $data['responses']);
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
         }
@@ -58,18 +58,18 @@ class TeachingEvaluationController extends Controller
     {
         Gate::authorize('create', [TeachingEvaluation::class, $pblBlock, User::find($request->integer('lecturer_id'))]);
 
-        $request->validate([
+        $data = $request->validate([
             'lecturer_id'                => 'required|integer|exists:users,id',
             'responses.teaching_quality' => 'required|integer|between:1,5',
             'responses.feedback_quality' => 'required|integer|between:1,5',
             'responses.availability'     => 'required|integer|between:1,5',
-            'responses.comment'          => 'nullable|string',
+            'responses.comment'          => 'nullable|string|max:2000',
         ]);
 
         try {
             $lecturer = User::findOrFail($request->lecturer_id);
             $this->service->submitLecturerEval(
-                $pblBlock, auth()->user(), $lecturer, $request->input('responses')
+                $pblBlock, auth()->user(), $lecturer, $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);

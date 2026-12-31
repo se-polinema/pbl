@@ -1,4 +1,5 @@
 <script setup>
+import { safeHref } from '@/lib/safeHref';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useForm, Head } from '@inertiajs/vue3';
 
@@ -48,7 +49,7 @@ const statusColors = {
                         {{ latest.score }}% similarity
                     </span>
                 </div>
-                <a v-if="latest.report_url" :href="latest.report_url" target="_blank"
+                <a v-if="safeHref(latest.report_url)" :href="safeHref(latest.report_url)" target="_blank" rel="noopener noreferrer"
                     class="mt-2 inline-block text-indigo-600 text-sm hover:underline">
                     Lihat laporan →
                 </a>

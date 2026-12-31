@@ -9,7 +9,6 @@ use App\Enums\LogbookStatus;
 use App\Models\Commit;
 use App\Models\Team;
 use App\Models\User;
-use App\Services\EvidenceVerifier;
 use App\Services\LogbookService;
 use Illuminate\Database\Seeder;
 
@@ -33,6 +32,11 @@ class LogbookDemoSeeder extends Seeder
     public function run(DemoWorld $world, LogbookService $service): void
     {
         $this->guardEnvironment();
+
+        // Commit evidence is checked by a queued job; here it has to run now,
+        // while the fake git provider of the seeder is still bound.
+        $queue = config('queue.default');
+        config(['queue.default' => 'sync']);
 
         $this->leadingTeam($world, $service);
 
@@ -67,6 +71,8 @@ class LogbookDemoSeeder extends Seeder
                 $this->entry($world, $service, 'minimal', $team, $member, 9, LogbookStatus::Submitted, 4);
             }
         }
+
+        config(['queue.default' => $queue]);
     }
 
     /** The team with a repository, a strong student and a weak one. */
@@ -132,7 +138,7 @@ class LogbookDemoSeeder extends Seeder
                 ? $this->commit($world, $team, $member, $milestone->due_date->copy()->subDays(3), $commitExists)
                 : ['type' => EvidenceType::Url, 'ref' => 'https://docs.demo.test/'.$team->code.'/minggu-'.$week]);
 
-            return $status === LogbookStatus::Draft ? $logbook : $service->submit($logbook, app(EvidenceVerifier::class));
+            return $status === LogbookStatus::Draft ? $logbook : $service->submit($logbook);
         });
 
         $reviewer = $world->lecturerFor($key, $team->id % 3);

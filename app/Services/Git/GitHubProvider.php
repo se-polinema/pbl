@@ -3,15 +3,19 @@
 namespace App\Services\Git;
 
 use App\Contracts\GitProvider;
+use App\Enums\GitHost;
 use Illuminate\Support\Facades\Http;
 
 class GitHubProvider implements GitProvider
 {
     public function getCommit(string $repoUrl, string $hash, ?string $token = null): ?array
     {
-        $parts = explode('/', rtrim($repoUrl, '/'));
-        $repo  = array_pop($parts);
-        $owner = array_pop($parts);
+        $repository = RepositoryUrl::parse($repoUrl, GitHost::Github);
+
+        // Nothing unchecked goes into a request that carries the team's token.
+        if (! $repository || ! preg_match('/^[0-9a-fA-F]{7,64}$/D', $hash)) {
+            return null;
+        }
 
         $headers = ['Accept' => 'application/vnd.github+json'];
         if ($token) {
@@ -19,7 +23,9 @@ class GitHubProvider implements GitProvider
         }
 
         $response = Http::withHeaders($headers)
-            ->get("https://api.github.com/repos/{$owner}/{$repo}/commits/{$hash}");
+            ->connectTimeout(5)
+            ->timeout(15)
+            ->get("https://api.github.com/repos/{$repository->owner}/{$repository->repository}/commits/{$hash}");
 
         if (! $response->successful()) {
             return null;

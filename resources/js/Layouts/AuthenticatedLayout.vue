@@ -8,7 +8,7 @@ import NotificationBell from '@/Components/NotificationBell.vue';
 import SemesterSelector from '@/Components/SemesterSelector.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 import BottomNav from '@/Components/BottomNav.vue';
-import { Menu } from 'lucide-vue-next';
+import { Menu } from '@lucide/vue';
 
 const page = usePage();
 const showSidebar = ref(false);

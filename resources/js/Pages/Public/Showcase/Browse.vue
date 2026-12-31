@@ -58,8 +58,8 @@
                 >
                     <div class="h-36 bg-gradient-to-br from-indigo-50 to-purple-50 flex items-center justify-center overflow-hidden">
                         <img
-                            v-if="project.showcase?.cover_image_url"
-                            :src="project.showcase.cover_image_url"
+                            v-if="safeHref(project.showcase?.cover_image_url)"
+                            :src="safeHref(project.showcase.cover_image_url)"
                             class="w-full h-full object-cover"
                             :alt="project.title"
                         />
@@ -93,19 +93,19 @@
                     v-for="link in projects.links"
                     :key="link.label"
                     :href="link.url"
-                    v-html="link.label"
                     :class="[
                         'px-3 py-1 rounded border text-sm',
                         link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 border-gray-300 hover:bg-gray-50',
                         !link.url ? 'opacity-40 pointer-events-none' : '',
-                    ]"
-                />
+                    ]">{{ paginationLabel(link.label) }}</a>
             </div>
         </div>
     </PublicLayout>
 </template>
 
 <script setup>
+import { safeHref } from '@/lib/safeHref';
+import { paginationLabel } from '@/lib/paginationLabel';
 import { ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';

@@ -38,6 +38,16 @@ return [
             'report' => false,
         ],
 
+        // Submissions of students. No URL and no `serve`: files leave only through
+        // DeliverableFileController, after the policy check (HARD-23).
+        'deliverables' => [
+            'driver' => 'local',
+            'root' => storage_path('app/deliverables'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -54,6 +54,7 @@ function assertPagesHaveData($test, Models\User $user, array $pages, array $sess
 
 beforeEach(function () {
     Storage::fake('public');
+    Storage::fake('deliverables');
     Http::preventStrayRequests();
     config(['inertia.ssr.enabled' => false]); // no render server in tests
 });
@@ -158,10 +159,10 @@ it('seeds the whole scenario', function () {
     expect(Models\LogbookEvidence::where('commit_hash', '!=', null)->where('verification_status', EvidenceVerificationStatus::Verified)->count())
         ->toBeGreaterThan(1);
 
-    // Seeded files exist on the public disk.
+    // Seeded deliverable files are private; showcase covers are public.
     $media = Spatie\MediaLibrary\MediaCollections\Models\Media::all();
     expect($media)->not->toBeEmpty();
-    Storage::disk('public')->assertExists($media->first()->getPathRelativeToRoot());
+    Storage::disk('deliverables')->assertExists($media->first()->getPathRelativeToRoot());
     expect(Storage::disk('public')->files('showcase-covers'))->toHaveCount(3);
 
     // Public showcase

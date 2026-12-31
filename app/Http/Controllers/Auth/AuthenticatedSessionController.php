@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Support\SiakadLogin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class AuthenticatedSessionController extends Controller
             'passwordForm'     => $passwordForm,
             'canResetPassword' => Route::has('password.request'),
             'status'           => session('status'),
-            'siakadEnabled'    => config('services.siakad.enabled'),
+            'siakadEnabled'    => SiakadLogin::enabled(),
         ]);
     }
 

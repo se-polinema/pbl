@@ -2,7 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { Bell } from 'lucide-vue-next';
+import { Bell } from '@lucide/vue';
 
 const page = usePage();
 const unreadCount = computed(() => page.props.auth?.unreadCount ?? 0);

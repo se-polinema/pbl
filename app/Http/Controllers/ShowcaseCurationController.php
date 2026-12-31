@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PublishShowcaseRequest;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\CommentStatus;
 use App\Models\PblBlock;
@@ -17,18 +18,10 @@ class ShowcaseCurationController extends Controller
 {
     public function __construct(private ShowcaseService $service) {}
 
-    public function publish(Request $request, Project $project)
+    public function publish(PublishShowcaseRequest $request, Project $project)
     {
-        Gate::authorize('showcase.curate', $project);
-
-        $request->validate([
-            'tagline'         => 'nullable|string|max:255',
-            'cover_image_url' => 'nullable|url',
-            'story'           => 'nullable|array',
-        ]);
-
         try {
-            $this->service->publish($project, $request->only(['tagline', 'cover_image_url', 'story']));
+            $this->service->publish($project, $request->validated());
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
         }

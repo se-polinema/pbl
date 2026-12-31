@@ -14,6 +14,7 @@ use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\PeerAssessmentController;
 use App\Http\Controllers\DeliverableController;
+use App\Http\Controllers\DeliverableFileController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\NotificationController;
@@ -170,6 +171,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('/teams/{team}/deliverables', [DeliverableController::class, 'index'])->name('deliverables.index');
     Route::post('/teams/{team}/deliverables', [DeliverableController::class, 'store'])->name('deliverables.store');
     Route::get('/deliverables/{deliverable}', [DeliverableController::class, 'show'])->name('deliverables.show');
+    Route::get('/deliverables/{deliverable}/files/{file}', [DeliverableFileController::class, 'show'])
+        ->whereNumber('file')->name('deliverables.files.show');
 
     // Rubrics
     Route::get('/blocks/{block}/rubrics', [RubricController::class, 'index'])->name('rubrics.index');

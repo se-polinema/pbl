@@ -18,6 +18,11 @@ class DeliverablePolicy extends Policy
         return $this->teamOrReader($user, $deliverable->team);
     }
 
+    public function download(User $user, Deliverable $deliverable): bool
+    {
+        return $this->view($user, $deliverable);
+    }
+
     public function create(User $user, Team $team): bool
     {
         return $this->studentMember($user, $team);

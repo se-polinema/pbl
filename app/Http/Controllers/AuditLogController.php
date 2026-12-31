@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Like;
 use App\Http\Resources\User\MemberUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -23,7 +24,7 @@ class AuditLogController extends Controller
         }
 
         if ($request->filled('subject_type')) {
-            $query->whereLike('subject_type', '%' . $request->subject_type . '%');
+            Like::contains($query, 'subject_type', (string) $request->string('subject_type'));
         }
 
         if ($request->filled('date_from')) {

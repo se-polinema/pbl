@@ -2,6 +2,7 @@
 
 use App\Enums\BlockStatus;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Keys are "route.name" or "route.name#variant".
@@ -121,6 +122,10 @@ function authorizationMatrix(): array
         // Deliverable
         'deliverables.index' => $get(fn ($w) => route('deliverables.index', $w->team), [...$reads, ...$team]),
         'deliverables.show' => $get(fn ($w) => route('deliverables.show', $w->deliverable), [...$reads, ...$team]),
+        'deliverables.files.show' => $get(fn ($w) => route('deliverables.files.show', [$w->deliverable, $w->deliverableFile]), [...$reads, ...$team], function ($w) {
+            Storage::fake('deliverables');
+            $w->deliverableFile = $w->deliverable->addMediaFromString('file')->usingFileName('file.txt')->toMediaCollection('deliverable_files')->id;
+        }),
         'deliverables.store' => $post(fn ($w) => route('deliverables.store', $w->team), $team, fn ($w) => ['milestone_id' => $w->defenseMilestone->id, 'title' => 'd']),
         'deliverables.revision' => $post(fn ($w) => route('deliverables.revision', $w->deliverable), $reviewers, fn () => ['reason' => 'r']),
         'deliverables.accept' => $post(fn ($w) => route('deliverables.accept', $w->deliverable), $reviewers),

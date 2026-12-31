@@ -70,6 +70,7 @@ class ShowcaseDemoSeeder extends Seeder
             </svg>
             SVG);
 
-        return Storage::disk('public')->url($path);
+        // Relative, so it works under whatever address the app is opened.
+        return '/storage/'.$path;
     }
 }

@@ -6,6 +6,7 @@ use App\Contracts\SiakadClient;
 use App\Enums\ProjectVisibility;
 use App\Models\Project;
 use App\Models\ProjectShowcase;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Siakad\FakeSiakadClient;
 use App\Services\Siakad\HttpSiakadClient;
@@ -17,7 +18,7 @@ use Illuminate\Log\Events\MessageLogged;
 
 beforeEach(function () {
     $this->seed(ReferenceSeeder::class);
-    config(['services.siakad.enabled' => true]);
+    Setting::set('siakad_login_enabled', '1');
 });
 
 function siakadAttempt($test, string $nim, string $ip, string $password = 'wrong')

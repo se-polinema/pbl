@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -27,6 +28,8 @@ it('has a morph alias for every application model', function () {
 });
 
 it('stores aliases instead of class names in polymorphic columns', function () {
+    Storage::fake('deliverables');
+
     Role::firstOrCreate(['name' => 'student', 'guard_name' => 'web']);
     $user = User::factory()->create();
     $user->assignRole('student');

@@ -76,8 +76,7 @@
                 <Link v-for="link in logs.links" :key="link.label"
                     :href="link.url || '#'"
                     class="px-3 py-1 border rounded text-sm"
-                    :class="link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 hover:bg-gray-50'"
-                    v-html="link.label" />
+                    :class="link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 hover:bg-gray-50'">{{ paginationLabel(link.label) }}</Link>
             </div>
 
         </div>
@@ -85,6 +84,7 @@
 </template>
 
 <script setup>
+import { paginationLabel } from '@/lib/paginationLabel';
 import { ref } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'

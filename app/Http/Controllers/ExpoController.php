@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VisitorFeedbackRequest;
+use App\Http\Requests\IndustryFeedbackRequest;
 use App\Models\ExpoFeedback;
 use App\Models\Team;
 use App\Services\ExpoService;
 use App\Support\Access\Abilities;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -29,19 +30,10 @@ class ExpoController extends Controller
         ]);
     }
 
-    public function feedback(Request $request, Team $team)
+    public function feedback(VisitorFeedbackRequest $request, Team $team)
     {
-        Gate::authorize('feedback', [ExpoFeedback::class, $team]);
-
-        $request->validate([
-            'visitor_name' => 'nullable|string|max:255',
-            'organization' => 'nullable|string|max:255',
-            'rating'       => 'required|integer|between:1,5',
-            'comment'      => 'nullable|string|max:1000',
-        ]);
-
         try {
-            $this->service->submitVisitorFeedback($team, $request->all(), auth()->user());
+            $this->service->submitVisitorFeedback($team, $request->validated(), $request->user());
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
         }
@@ -49,20 +41,10 @@ class ExpoController extends Controller
         return back()->with('success', 'Terima kasih atas masukan Anda!');
     }
 
-    public function industryFeedback(Request $request, Team $team)
+    public function industryFeedback(IndustryFeedbackRequest $request, Team $team)
     {
-        Gate::authorize('industryFeedback', [ExpoFeedback::class, $team]);
-
-        $request->validate([
-            'contact_name' => 'nullable|string|max:255',
-            'organization' => 'required|string|max:255',
-            'rating'       => 'required|integer|between:1,5',
-            'comment'      => 'nullable|string|max:2000',
-            'responses'    => 'nullable|array',
-        ]);
-
         try {
-            $this->service->submitIndustryFeedback($team, ['entered_by_id' => $request->user()->id] + $request->all());
+            $this->service->submitIndustryFeedback($team, ['entered_by_id' => $request->user()->id] + $request->validated());
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
         }

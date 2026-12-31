@@ -47,12 +47,12 @@ class PeerAssessmentController extends Controller
     {
         Gate::authorize('submit', [PeerAssessment::class, $team]);
 
-        $request->validate([
+        $data = $request->validate([
             'evaluatee_id'           => 'required|integer|exists:users,id',
             'responses.contribution'  => 'required|integer|between:1,4',
             'responses.communication' => 'required|integer|between:1,4',
             'responses.quality'       => 'required|integer|between:1,4',
-            'responses.comment'       => 'nullable|string',
+            'responses.comment'       => 'nullable|string|max:2000',
         ]);
 
         try {
@@ -62,7 +62,7 @@ class PeerAssessmentController extends Controller
                 auth()->user(),
                 $evaluatee,
                 $team,
-                $request->input('responses')
+                $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
@@ -75,11 +75,11 @@ class PeerAssessmentController extends Controller
     {
         Gate::authorize('submit', [PeerAssessment::class, $team]);
 
-        $request->validate([
+        $data = $request->validate([
             'responses.contribution'  => 'required|integer|between:1,4',
             'responses.communication' => 'required|integer|between:1,4',
             'responses.quality'       => 'required|integer|between:1,4',
-            'responses.comment'       => 'nullable|string',
+            'responses.comment'       => 'nullable|string|max:2000',
         ]);
 
         try {
@@ -87,7 +87,7 @@ class PeerAssessmentController extends Controller
                 $milestone,
                 auth()->user(),
                 $team,
-                $request->input('responses')
+                $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
@@ -100,10 +100,10 @@ class PeerAssessmentController extends Controller
     {
         Gate::authorize('submit', [PeerAssessment::class, $team]);
 
-        $request->validate([
-            'responses.what_went_well'   => 'required|string',
-            'responses.what_to_improve'  => 'required|string',
-            'responses.learning_outcome' => 'required|string',
+        $data = $request->validate([
+            'responses.what_went_well'   => 'required|string|max:5000',
+            'responses.what_to_improve'  => 'required|string|max:5000',
+            'responses.learning_outcome' => 'required|string|max:5000',
             'responses.rating'           => 'nullable|integer|between:1,5',
         ]);
 
@@ -112,7 +112,7 @@ class PeerAssessmentController extends Controller
                 $milestone,
                 auth()->user(),
                 $team,
-                $request->input('responses')
+                $data['responses']
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);

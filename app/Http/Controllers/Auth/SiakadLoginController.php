@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Auth;
 
+use App\Support\SiakadLogin;
 use App\Enums\AuthProvider;
 use App\Contracts\SiakadClient;
 use App\Http\Controllers\Controller;
@@ -15,14 +16,14 @@ class SiakadLoginController extends Controller
 
     public function show()
     {
-        abort_unless(config('services.siakad.enabled'), 404);
+        abort_unless(SiakadLogin::enabled(), 404);
 
         return Inertia::render('Auth/SiakadLogin');
     }
 
     public function login(Request $request)
     {
-        abort_unless(config('services.siakad.enabled'), 404);
+        abort_unless(SiakadLogin::enabled(), 404);
 
         $request->validate([
             'nim'      => 'required|string|max:20',

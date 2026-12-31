@@ -9,7 +9,7 @@ import {
     Users, Boxes, ClipboardCheck, BookOpen, FileCheck, Bell,
     AlertCircle, Calendar, CheckCircle2, Clock, TrendingUp,
     FolderKanban, ShieldCheck, BarChart2, MessageSquare, Layers,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 
 const props = defineProps({
     unreadCount:         { type: Number, default: 0 },

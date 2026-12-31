@@ -6,12 +6,8 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
         <!-- Dark mode: apply class before paint to prevent FOUC -->
-        <script>
+        <script nonce="{{ $cspNonce }}">
             (function () {
                 const stored = localStorage.getItem('theme');
                 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -22,7 +18,7 @@
         </script>
 
         <!-- Scripts -->
-        @routes(\App\Support\Access\ZiggyGroups::for(auth()->user()))
+        @routes(\App\Support\Access\ZiggyGroups::for(auth()->user()), nonce: $cspNonce)
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
     </head>

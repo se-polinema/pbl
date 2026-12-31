@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ScheduleDefenseRequest;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\DefenseVerdict;
 use App\Models\Defense;
@@ -60,20 +61,10 @@ class DefenseController extends Controller
         ]);
     }
 
-    public function schedule(Request $request, Team $team, Milestone $milestone)
+    public function schedule(ScheduleDefenseRequest $request, Team $team, Milestone $milestone)
     {
-        Gate::authorize('schedule', [Defense::class, $team]);
-
-        $request->validate([
-            'scheduled_at'     => 'required|date',
-            'location'         => 'nullable|string|max:255',
-            'duration_minutes' => 'nullable|integer|min:15|max:300',
-            'panel_user_ids'   => 'nullable|array',
-            'panel_user_ids.*' => 'integer|exists:users,id',
-        ]);
-
         try {
-            $this->service->schedule($team, $milestone, $request->all());
+            $this->service->schedule($team, $milestone, $request->validated());
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
         }
@@ -85,20 +76,21 @@ class DefenseController extends Controller
     {
         Gate::authorize('score', $defense);
 
-        $request->validate([
+        $data = $request->validate([
+            'scores'              => 'required|array:presentation,q_and_a,innovation,impact',
             'scores.presentation' => 'required|integer|between:1,4',
             'scores.q_and_a'      => 'required|integer|between:1,4',
             'scores.innovation'   => 'required|integer|between:1,4',
             'scores.impact'       => 'required|integer|between:1,4',
-            'notes'               => 'nullable|string',
+            'notes'               => 'nullable|string|max:5000',
         ]);
 
         try {
             $this->service->submitScore(
                 $defense,
                 auth()->user(),
-                $request->input('scores'),
-                $request->input('notes')
+                $data['scores'],
+                $data['notes'] ?? null
             );
         } catch (\DomainException $e) {
             return back()->withErrors(['message' => $e->getMessage()]);
@@ -113,7 +105,7 @@ class DefenseController extends Controller
 
         $request->validate([
             'verdict'       => ['required', Rule::enum(DefenseVerdict::class)],
-            'verdict_notes' => 'nullable|string',
+            'verdict_notes' => 'nullable|string|max:5000',
         ]);
 
         try {

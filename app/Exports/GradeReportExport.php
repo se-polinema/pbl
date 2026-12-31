@@ -10,6 +10,8 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class GradeReportExport implements WithMultipleSheets
 {
+    use SanitizesCells;
+
     public function __construct(private PblBlock $block) {}
 
     public function sheets(): array
@@ -44,8 +46,8 @@ class GradeReportExport implements WithMultipleSheets
         }
 
         return [
-            new CpmkSheet($cpmkRows),
-            new CplSheet($cplRows),
+            new CpmkSheet($this->safeRows($cpmkRows)),
+            new CplSheet($this->safeRows($cplRows)),
         ];
     }
 }

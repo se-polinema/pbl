@@ -54,19 +54,18 @@
                     v-for="link in comments.links"
                     :key="link.label"
                     :href="link.url"
-                    v-html="link.label"
                     :class="[
                         'px-3 py-1 rounded border text-sm',
                         link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 border-gray-300',
                         !link.url ? 'opacity-40 pointer-events-none' : '',
-                    ]"
-                />
+                    ]">{{ paginationLabel(link.label) }}</a>
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
+import { paginationLabel } from '@/lib/paginationLabel';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 

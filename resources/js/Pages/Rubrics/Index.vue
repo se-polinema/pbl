@@ -28,6 +28,7 @@
           <label class="block text-sm font-medium text-gray-700 mb-1">Definisi (JSON)</label>
           <textarea v-model="definitionJson" rows="6" class="w-full border rounded px-3 py-2 text-sm font-mono text-xs"></textarea>
           <p v-if="jsonError" class="text-xs text-red-600 mt-1">{{ jsonError }}</p>
+          <p v-for="(message, field) in createForm.errors" :key="field" class="text-xs text-red-600 mt-1">{{ message }}</p>
         </div>
         <button type="submit" :disabled="createForm.processing"
           class="bg-indigo-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50">

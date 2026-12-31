@@ -14,7 +14,6 @@ use App\Support\MorphMap;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -41,22 +40,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->refuseDebugInProduction();
+
         Vite::prefetch(concurrency: 3);
 
         Relation::enforceMorphMap(MorphMap::ALIASES);
 
         $this->registerRateLimiters();
+    }
 
-        // Override the siakad.enabled config from the DB settings table when available.
-        // Falls back to env/config default when the table doesn't exist yet (first migration
-        // run, test environments that don't seed settings).
-        try {
-            $val = DB::table('settings')->where('key', 'siakad_login_enabled')->value('value');
-            if ($val !== null) {
-                config(['services.siakad.enabled' => (bool) (int) $val]);
-            }
-        } catch (\Throwable) {
-            // DB not ready — ignore; config default stays in effect.
+    /** HARD-11: a debug page shows source code and environment values. */
+    private function refuseDebugInProduction(): void
+    {
+        if ($this->app->isProduction() && config('app.debug')) {
+            // Off first, so that reporting this very error shows nothing.
+            config(['app.debug' => false]);
+
+            throw new \RuntimeException('APP_DEBUG must be false when APP_ENV is production.');
         }
     }
 

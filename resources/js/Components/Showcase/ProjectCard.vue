@@ -1,4 +1,5 @@
 <script setup>
+import { safeHref } from '@/lib/safeHref';
 defineProps({
     project: { type: Object, required: true },
 });
@@ -7,8 +8,8 @@ defineProps({
 <template>
     <a :href="'/showcase/' + project.slug"
        class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition overflow-hidden block">
-        <div v-if="project.showcase?.cover_image_url" class="h-40 bg-gray-200 overflow-hidden">
-            <img :src="project.showcase.cover_image_url" class="w-full h-full object-cover" :alt="project.title" />
+        <div v-if="safeHref(project.showcase?.cover_image_url)" class="h-40 bg-gray-200 overflow-hidden">
+            <img :src="safeHref(project.showcase?.cover_image_url)" class="w-full h-full object-cover" :alt="project.title" />
         </div>
         <div v-else class="h-40 bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center">
             <span class="text-4xl">🚀</span>

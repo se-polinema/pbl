@@ -11,6 +11,7 @@ use App\Models\ProjectComment;
 use App\Models\ProjectFollow;
 use App\Models\ProjectShowcase;
 use App\Models\User;
+use App\Support\Like;
 use Illuminate\Support\Facades\DB;
 
 class ShowcaseService
@@ -168,7 +169,7 @@ class ShowcaseService
             ->whereHas('showcase', fn($q) => $q->whereNotNull('published_at'));
 
         if (! empty($filters['search'])) {
-            $query->whereLike('title', '%' . $filters['search'] . '%');
+            Like::contains($query, 'title', (string) $filters['search']);
         }
 
         if (! empty($filters['program_id'])) {

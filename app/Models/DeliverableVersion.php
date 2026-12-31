@@ -25,7 +25,7 @@ class DeliverableVersion extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('version_files')->useDisk('public');
+        $this->addMediaCollection('version_files')->useDisk('deliverables');
     }
 
     public function deliverable(): BelongsTo

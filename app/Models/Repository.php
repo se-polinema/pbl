@@ -12,10 +12,13 @@ class Repository extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['team_id', 'provider', 'url', 'default_branch', 'token_encrypted'];
+    protected $fillable = ['team_id', 'provider', 'url', 'default_branch', 'token'];
+
+    protected $hidden = ['token'];
 
     protected $casts = [
         'provider' => GitHost::class,
+        'token'    => 'encrypted',
     ];
 
     public function team(): BelongsTo

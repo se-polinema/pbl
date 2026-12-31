@@ -30,7 +30,7 @@ class Deliverable extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('deliverable_files')->useDisk('public');
+        $this->addMediaCollection('deliverable_files')->useDisk('deliverables');
     }
 
     public function team(): BelongsTo

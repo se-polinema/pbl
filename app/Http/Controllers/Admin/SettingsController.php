@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\SiakadLogin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,7 @@ class SettingsController extends Controller
         Gate::authorize('viewAny', Setting::class);
 
         return Inertia::render('Admin/Settings', [
-            'siakadEnabled' => (bool) (int) Setting::get('siakad_login_enabled', config('services.siakad.enabled') ? '1' : '0'),
+            'siakadEnabled' => SiakadLogin::enabled(),
             'status'        => session('status'),
         ]);
     }

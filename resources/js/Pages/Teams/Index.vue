@@ -1,4 +1,5 @@
 <script setup>
+import { paginationLabel } from '@/lib/paginationLabel';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -90,13 +91,11 @@ defineProps({
                         v-for="link in teams.links"
                         :key="link.label"
                         :href="link.url ?? '#'"
-                        v-html="link.label"
                         :class="[
                             'rounded px-3 py-1 text-sm',
                             link.active ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50',
                             !link.url ? 'cursor-default opacity-50' : '',
-                        ]"
-                    />
+                        ]">{{ paginationLabel(link.label) }}</Link>
                 </div>
             </div>
         </div>

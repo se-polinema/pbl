@@ -7,7 +7,6 @@ use App\Enums\EvidenceType;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\Team;
-use App\Services\EvidenceVerifier;
 use App\Services\LogbookService;
 use App\Support\Access\Abilities;
 use Illuminate\Http\Request;
@@ -17,10 +16,7 @@ use Inertia\Inertia;
 
 class LogbookController extends Controller
 {
-    public function __construct(
-        private LogbookService $logbookService,
-        private EvidenceVerifier $verifier,
-    ) {}
+    public function __construct(private LogbookService $logbookService) {}
 
     public function index(Request $request, Team $team)
     {
@@ -87,7 +83,7 @@ class LogbookController extends Controller
         $data = $request->validate([
             'type'        => ['required', Rule::enum(EvidenceType::class)],
             'ref'         => 'nullable|string',
-            'commit_hash' => 'nullable|string|size:40',
+            'commit_hash' => ['nullable', 'string', 'size:40', 'regex:/^[0-9a-fA-F]+$/'],
             'provider'    => 'nullable|string',
         ]);
 
@@ -100,7 +96,7 @@ class LogbookController extends Controller
     {
         Gate::authorize('update', $logbook);
 
-        $this->logbookService->submit($logbook, $this->verifier);
+        $this->logbookService->submit($logbook);
         return back()->with('success', 'Logbook submitted.');
     }
 

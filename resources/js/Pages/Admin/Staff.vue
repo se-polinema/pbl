@@ -1,4 +1,5 @@
 <script setup>
+import { paginationLabel } from '@/lib/paginationLabel';
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -171,8 +172,7 @@ const importFile = () => upload.post(route('admin.staff.import'), { forceFormDat
             <div v-if="staff.links?.length > 3" class="flex flex-wrap gap-1">
                 <Link v-for="link in staff.links" :key="link.label" :href="link.url || '#'"
                     class="rounded border px-3 py-1 text-sm"
-                    :class="link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 hover:bg-gray-50'"
-                    v-html="link.label" />
+                    :class="link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 hover:bg-gray-50'">{{ paginationLabel(link.label) }}</Link>
             </div>
         </div>
     </AuthenticatedLayout>

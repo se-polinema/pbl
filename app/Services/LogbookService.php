@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\EvidenceType;
 use App\Enums\LogbookStatus;
+use App\Jobs\VerifyLogbookEvidence;
 use App\Models\Logbook;
 use App\Models\LogbookEvidence;
 use App\Models\Milestone;
@@ -51,7 +52,7 @@ class LogbookService
         ]);
     }
 
-    public function submit(Logbook $logbook, EvidenceVerifier $verifier): Logbook
+    public function submit(Logbook $logbook): Logbook
     {
         if ($logbook->status !== LogbookStatus::Draft) {
             throw new \DomainException("Only draft logbooks can be submitted.");
@@ -67,7 +68,8 @@ class LogbookService
             'locked_at'    => now(),
         ]);
 
-        $verifier->verifyLogbook($logbook);
+        // Outbound calls do not belong in the web request (HARD-18).
+        VerifyLogbookEvidence::dispatch($logbook);
 
         return $logbook->fresh();
     }

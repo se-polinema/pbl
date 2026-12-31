@@ -8,7 +8,6 @@ use App\Contracts\GitProvider;
 use App\Models\Logbook;
 use App\Models\LogbookEvidence;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Crypt;
 
 class EvidenceVerifier
 {
@@ -32,8 +31,7 @@ class EvidenceVerifier
             return $evidence;
         }
 
-        $token      = $repo->token_encrypted ? Crypt::decryptString($repo->token_encrypted) : null;
-        $commitData = $this->git->getCommit($repo->url, $evidence->commit_hash, $token);
+        $commitData = $this->git->getCommit($repo->url, $evidence->commit_hash, $repo->token);
 
         if (! $commitData) {
             $evidence->update(['verification_status' => EvidenceVerificationStatus::Failed, 'checks' => $checks]);

@@ -2,31 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreAssessmentRequest;
 use App\Http\Resources\User\UserPresenter;
 use App\Models\Assessment;
 use App\Models\Rubric;
 use App\Models\Team;
 use App\Services\GradingService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class AssessmentController extends Controller
 {
     public function __construct(private GradingService $grading) {}
 
-    public function store(Request $request, Team $team)
+    public function store(StoreAssessmentRequest $request, Team $team)
     {
-        Gate::authorize('create', [Assessment::class, $team]);
-
-        $data = $request->validate([
-            'rubric_id'      => ['required', 'integer', 'exists:rubrics,id'],
-            'scores'         => ['required', 'array'],
-            'feedback'       => ['nullable', 'string'],
-            'deliverable_id' => ['nullable', 'integer', Rule::exists('deliverables', 'id')->where('team_id', $team->id)],
-        ]);
-
+        $data   = $request->validated();
         $rubric = Rubric::findOrFail($data['rubric_id']);
 
         Gate::authorize('create', [Assessment::class, $team, $rubric]);
@@ -35,7 +26,7 @@ class AssessmentController extends Controller
             $rubric,
             $team,
             $request->user(),
-            $data['scores'],
+            array_map('intval', $data['scores']),
             $data['feedback'] ?? null,
             $data['deliverable_id'] ?? null,
         );
