@@ -11,6 +11,10 @@ const status = (name) => ({
     text: token(`${name}-text`),
 });
 
+/** A type step that follows the reader's text size (resources/css/app.css). */
+const scaled = (rem) => `calc(${rem}rem * var(--text-scale, 1))`;
+const step = (size, leading) => [scaled(size), { lineHeight: scaled(leading) }];
+
 /** @type {import('tailwindcss').Config} */
 export default {
     darkMode: 'class',
@@ -23,6 +27,16 @@ export default {
 
     theme: {
         extend: {
+            fontSize: {
+                // The smallest step never goes below 12px (PRD-06 DS-8).
+                xs: [`max(0.75rem, ${scaled(0.75)})`, { lineHeight: `max(1rem, ${scaled(1)})` }],
+                sm: step(0.875, 1.25),
+                base: step(1, 1.5),
+                lg: step(1.125, 1.75),
+                xl: step(1.25, 1.75),
+                '2xl': step(1.5, 2),
+                '3xl': step(1.875, 2.25),
+            },
             fontFamily: {
                 // Quoted: an unquoted name with a lone digit voids the whole declaration.
                 sans: ['"Source Sans 3 Variable"', ...defaultTheme.fontFamily.sans],

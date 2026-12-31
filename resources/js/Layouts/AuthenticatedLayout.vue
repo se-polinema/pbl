@@ -5,6 +5,7 @@ import Sidebar from '@/Components/Sidebar.vue';
 import NotificationBell from '@/Components/NotificationBell.vue';
 import SemesterSelector from '@/Components/SemesterSelector.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import TextSizeControl from '@/Components/TextSizeControl.vue';
 import { Avatar, Drawer, DropdownMenu } from '@/Components/ui';
 import { ChevronDown, LogOut, Menu, User } from '@lucide/vue';
 
@@ -54,6 +55,7 @@ watch(() => page.url, () => { showSidebar.value = false; });
                 <div class="flex items-center gap-1">
                     <SemesterSelector />
                     <NotificationBell />
+                    <TextSizeControl />
                     <ThemeToggle />
 
                     <DropdownMenu :items="userItems">

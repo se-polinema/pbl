@@ -6,13 +6,17 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <!-- Dark mode: apply class before paint to prevent FOUC -->
+        <!-- Theme and text size: applied before paint to prevent a flash -->
         <script nonce="{{ $cspNonce }}">
             (function () {
                 const stored = localStorage.getItem('theme');
                 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
                 if (stored === 'dark' || (!stored && prefersDark)) {
                     document.documentElement.classList.add('dark');
+                }
+                const textSize = localStorage.getItem('textSize');
+                if (textSize) {
+                    document.documentElement.dataset.textSize = textSize;
                 }
             })();
         </script>

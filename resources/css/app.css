@@ -80,6 +80,28 @@
     }
 }
 
+/*
+ * Text size chosen by the reader (resources/js/lib/textSize.js). Only text
+ * scales; spacing and control sizes stay. The default body text is 14px.
+ */
+@layer base {
+    html[data-text-size='small'] {
+        --text-scale: 0.9286; /* 13px */
+    }
+
+    html[data-text-size='large'] {
+        --text-scale: 1.1429; /* 16px */
+    }
+
+    html[data-text-size='larger'] {
+        --text-scale: 1.2857; /* 18px */
+    }
+
+    body {
+        font-size: calc(1rem * var(--text-scale, 1));
+    }
+}
+
 @layer components {
     /* The one focus ring (DS-18). */
     .focus-ring:focus-visible {
