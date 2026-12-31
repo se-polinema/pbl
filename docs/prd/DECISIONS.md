@@ -89,9 +89,13 @@ Added 2026-12-31, after the review session.
 | D51 | No proof for `sick` or `leave`. | 14 |
 | D52 | Reminder defaults: student logbook reminder 19:00; staff grouped notification 07:00; nothing created 21:00 to 06:00; escalation after 3 unanswered reminders, by listing only. | 15 |
 | D53 | Any block lecturer may request revision on a week until the block reaches `grading`, also after others approved it. | 14 |
+| D54 | The no-activity reasons are `full_class_day`, `sick`, `leave`, `other`; closed for now, reviewed after pilot. | 14 |
+| D55 | The student's Logbook menu item opens the current week with today expanded. | 07 |
+| D56 | The lecturer's review queue is grouped by block, then team, with a filter by type. | 07 |
+| D57 | Kajur receives no reminders. A channel outside the application is considered only after pilot use. | 15 |
 
-D42 to D53 settle what were the author's unconfirmed readings in the first versions of PRD-07, PRD-14 and PRD-15; D43 and D44 replace the earlier assumption that one approval verifies a week and that only verified hours count.
+D54 to D57 were taken on the author's recommendation at the owner's instruction. D42 to D53 settle what were the author's unconfirmed readings in the first versions of PRD-07, PRD-14 and PRD-15; D43 and D44 replace the earlier assumption that one approval verifies a week and that only verified hours count.
 
 ## Still open
 
-Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); completeness of the no-activity reasons (PRD-14); whether a channel outside the application is needed after the pilot, and whether kajur receives notifications (PRD-15); student Logbook menu target and grouping of the lecturer review queue (PRD-07).
+Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.

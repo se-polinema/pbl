@@ -57,6 +57,8 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin, industry partner 
 - NAV-5a: Items are ordered per role by how often the role uses them, most frequent first; the order is fixed per role and is not rearranged by an individual user's click history, so positions stay stable.
 - NAV-5b: Items used daily sit at the top without a group heading, items used weekly follow, and rarely used items (reporting, curriculum, administration) sit in collapsed groups at the bottom.
 - NAV-5c: A screen that a role uses daily but that lives inside a hub has its own sidebar item linking straight to the user's own context (for a student: the logbook and the task board of their team).
+- NAV-5c-1: The student's Logbook item opens the current week with today's day expanded and the quick-add row focused; the week strip on the same page leads to other weeks.
+- NAV-5c-2: The lecturer's Review queue is grouped by block, then by team, with a filter by type of item (logbook, deliverable, gate) and oldest items first inside each group.
 - NAV-5d: An item shows a count badge when something is waiting behind it; the count is the same number as on the dashboard (NAV-12e).
 - NAV-5e: A user holding several roles sees the union of their items in the order of their highest role's list, with the remaining items appended.
 - NAV-5f: Route visits are counted in aggregate per role and route (no per-user history is kept or shown) so that the order can be reviewed after pilot use and corrected in a release.
@@ -219,6 +221,7 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 
 - The menu is ordered by frequency of use, fixed per role and not adaptive per user.
+- The student's Logbook item opens the current week with today expanded; the lecturer's review queue is grouped by block and team with a type filter.
 - The dashboard gives shortcuts to what the user still has to complete.
 
 ## Open questions
@@ -228,8 +231,8 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 3. Should students see the Projects list of other blocks or only their own?
 4. Does kajur need a distinct dashboard from kaprodi, or the same page scoped to department?
 5. (Decided: fixed per role.)
-6. Does the student's Logbook sidebar item open today's entry form or the week view?
-7. Should the lecturer review queue be grouped by block or by type of item?
+6. (Decided: the current week with today expanded, NAV-5c-1.)
+7. (Decided: by block, then team, with a type filter, NAV-5c-2.)
 8. (Decided: the per-role orders stand as estimates and are corrected from measured use, NAV-5f.)
 
 ## Out of scope

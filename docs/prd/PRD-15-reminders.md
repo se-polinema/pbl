@@ -146,12 +146,12 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 
 - The platform has a reminder feature.
 - Reminders are delivered in the web application as notifications; no email, chat or browser push. Absent users are handled by escalation to the staff queue and manual reminders.
+- Kajur, being read-only, receives no reminders.
 - Defaults: student logbook reminder at 19:00; staff grouped notification at 07:00; nothing created from 21:00 to 06:00; escalation after 3 unanswered reminders, by listing the item in the next level's queue.
 
 ## Open questions
 
-1. Should kajur, being read-only, receive any grouped notification (assumed: none)?
-2. Should a channel outside the application be added later if in-app reminders prove insufficient in the pilot?
+None. Whether a channel outside the application is needed is reviewed after pilot use, from the number of items that reach escalation (REM-6).
 
 ## Out of scope
 

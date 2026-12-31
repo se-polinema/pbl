@@ -199,11 +199,12 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 - A student may mark a day as without PBL activity (full day of classes, sick and similar); no proof is needed.
 - Every working day (Monday to Friday) must be accounted for before a week is submitted; weekends are optional.
 - Teammates see each other's weekly status only.
+- The no-activity reasons are `full_class_day`, `sick`, `leave` and `other` (with a note); the list is closed for now.
 - Defaults: late after 2 days; week due at the end of the following Monday; at most 12 hours per day. A coordinator may change them per block.
 
 ## Open questions
 
-1. Is the list of no-activity reasons (`full_class_day`, `sick`, `leave`, `other`) complete?
+None. The reason list is reviewed after pilot use, from the notes written under `other`.
 
 ## Out of scope
 
