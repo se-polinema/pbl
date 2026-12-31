@@ -3,17 +3,22 @@
 use App\Enums\DeliverableStatus;
 use App\Enums\RevisionRequestStatus;
 use App\Models\Assessment;
+use App\Models\Course;
+use App\Models\Cpl;
 use App\Models\CplAttainment;
+use App\Models\Cpmk;
 use App\Models\CpmkAttainment;
 use App\Models\Deliverable;
 use App\Models\Milestone;
+use App\Models\PblBlock;
 use App\Models\Rubric;
 use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\DeliverableService;
 use App\Services\GradingService;
-use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
@@ -21,21 +26,44 @@ uses(RefreshDatabase::class);
 
 function seedBaseAndGetModels(): array
 {
-    (new DatabaseSeeder())->run();
+    Role::findOrCreate('lecturer', 'web');
+    Role::findOrCreate('student', 'web');
 
-    $block     = \App\Models\PblBlock::where('name', 'PBL TI Ganjil 2025/2026')->firstOrFail();
-    $team      = Team::where('code', 'T-01')->firstOrFail();
-    $milestone = $block->milestones()->where('is_proposal', true)->firstOrFail();
-    $course    = $block->courses()->firstOrFail();
-    $lecturer  = User::role('lecturer')->firstOrFail();
-    $student   = User::role('student')->firstOrFail();
+    $lecturer = User::factory()->create();
+    $lecturer->assignRole('lecturer');
+    $student = User::factory()->create();
+    $student->assignRole('student');
+
+    $block  = PblBlock::factory()->create();
+    $course = Course::factory()->create();
+    $block->courses()->attach($course);
+    $cpmk = Cpmk::factory()->create(['course_id' => $course->id]);
+    $cpmk->cpls()->attach(Cpl::factory()->create(['study_program_id' => $block->study_program_id]));
+
+    $team = Team::factory()->forBlock($block->id)->active()->create();
+    TeamMember::factory()->leader()->create(['team_id' => $team->id, 'user_id' => $student->id]);
+
+    $milestone = Milestone::factory()->create(['pbl_block_id' => $block->id, 'is_proposal' => true, 'sort_order' => 1]);
+    Milestone::factory()->create(['pbl_block_id' => $block->id, 'sort_order' => 2]);
+
+    // One accepted and graded deliverable, so the project already has a score.
+    $service     = app(DeliverableService::class);
+    $deliverable = $service->submit($team, $milestone, $student, ['title' => 'Proposal']);
+    $service->accept($deliverable, $lecturer);
+    app(GradingService::class)->grade(
+        makeRubric($block->id, $course->id, $cpmk->id),
+        $team,
+        $lecturer,
+        ['c1' => 4, 'c2' => 3],
+        deliverableId: $deliverable->id,
+    );
 
     return compact('block', 'team', 'milestone', 'course', 'lecturer', 'student');
 }
 
 function makeRubric(int $blockId, int $courseId, int $cpmkId): Rubric
 {
-    // The seeder may have already created a rubric for this course+block; update it instead of creating.
+    // The fixture already created a rubric for this course and block; update it instead of creating.
     return Rubric::updateOrCreate(
         ['course_id' => $courseId, 'pbl_block_id' => $blockId],
         [
@@ -55,7 +83,7 @@ function makeRubric(int $blockId, int $courseId, int $cpmkId): Rubric
     );
 }
 
-/** Returns a milestone the seeder did NOT already submit a deliverable for */
+/** Returns a milestone the fixture did NOT already submit a deliverable for */
 function getFreshMilestone(\App\Models\PblBlock $block, Team $team): Milestone
 {
     $usedMilestoneIds = \App\Models\Deliverable::where('team_id', $team->id)->pluck('milestone_id');
@@ -276,7 +304,7 @@ it('integratedProjectScore returns weighted average across milestones', function
     $rubric  = makeRubric($block->id, $course->id, $cpmk->id);
 
     $gradService = app(GradingService::class);
-    // Seeder already created a deliverable+assessment; just check the score is a positive float.
+    // The fixture already created a deliverable and assessment; just check the score is a positive float.
     $score = $gradService->integratedProjectScore($team);
     expect($score)->toBeFloat()->toBeGreaterThan(0);
 });
@@ -285,6 +313,6 @@ it('integrated score is 0 when no assessments exist', function () {
     ['team' => $team] = seedBaseAndGetModels();
 
     $score = app(GradingService::class)->integratedProjectScore($team);
-    // Existing seeder may have created an assessment — just check it returns a float
+    // The fixture created an assessment — just check it returns a float
     expect($score)->toBeFloat()->toBeGreaterThanOrEqual(0);
 });

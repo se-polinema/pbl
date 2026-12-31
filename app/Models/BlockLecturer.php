@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BlockLecturer extends Model
 {
+    use HasFactory;
+
     protected $fillable = ['pbl_block_id', 'user_id', 'course_id', 'is_coordinator'];
 
     protected $casts = ['is_coordinator' => 'boolean'];
