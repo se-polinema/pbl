@@ -77,7 +77,7 @@ function makeTeam5(PblBlock $block): array
     ]);
 
     TeamMember::create(['team_id' => $team->id, 'user_id' => $student->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);
-    Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $student->id, 'class_name' => '3A', 'enrolled_at' => now()]);
+    enroll($block, $student);
 
     return compact('team', 'student', 'lecturer');
 }

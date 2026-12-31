@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Imports\StudentsImport;
+use App\Models\ClassGroup;
 use App\Models\PblBlock;
 use App\Services\PblBlockService;
 use Illuminate\Http\Request;
@@ -20,8 +21,9 @@ class StudentImportController extends Controller
         Gate::authorize('import', $pblBlock);
 
         return Inertia::render('Students/Import', [
-            'block'    => $pblBlock->load('academicTerm', 'studyProgram'),
-            'enrolled' => $pblBlock->enrollments()->count(),
+            'block'       => $pblBlock->load('academicTerm', 'studyProgram'),
+            'enrolled'    => $pblBlock->enrollments()->count(),
+            'classGroups' => ClassGroup::forBlock($pblBlock)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -29,9 +31,13 @@ class StudentImportController extends Controller
     {
         Gate::authorize('import', $pblBlock);
 
+        if (is_string($request->input('class_name'))) {
+            $request->merge(['class_name' => ClassGroup::normalizeName($request->input('class_name'))]);
+        }
+
         $request->validate([
             'file'       => 'required|file|mimes:xlsx,xls,csv|max:5120',
-            'class_name' => 'nullable|string|max:20',
+            'class_name' => 'nullable|string|max:'.ClassGroup::NAME_LENGTH,
         ]);
 
         $import = new StudentsImport();
@@ -40,8 +46,10 @@ class StudentImportController extends Controller
             DB::transaction(function () use ($request, $pblBlock, $import) {
                 Excel::import($import, $request->file('file'));
 
-                if ($request->filled('class_name')) {
-                    $this->blocks->enrollStudents($pblBlock, $import->studentIds(), $request->input('class_name'));
+                // No class for a file that enrolls nobody.
+                if ($request->filled('class_name') && $import->studentIds() !== []) {
+                    $classGroup = $this->blocks->classNamed($pblBlock, $request->input('class_name'));
+                    $this->blocks->enrollStudents($pblBlock, $import->studentIds(), $classGroup);
                 }
             });
         } catch (\Maatwebsite\Excel\Validators\ValidationException|\DomainException $e) {

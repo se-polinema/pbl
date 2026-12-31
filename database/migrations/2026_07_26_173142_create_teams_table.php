@@ -15,6 +15,8 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('pbl_block_id')->index()->constrained('pbl_blocks')->cascadeOnDelete();
             $table->foreignUuid('project_id')->index()->nullable()->constrained('projects')->nullOnDelete();
+            // Empty until the team has its first student (PRD-16 CLS-3).
+            $table->foreignUuid('class_group_id')->index()->nullable()->constrained()->restrictOnDelete();
             $table->string('name');
             $table->string('slug')->unique();
             $table->string('code', 10)->nullable();

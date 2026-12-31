@@ -47,7 +47,8 @@ class TeamController extends Controller
             ->through(function (Team $team) use ($user) {
                 $team->setAttribute('can', [
                     'view' => $user->can('view', $team),
-                    'join' => $user->can('join', $team) && ! app(Scope::class)->isTeamMember($user, $team),
+                    'join' => $user->can('join', $team) && ! app(Scope::class)->isTeamMember($user, $team)
+                        && $this->teamService->acceptsClassOf($team, $user),
                 ]);
 
                 // Of other teams a student sees the name and the project title only (D17).
@@ -108,7 +109,7 @@ class TeamController extends Controller
     {
         Gate::authorize('view', $team);
 
-        $team->load(['block', 'project', 'members.user']);
+        $team->load(['block', 'classGroup', 'project', 'members.user']);
 
         $user      = auth()->user();
         $presenter = UserPresenter::for($user, $team->block, $team);
@@ -122,17 +123,20 @@ class TeamController extends Controller
         ]);
         $presenter->on($team, 'members.user');
 
+        $can = Abilities::of([
+            'join'               => ['join', $team],
+            'leave'              => ['leave', $team],
+            'assignMember'       => ['assignMember', $team],
+            'removeMember'       => ['removeMember', $team],
+            'assignProject'      => ['assignProject', $team],
+            'transferLeadership' => ['transferLeadership', $team],
+        ]);
+        $can['join'] = $can['join'] && $this->teamService->acceptsClassOf($team, $user);
+
         return Inertia::render('Teams/Show', [
             'team'    => $team,
             'members' => $members,
-            'can'     => Abilities::of([
-                'join'               => ['join', $team],
-                'leave'              => ['leave', $team],
-                'assignMember'       => ['assignMember', $team],
-                'removeMember'       => ['removeMember', $team],
-                'assignProject'      => ['assignProject', $team],
-                'transferLeadership' => ['transferLeadership', $team],
-            ]),
+            'can'     => $can,
         ]);
     }
 

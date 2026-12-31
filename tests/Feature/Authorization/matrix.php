@@ -49,7 +49,7 @@ function authorizationMatrix(): array
         'blocks.create' => $get(fn () => route('blocks.create'), ['admin', 'kaprodi', 'otherKaprodi', 'coordinator', 'otherCoordinator']),
         'blocks.store' => $post(fn () => route('blocks.store'), ['admin', 'kaprodi', 'coordinator'], $blockData),
         'blocks.show' => $get(fn ($w) => route('blocks.show', $w->block), [...$reads, ...$enrolled]),
-        'blocks.enroll' => $post(fn ($w) => route('blocks.enroll', $w->block), $blockSetup, fn ($w) => ['student_ids' => [$w->outsider->id]]),
+        'blocks.enroll' => $post(fn ($w) => route('blocks.enroll', $w->block), $blockSetup, fn ($w) => ['student_ids' => [$w->outsider->id], 'class_group_id' => $w->classGroup->id]),
         'students.import' => $get(fn ($w) => route('students.import', $w->block), $blockSetup),
         'students.import.post' => $post(fn ($w) => route('students.import.post', $w->block), $blockSetup, fn () => [
             'file' => UploadedFile::fake()->createWithContent('students.csv', "nim,name\n999,Someone\n"),
@@ -57,6 +57,14 @@ function authorizationMatrix(): array
         'blocks.clone' => $post(fn ($w) => route('blocks.clone', $w->block), $blockSetup, fn () => [
             'academic_term_id' => App\Models\AcademicTerm::factory()->create()->id,
         ]),
+
+        // Class
+        'classes.index' => $get(fn () => route('classes.index'), ['admin', 'coordinator', 'otherCoordinator']),
+        'classes.store' => $post(fn () => route('classes.store'), ['admin', 'coordinator'], fn ($w) => [
+            'study_program_id' => $w->programA->id, 'academic_term_id' => $w->term->id, 'name' => '3C',
+        ]),
+        'classes.update' => $row('PATCH', fn ($w) => route('classes.update', $w->classGroup), ['admin', 'coordinator'], fn () => ['name' => '3D']),
+        'classes.destroy' => $row('DELETE', fn ($w) => route('classes.destroy', $w->emptyClassGroup), ['admin', 'coordinator']),
 
         // Project
         'projects.index' => $get(fn () => route('projects.index'), $roled),

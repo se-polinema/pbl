@@ -63,7 +63,7 @@ function seedEnv(): array
         'course_ids'           => [$course->id],
     ]);
 
-    Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $student->id, 'enrolled_at' => now()]);
+    enroll($block, $student);
 
     $project = Project::create([
         'pbl_block_id'    => $block->id,
@@ -118,7 +118,7 @@ test('enrolled student can join an open team', function () {
     $service  = app(TeamService::class);
     $leader   = User::factory()->create();
     $leader->assignRole('student');
-    Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $leader->id, 'enrolled_at' => now()]);
+    enroll($env['block'], $leader);
 
     $team = $service->create($env['block'], $leader, ['name' => 'Tim Beta', 'join_mode' => TeamJoinMode::Open]);
     $member = $service->join($team, $env['student']);
@@ -203,7 +203,7 @@ test('removing leader promotes next member', function () {
     $service  = app(TeamService::class);
     $student2 = User::factory()->create();
     $student2->assignRole('student');
-    Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $student2->id, 'enrolled_at' => now()]);
+    enroll($env['block'], $student2);
 
     $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Promo', 'join_mode' => TeamJoinMode::Open]);
     $service->join($team, $student2);
@@ -220,7 +220,7 @@ test('leadership can be transferred to existing member', function () {
     $service  = app(TeamService::class);
     $student2 = User::factory()->create();
     $student2->assignRole('student');
-    Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $student2->id, 'enrolled_at' => now()]);
+    enroll($env['block'], $student2);
 
     $team = $service->create($env['block'], $env['student'], ['name' => 'Tim Transfer', 'join_mode' => TeamJoinMode::Open]);
     $service->join($team, $student2);
@@ -260,7 +260,7 @@ test('exclusive project cannot be assigned to two teams', function () {
     $service  = app(TeamService::class);
     $student2 = User::factory()->create();
     $student2->assignRole('student');
-    Enrollment::create(['pbl_block_id' => $env['block']->id, 'user_id' => $student2->id, 'enrolled_at' => now()]);
+    enroll($env['block'], $student2);
 
     $team1 = $service->create($env['block'], $env['student'], ['name' => 'Tim A', 'join_mode' => TeamJoinMode::Open]);
     $service->assignProject($team1, $env['project']);

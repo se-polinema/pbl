@@ -12,13 +12,18 @@ class Enrollment extends Model
 {
     use HasUuids, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pbl_block_id', 'user_id', 'class_name', 'enrolled_at'];
+    protected $fillable = ['pbl_block_id', 'user_id', 'class_group_id', 'enrolled_at'];
 
     protected $casts = ['enrolled_at' => 'datetime'];
 
     public function pblBlock(): BelongsTo
     {
         return $this->belongsTo(PblBlock::class);
+    }
+
+    public function classGroup(): BelongsTo
+    {
+        return $this->belongsTo(ClassGroup::class);
     }
 
     public function user(): BelongsTo

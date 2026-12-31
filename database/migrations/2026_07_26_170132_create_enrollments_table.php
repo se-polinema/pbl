@@ -15,7 +15,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
-            $table->string('class_name', 20)->nullable();
+            $table->foreignUuid('class_group_id')->index()->constrained()->restrictOnDelete();
             $table->timestamp('enrolled_at')->nullable();
             $table->timestamps();
             $table->softDeletes();

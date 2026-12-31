@@ -84,10 +84,17 @@ function authWorld(): object
     $teach($w->block, $w->blockCoordinator, $w->course2, true);
     $teach($w->blockB, $w->outsideLecturer, $w->course);
 
+    $class = fn ($block, $name) => Models\ClassGroup::factory()->create([
+        'study_program_id' => $block->study_program_id, 'academic_term_id' => $block->academic_term_id, 'name' => $name,
+    ]);
+    $w->classGroup = $class($w->block, '3A');
+    $w->classGroupB = $class($w->blockB, '3B');
+    $w->emptyClassGroup = $class($w->block, '3Z');
+
     foreach (['student', 'mate', 'otherStudent', 'freeStudent'] as $key) {
-        Models\Enrollment::create(['pbl_block_id' => $w->block->id, 'user_id' => $w->{$key}->id, 'enrolled_at' => now()]);
+        Models\Enrollment::create(['pbl_block_id' => $w->block->id, 'user_id' => $w->{$key}->id, 'class_group_id' => $w->classGroup->id, 'enrolled_at' => now()]);
     }
-    Models\Enrollment::create(['pbl_block_id' => $w->blockB->id, 'user_id' => $w->outsider->id, 'enrolled_at' => now()]);
+    Models\Enrollment::create(['pbl_block_id' => $w->blockB->id, 'user_id' => $w->outsider->id, 'class_group_id' => $w->classGroupB->id, 'enrolled_at' => now()]);
 
     $w->milestone = Models\Milestone::factory()->create(['pbl_block_id' => $w->block->id, 'is_gate' => true, 'status' => 'open']);
     $w->defenseMilestone = Models\Milestone::factory()->create(['pbl_block_id' => $w->block->id, 'is_defense' => true, 'sort_order' => 2]);

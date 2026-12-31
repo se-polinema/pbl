@@ -22,7 +22,7 @@ class Team extends Model
     use HasUuids, HasFactory, SoftDeletes, LogsActivity;
 
     protected $fillable = [
-        'pbl_block_id', 'project_id', 'name', 'slug', 'code',
+        'pbl_block_id', 'class_group_id', 'project_id', 'name', 'slug', 'code',
         'status', 'max_members', 'join_mode',
     ];
 
@@ -39,6 +39,11 @@ class Team extends Model
     public function block(): BelongsTo
     {
         return $this->belongsTo(PblBlock::class, 'pbl_block_id');
+    }
+
+    public function classGroup(): BelongsTo
+    {
+        return $this->belongsTo(ClassGroup::class);
     }
 
     public function project(): BelongsTo

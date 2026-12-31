@@ -87,6 +87,10 @@ function submitTransferLeadership() {
                     <h3 class="mb-3 font-semibold text-gray-700">Informasi Tim</h3>
                     <dl class="grid grid-cols-2 gap-4 text-sm">
                         <div>
+                            <dt class="text-gray-500">Kelas</dt>
+                            <dd>{{ team.class_group?.name ?? '—' }}</dd>
+                        </div>
+                        <div>
                             <dt class="text-gray-500">Kode</dt>
                             <dd class="font-medium">{{ team.code ?? '-' }}</dd>
                         </div>

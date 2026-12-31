@@ -7,6 +7,7 @@ import { ref } from 'vue';
 const props = defineProps({
     block:    Object,
     enrolled: Number,
+    classGroups: { type: Array, default: () => [] },
 });
 
 const form = useForm({
@@ -70,9 +71,13 @@ const submit = () => {
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Kelas (opsional — untuk auto-enroll)</label>
-                    <input v-model="form.class_name" type="text" placeholder="Contoh: 3B"
+                    <input v-model="form.class_name" type="text" placeholder="Contoh: 3B-TI" list="class-groups" maxlength="30"
                         class="border rounded-lg px-3 py-2 text-sm w-40" />
-                    <p class="text-xs text-gray-400 mt-1">Jika diisi, mahasiswa baru akan langsung didaftarkan ke blok ini.</p>
+                    <datalist id="class-groups">
+                        <option v-for="classGroup in classGroups" :key="classGroup.id" :value="classGroup.name" />
+                    </datalist>
+                    <p v-if="form.errors.class_name" class="text-red-500 text-xs mt-1">{{ form.errors.class_name }}</p>
+                    <p class="text-xs text-gray-400 mt-1">Jika diisi, mahasiswa di file akan didaftarkan ke blok ini. Pilih kelas yang ada atau ketik nama baru; huruf besar dan spasi diabaikan.</p>
                 </div>
 
                 <button @click="submit" :disabled="form.processing || !form.file"

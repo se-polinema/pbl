@@ -7,6 +7,7 @@ use App\Http\Resources\User\UserPresenter;
 use App\Http\Requests\EnrollStudentsRequest;
 use App\Http\Requests\StoreBlockRequest;
 use App\Models\AcademicTerm;
+use App\Models\ClassGroup;
 use App\Models\Course;
 use App\Models\PblBlock;
 use App\Models\Project;
@@ -84,7 +85,7 @@ class BlockController extends Controller
             'blockLecturers.user',
             'blockLecturers.course',
             'milestones',
-        ], $seesEnrollments ? ['enrollments.user'] : []));
+        ], $seesEnrollments ? ['enrollments.user', 'enrollments.classGroup'] : []));
 
         $block->setRelation('projects', Project::where('pbl_block_id', $block->id)
             ->tap(fn ($q) => app(\App\Support\Access\Scope::class)->visibleProjects($q, auth()->user()))
@@ -103,8 +104,9 @@ class BlockController extends Controller
             ->on($block, 'coordinator', 'blockLecturers.user', 'enrollments.user');
 
         return Inertia::render('Blocks/Show', [
-            'block' => $block,
-            'can'   => $can,
+            'block'       => $block,
+            'classGroups' => $can['enroll'] ? ClassGroup::forBlock($block)->orderBy('name')->get(['id', 'name']) : [],
+            'can'         => $can,
         ]);
     }
 
@@ -114,7 +116,7 @@ class BlockController extends Controller
         $this->blockService->enrollStudents(
             $block,
             $validated['student_ids'],
-            $validated['class_name'] ?? null
+            ClassGroup::findOrFail($validated['class_group_id'])
         );
 
         return back()->with('success', count($validated['student_ids']) . ' student(s) enrolled.');

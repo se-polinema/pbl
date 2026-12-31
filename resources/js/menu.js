@@ -8,6 +8,7 @@ import {
     ScrollText,
     Settings2,
     UserCog,
+    GraduationCap,
 } from '@lucide/vue';
 
 export const menuGroups = [
@@ -24,6 +25,7 @@ export const menuGroups = [
     {
         heading: 'Staff',
         items: [
+            { label: 'Classes',    routeName: 'classes.index',       icon: GraduationCap, can: 'manageClasses' },
             { label: 'Moderation', routeName: 'showcase.moderation', icon: ShieldCheck, can: 'moderateShowcase' },
             { label: 'Audit Log',  routeName: 'audit-log.index',     icon: ScrollText,  can: 'viewAuditLog' },
         ],

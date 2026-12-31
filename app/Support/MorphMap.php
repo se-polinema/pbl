@@ -14,6 +14,7 @@ final class MorphMap
         'block_course'              => \App\Models\BlockCourse::class,
         'block_lecturer'            => \App\Models\BlockLecturer::class,
         'checklist_item'            => \App\Models\ChecklistItem::class,
+        'class_group'               => \App\Models\ClassGroup::class,
         'commit'                    => \App\Models\Commit::class,
         'consultation'              => \App\Models\Consultation::class,
         'contribution'              => \App\Models\Contribution::class,

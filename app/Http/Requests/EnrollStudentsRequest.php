@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class EnrollStudentsRequest extends FormRequest
 {
@@ -17,7 +18,9 @@ class EnrollStudentsRequest extends FormRequest
         return [
             'student_ids'   => 'required|array|min:1',
             'student_ids.*' => 'bail|uuid|exists:users,id',
-            'class_name'    => 'nullable|string|max:20',
+            'class_group_id' => ['bail', 'required', 'uuid', Rule::exists('class_groups', 'id')
+                ->where('study_program_id', $this->route('block')->study_program_id)
+                ->where('academic_term_id', $this->route('block')->academic_term_id)],
         ];
     }
 }

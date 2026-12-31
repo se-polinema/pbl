@@ -32,7 +32,7 @@ return [
         ],
 
         'staff' => [
-            'blocks.create', 'blocks.store', 'blocks.enroll', 'blocks.clone',
+            'blocks.create', 'blocks.store', 'blocks.enroll', 'blocks.clone', 'classes.*',
             'students.*', 'proposals.*', 'teams.members.assign',
             'milestones.open', 'milestones.close', 'milestones.feedback.add', 'milestone-gates.*',
             'deliverables.revision', 'deliverables.accept', 'deliverables.reject',

@@ -5,13 +5,14 @@ import { ref } from 'vue';
 
 defineProps({
     block: Object,
+    classGroups: { type: Array, default: () => [] },
     can: Object,
 });
 
 const showEnrollForm = ref(false);
 const enrollForm = useForm({
     student_ids: [],
-    class_name: '',
+    class_group_id: null,
 });
 
 function submitEnroll(blockId) {
@@ -150,20 +151,25 @@ function submitEnroll(blockId) {
                         </button>
                     </div>
                     <div v-if="showEnrollForm" class="border-b p-6">
-                        <p class="mb-2 text-sm text-gray-600">Enter student user IDs (comma-separated) and class name.</p>
+                        <p class="mb-2 text-sm text-gray-600">Enter student user IDs (comma-separated) and pick their class.</p>
                         <div class="flex gap-3">
-                            <input v-model="enrollForm.class_name" placeholder="Class (e.g. 3B-TI)" class="w-32 rounded-md border-gray-300 text-sm" />
+                            <select v-model="enrollForm.class_group_id" aria-label="Class" class="w-40 rounded-md border-gray-300 text-sm">
+                                <option :value="null" disabled>Class</option>
+                                <option v-for="classGroup in classGroups" :key="classGroup.id" :value="classGroup.id">{{ classGroup.name }}</option>
+                            </select>
                             <button @click="submitEnroll(block.id)" :disabled="enrollForm.processing"
                                 class="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50">
                                 Enroll
                             </button>
                         </div>
+                        <p v-for="(message, field) in enrollForm.errors" :key="field" class="mt-2 text-xs text-red-600">{{ message }}</p>
+                        <p v-if="!classGroups.length" class="mt-2 text-xs text-gray-500">This program and term have no class yet. Import students to create one, or ask the program coordinator.</p>
                         <p class="mt-2 text-xs text-gray-500">Use the API or import feature for bulk enrollment.</p>
                     </div>
                     <ul class="divide-y">
                         <li v-for="e in block.enrollments" :key="e.id" class="flex items-center justify-between px-6 py-3 text-sm">
                             <span>{{ e.user?.name }}</span>
-                            <span class="text-gray-500">{{ e.class_name ?? '—' }}</span>
+                            <span class="text-gray-500">{{ e.class_group?.name }}</span>
                         </li>
                     </ul>
                 </div>

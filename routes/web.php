@@ -10,6 +10,7 @@ use App\Http\Controllers\BlockCloneController;
 use App\Http\Controllers\ObeReportController;
 use App\Http\Controllers\TeachingEvaluationController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\ClassGroupController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\PeerAssessmentController;
@@ -68,6 +69,10 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     // Staff-only areas. Registered first so /blocks/create precedes /blocks/{block}.
     Route::middleware('role:lecturer|program_coordinator|kaprodi|kajur|admin')->group(function () {
+        Route::get('/classes', [ClassGroupController::class, 'index'])->name('classes.index');
+        Route::post('/classes', [ClassGroupController::class, 'store'])->name('classes.store');
+        Route::patch('/classes/{classGroup}', [ClassGroupController::class, 'update'])->name('classes.update');
+        Route::delete('/classes/{classGroup}', [ClassGroupController::class, 'destroy'])->name('classes.destroy');
         Route::get('/blocks/create', [BlockController::class, 'create'])->name('blocks.create');
         Route::post('/blocks', [BlockController::class, 'store'])->name('blocks.store');
         Route::post('/blocks/{block}/enroll', [BlockController::class, 'enroll'])->name('blocks.enroll');

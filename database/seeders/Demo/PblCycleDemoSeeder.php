@@ -138,7 +138,18 @@ class PblCycleDemoSeeder extends Seeder
         ]));
 
         if (isset(DemoWorld::COHORTS[$key])) {
-            $service->enrollStudents($block, array_map(fn (User $user) => $user->id, $world->cohort($key)), $sib ? '3A-SIB' : '3B-TI');
+            // The running block holds two classes. Each is half the cohort, so no team of five spans both.
+            $classes = match ($key) {
+                'running' => ['3A-TI', '3B-TI'],
+                'new'     => ['3I-TI'],
+                'minimal' => ['3A-SIB'],
+                default   => ['3B-TI'],
+            };
+            $ids = array_map(fn (User $user) => $user->id, $world->cohort($key));
+
+            foreach (array_chunk($ids, intdiv(count($ids), count($classes))) as $index => $members) {
+                $service->enrollStudents($block, $members, $service->classNamed($block, $classes[$index]));
+            }
         }
 
         return $block;

@@ -275,3 +275,18 @@ it('lets a demo student sign in through SIAKAD with the local demo driver', func
         ->assertRedirect(route('dashboard'));
     $this->assertAuthenticatedAs(demoUser('student1'));
 });
+
+it('seeds two classes in the running block and keeps every team within one class', function () {
+    $this->seed();
+
+    expect(runningTeam()->block->enrollments()->distinct()->count('class_group_id'))->toBe(2);
+
+    foreach (Models\Team::with('members.user')->get() as $team) {
+        $students = $team->members->filter(fn ($member) => $member->user->isStudent())->pluck('user_id');
+        $classes = Models\Enrollment::where('pbl_block_id', $team->pbl_block_id)
+            ->whereIn('user_id', $students)
+            ->pluck('class_group_id')->unique()->values()->all();
+
+        expect($classes)->toBe([$team->class_group_id], $team->name);
+    }
+});

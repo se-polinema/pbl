@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ClassGroup;
 use App\Models\User;
 use App\Support\Access\ZiggyGroups;
 use App\Http\Resources\User\SelfUserResource;
@@ -47,6 +48,7 @@ class HandleInertiaRequests extends Middleware
                     'viewAuditLog'     => $request->user()->can('viewAny', Activity::class),
                     'manageSettings'   => $request->user()->can('viewAny', Setting::class),
                     'manageStaff'      => $request->user()->can('viewAny', User::class),
+                    'manageClasses'    => $request->user()->can('viewAny', ClassGroup::class),
                 ] : [],
                 'unreadCount' => $request->user()?->unreadNotifications()->count() ?? 0,
             ],

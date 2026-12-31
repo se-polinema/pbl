@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BlockStatus;
 use App\Models\AcademicTerm;
+use App\Models\ClassGroup;
 use App\Models\Enrollment;
 use App\Models\PblBlock;
 use Carbon\Carbon;
@@ -74,12 +75,27 @@ class PblBlockService
         }
     }
 
-    public function enrollStudents(PblBlock $block, array $studentIds, ?string $className = null): void
+    /** The class of that name for the block's program and term, created when missing (CLS-5). */
+    public function classNamed(PblBlock $block, string $name): ClassGroup
     {
+        return ClassGroup::createOrFirst([
+            'study_program_id' => $block->study_program_id,
+            'academic_term_id' => $block->academic_term_id,
+            'name'             => ClassGroup::normalizeName($name),
+        ]);
+    }
+
+    /** A student who is already enrolled keeps their class. */
+    public function enrollStudents(PblBlock $block, array $studentIds, ClassGroup $classGroup): void
+    {
+        if (! $classGroup->fits($block)) {
+            throw new \DomainException('Kelas tidak sesuai dengan program studi dan semester blok ini.');
+        }
+
         foreach ($studentIds as $studentId) {
             Enrollment::firstOrCreate(
                 ['pbl_block_id' => $block->id, 'user_id' => $studentId],
-                ['class_name' => $className, 'enrolled_at' => now()]
+                ['class_group_id' => $classGroup->id, 'enrolled_at' => now()]
             );
         }
     }

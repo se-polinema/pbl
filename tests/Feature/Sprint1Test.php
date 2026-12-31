@@ -130,10 +130,10 @@ test('enroll students creates enrollment records', function () {
         'course_ids'           => [$data['course1']->id],
     ]);
 
-    $service->enrollStudents($block, [$data['student']->id], '3B-TI');
+    $service->enrollStudents($block, [$data['student']->id], $service->classNamed($block, '3B-TI'));
 
     expect(Enrollment::where('pbl_block_id', $block->id)->where('user_id', $data['student']->id)->exists())->toBeTrue();
-    expect(Enrollment::where('pbl_block_id', $block->id)->first()->class_name)->toBe('3B-TI');
+    expect(Enrollment::where('pbl_block_id', $block->id)->first()->classGroup->name)->toBe('3B-TI');
 });
 
 test('enrolling same student twice does not create duplicate', function () {
@@ -148,8 +148,8 @@ test('enrolling same student twice does not create duplicate', function () {
         'course_ids'           => [$data['course1']->id],
     ]);
 
-    $service->enrollStudents($block, [$data['student']->id], '3B-TI');
-    $service->enrollStudents($block, [$data['student']->id], '3B-TI');
+    $service->enrollStudents($block, [$data['student']->id], $service->classNamed($block, '3B-TI'));
+    $service->enrollStudents($block, [$data['student']->id], $service->classNamed($block, '3B-TI'));
 
     expect(Enrollment::where('pbl_block_id', $block->id)->count())->toBe(1);
 });
