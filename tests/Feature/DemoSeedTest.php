@@ -229,7 +229,7 @@ it('seeds the whole scenario', function () {
 
     assertPagesHaveData($this, demoUser('coordinator'), [
         ...$common,
-        [route('dashboard'), 'approver.logbooksToVerify'],
+        [route('dashboard'), 'approver.gatesToApprove'],
         [route('dashboard'), 'staff.blockSummary'],
         [route('analytics.block', $block), 'summary.cpmk_attainments'],
         [route('reports.index', $finished), 'obeReport'],

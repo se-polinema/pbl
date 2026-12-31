@@ -24,6 +24,7 @@ class AuthorizationServiceProvider extends ServiceProvider
         Gate::policy(Activity::class, AuditLogPolicy::class);
 
         Gate::define('report.block', [ReportPolicy::class, 'block']);
+        Gate::define('report.grades', [ReportPolicy::class, 'grades']);
         Gate::define('report.logbook', [ReportPolicy::class, 'logbook']);
         Gate::define('analytics.block', [AnalyticsPolicy::class, 'block']);
         Gate::define('analytics.program', [AnalyticsPolicy::class, 'program']);

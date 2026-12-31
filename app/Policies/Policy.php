@@ -22,6 +22,12 @@ abstract class Policy
         return $block !== null && ($user->isAdmin() || $this->scope->manages($user, $block));
     }
 
+    /** A lecturer of the block, its coordinator lecturer included. */
+    protected function teaches(User $user, ?PblBlock $block): bool
+    {
+        return $block !== null && $this->scope->teaches($user, $block);
+    }
+
     /** A student acting on their own team. */
     protected function studentMember(User $user, Team $team): bool
     {

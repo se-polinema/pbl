@@ -16,6 +16,8 @@ function authorizationMatrix(): array
     $coord = ['coordinator', 'blockCoordinator'];
     $reviewers = ['coordinator', ...$bl];
     $reads = ['admin', 'kajur', 'kaprodi', ...$reviewers];
+    // PRD-16: individual results and grades before release are for those who teach, and admin.
+    $results = ['admin', ...$bl];
     $team = ['student', 'mate'];
     $enrolled = ['student', 'mate', 'otherStudent'];
     $roled = array_values(array_diff(ACTORS, ['roleless']));
@@ -121,7 +123,7 @@ function authorizationMatrix(): array
         'consultations.cancel#own-request' => $post(fn ($w) => route('consultations.cancel', $w->consultation), ['admin', ...$coord, 'lecturer', 'mate'], null, fn ($w) => $w->consultation->update(['requested_by_id' => $w->mate->id])),
 
         // Logbook
-        'logbooks.index' => $get(fn ($w) => route('logbooks.index', $w->team), [...$reads, ...$team]),
+        'logbooks.index' => $get(fn ($w) => route('logbooks.index', $w->team), [...$bl, ...$team]),
         'logbooks.store' => $post(fn ($w) => route('logbooks.store', $w->team), $team, fn ($w) => ['milestone_id' => $w->milestone->id, 'week' => 2, 'activity' => 'a', 'hours' => 2]),
         'logbooks.evidence' => $post(fn ($w) => route('logbooks.evidence', $w->draftLogbook), ['student'], fn () => ['type' => 'url', 'ref' => 'https://example.test']),
         'logbooks.submit' => $post(fn ($w) => route('logbooks.submit', $w->draftLogbook), ['student'], null, fn ($w) => $w->draftLogbook->evidences()->create(['type' => 'url', 'ref' => 'https://example.test'])),
@@ -136,9 +138,9 @@ function authorizationMatrix(): array
             $w->deliverableFile = $w->deliverable->addMediaFromString('file')->usingFileName('file.txt')->toMediaCollection('deliverable_files')->uuid;
         }),
         'deliverables.store' => $post(fn ($w) => route('deliverables.store', $w->team), $team, fn ($w) => ['milestone_id' => $w->defenseMilestone->id, 'title' => 'd']),
-        'deliverables.revision' => $post(fn ($w) => route('deliverables.revision', $w->deliverable), $reviewers, fn () => ['reason' => 'r']),
-        'deliverables.accept' => $post(fn ($w) => route('deliverables.accept', $w->deliverable), $reviewers),
-        'deliverables.reject' => $post(fn ($w) => route('deliverables.reject', $w->deliverable), $reviewers, fn () => ['reason' => 'r']),
+        'deliverables.revision' => $post(fn ($w) => route('deliverables.revision', $w->deliverable), $bl, fn () => ['reason' => 'r']),
+        'deliverables.accept' => $post(fn ($w) => route('deliverables.accept', $w->deliverable), $bl),
+        'deliverables.reject' => $post(fn ($w) => route('deliverables.reject', $w->deliverable), $bl, fn () => ['reason' => 'r']),
 
         // Originality
         'originality.show' => $get(fn ($w) => route('originality.show', $w->team), [...$reads, ...$team]),
@@ -166,9 +168,9 @@ function authorizationMatrix(): array
         'reflections.store' => $post($peerUrl('reflections.store'), $team, fn () => ['responses' => ['what_went_well' => 'a', 'what_to_improve' => 'b', 'learning_outcome' => 'c']]),
 
         // Contribution
-        'contributions.show' => $get(fn ($w) => route('contributions.show', $w->team), $reads),
-        'contributions.show#released' => $get(fn ($w) => route('contributions.show', $w->team), [...$reads, ...$team], $released),
-        'contributions.recalculate' => $post(fn ($w) => route('contributions.recalculate', $w->team), $managers),
+        'contributions.show' => $get(fn ($w) => route('contributions.show', $w->team), $results),
+        'contributions.show#released' => $get(fn ($w) => route('contributions.show', $w->team), [...$results, ...$team], $released),
+        'contributions.recalculate' => $post(fn ($w) => route('contributions.recalculate', $w->team), $results),
 
         // Analytics
         'analytics.block' => $get(fn ($w) => route('analytics.block', $w->block), $reads),
@@ -179,7 +181,7 @@ function authorizationMatrix(): array
         'defense.show' => $get($defenseUrl('defense.show'), [...$reads, ...$team, 'outsideLecturer']),
         'defense.schedule' => $post($defenseUrl('defense.schedule'), ['admin', ...$coord], fn () => ['scheduled_at' => '2030-01-01 10:00']),
         'defense.score' => $post(fn ($w) => route('defense.score', $w->defense), ['lecturer2', 'outsideLecturer'], $score),
-        'defense.verdict' => $post(fn ($w) => route('defense.verdict', $w->defense), $coord, fn () => ['verdict' => 'pass']),
+        'defense.verdict' => $post(fn ($w) => route('defense.verdict', $w->defense), ['blockCoordinator'], fn () => ['verdict' => 'pass']),
 
         // Expo
         'expo.show' => $get(fn ($w) => route('expo.show', $w->team), [...$reads, ...$team]),
@@ -199,8 +201,9 @@ function authorizationMatrix(): array
 
         // Reports
         'reports.index' => $get(fn ($w) => route('reports.index', $w->block), $reads),
-        'reports.grades' => $get(fn ($w) => route('reports.grades', $w->block), $reads),
-        'reports.logbook' => $get(fn ($w) => route('reports.logbook', $w->team), $reads),
+        'reports.grades' => $get(fn ($w) => route('reports.grades', $w->block), $results),
+        'reports.grades#released' => $get(fn ($w) => route('reports.grades', $w->block), $reads, $released),
+        'reports.logbook' => $get(fn ($w) => route('reports.logbook', $w->team), $bl),
         'reports.obe-pdf' => $get(fn ($w) => route('reports.obe-pdf', $w->block), $reads),
 
         // Showcase curation

@@ -76,6 +76,12 @@ class Scope
             return true;
         }
 
+        return $this->isBlockCoordinator($user, $block);
+    }
+
+    /** A lecturer who is this block's coordinator. */
+    public function isBlockCoordinator(User $user, PblBlock $block): bool
+    {
         return $user->isLecturer() && ($block->coordinator_id === $user->id || $this->memo("coordinator:{$user->id}:{$block->id}", fn () => BlockLecturer::where('pbl_block_id', $block->id)
             ->where('user_id', $user->id)
             ->where('is_coordinator', true)
@@ -101,13 +107,22 @@ class Scope
         return false;
     }
 
-    /** Lecturers of the block and its coordinators: those who act on team work. */
+    /**
+     * The lecturers of the block, its coordinator lecturer included: they review
+     * team work and read logbooks and individual results (PRD-16, OVS-1 to OVS-4).
+     */
+    public function teaches(User $user, PblBlock $block): bool
+    {
+        return $this->isBlockLecturer($user, $block) || $this->isBlockCoordinator($user, $block);
+    }
+
+    /** Lecturers and coordinators, the program coordinator included: those who manage team work. */
     public function manages(User $user, PblBlock $block): bool
     {
         return $this->isBlockLecturer($user, $block) || $this->coordinates($user, $block);
     }
 
-    /** Everyone who reads all team work of the block. */
+    /** Everyone who reads the team work of the block; logbooks and individual results are narrower. */
     public function readsBlock(User $user, PblBlock $block): bool
     {
         return $user->isAdmin() || $this->manages($user, $block) || $this->oversees($user, $block);

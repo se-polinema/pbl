@@ -30,8 +30,6 @@ class DeliverablePolicy extends Policy
 
     public function review(User $user, Deliverable $deliverable): bool
     {
-        $block = $deliverable->team?->block;
-
-        return $block !== null && $this->scope->manages($user, $block);
+        return $this->teaches($user, $deliverable->team?->block);
     }
 }

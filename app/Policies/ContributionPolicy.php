@@ -12,17 +12,21 @@ class ContributionPolicy extends Policy
     {
         $block = $team->block;
 
-        return $block !== null && ($this->scope->readsBlock($user, $block)
+        return $block !== null && ($this->viewAll($user, $team)
             || ($this->scope->gradesReleased($block) && $this->studentMember($user, $team)));
     }
 
+    /**
+     * Individual results of every member. Program coordinator, kaprodi and kajur
+     * do not see them (PRD-16, OVS-2).
+     */
     public function viewAll(User $user, Team $team): bool
     {
-        return $team->block !== null && $this->scope->readsBlock($user, $team->block);
+        return $team->block !== null && ($user->isAdmin() || $this->teaches($user, $team->block));
     }
 
     public function recalculate(User $user, Team $team): bool
     {
-        return $this->adminOrManages($user, $team->block);
+        return $this->viewAll($user, $team);
     }
 }

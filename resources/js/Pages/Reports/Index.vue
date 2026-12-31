@@ -13,7 +13,8 @@
                 <p class="text-sm text-gray-500 mb-4">
                     Ekspor seluruh capaian CPMK dan CPL semua tim dalam satu file Excel (2 sheet).
                 </p>
-                <a :href="route('reports.grades', block.id)"
+                <p v-if="!can.grades" class="text-sm text-gray-400">Tersedia setelah blok selesai.</p>
+                <a v-else :href="route('reports.grades', block.id)"
                     class="inline-flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition">
                     ⬇ Unduh grades.xlsx
                 </a>
@@ -39,7 +40,7 @@
             </div>
 
             <!-- Per-team logbook -->
-            <div class="bg-white rounded-xl shadow p-6">
+            <div v-if="can.logbook" class="bg-white rounded-xl shadow p-6">
                 <h3 class="text-base font-semibold text-gray-900 mb-4">Logbook Per Tim</h3>
                 <div v-if="teams.length === 0" class="text-sm text-gray-400">Belum ada tim.</div>
                 <ul class="divide-y divide-gray-100">
@@ -66,5 +67,6 @@ defineProps({
     block:     Object,
     obeReport: Object,
     teams:     Array,
+    can:       Object,
 })
 </script>

@@ -274,8 +274,11 @@ it('sends can flags that match the user', function (string $actor, array $expect
         'team' => propsFor($this, $user, route('teams.show', $w->team))['can'],
         'block' => propsFor($this, $user, route('blocks.show', $w->block))['can'],
         'deliverable' => propsFor($this, $user, route('deliverables.show', $w->deliverable))['can'],
-        'logbook' => propsFor($this, $user, route('logbooks.index', $w->team))['can'],
     ];
+    // The logbook page opens for its author and the block's lecturers only (PRD-16).
+    if (array_key_exists('logbook.create', $expected)) {
+        $can['logbook'] = propsFor($this, $user, route('logbooks.index', $w->team))['can'];
+    }
 
     foreach ($expected as $key => $value) {
         expect(data_get($can, $key))->toBe($value, "{$actor} {$key}");
@@ -290,11 +293,11 @@ it('sends can flags that match the user', function (string $actor, array $expect
         'block.enroll' => false, 'deliverable.review' => true, 'logbook.create' => false,
     ]],
     'program coordinator' => ['coordinator', [
-        'team.assignMember' => true, 'block.enroll' => true, 'block.clone' => true, 'deliverable.review' => true,
+        'team.assignMember' => true, 'block.enroll' => true, 'block.clone' => true, 'deliverable.review' => false,
     ]],
     'kajur' => ['kajur', [
         'team.assignMember' => false, 'team.removeMember' => false, 'block.enroll' => false,
-        'deliverable.review' => false, 'logbook.create' => false,
+        'deliverable.review' => false,
     ]],
     'admin' => ['admin', [
         'team.assignMember' => true, 'block.enroll' => true, 'deliverable.review' => false,

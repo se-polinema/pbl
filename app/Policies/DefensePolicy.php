@@ -41,7 +41,7 @@ class DefensePolicy extends Policy
     {
         $block = $defense->team?->block;
 
-        return $block !== null && $this->scope->coordinates($user, $block);
+        return $block !== null && $this->scope->isBlockCoordinator($user, $block);
     }
 
     private function onPanel(User $user, Defense $defense): bool

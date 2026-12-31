@@ -129,15 +129,18 @@ class DashboardController extends Controller
             $teamIds = \App\Models\Team::whereIn('pbl_block_id', $allBlockIds)
                 ->pluck('id');
 
+            // Logbook and deliverable review is lecturers' work (PRD-16, OVS-3).
+            $reviewTeamIds = $user->isLecturer() ? $teamIds : [];
+
             $payload += [
                 'approver' => [
-                    'logbooksToVerify'     => Logbook::whereIn('team_id', $teamIds)
+                    'logbooksToVerify'     => Logbook::whereIn('team_id', $reviewTeamIds)
                         ->where('status', LogbookStatus::Submitted)
                         ->count(),
                     'gatesToApprove'       => MilestoneGate::whereIn('team_id', $teamIds)
                         ->where('status', GateStatus::Pending)
                         ->count(),
-                    'deliverablesUnderReview' => Deliverable::whereIn('team_id', $teamIds)
+                    'deliverablesUnderReview' => Deliverable::whereIn('team_id', $reviewTeamIds)
                         ->where('status', DeliverableStatus::UnderReview)
                         ->count(),
                     'proposalsToReview'    => ProjectProposal::whereIn('status', [ProposalStatus::Submitted, ProposalStatus::UnderReview])
