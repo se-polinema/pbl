@@ -66,7 +66,7 @@ class DeliverableController extends Controller
         Gate::authorize('create', [Deliverable::class, $team]);
 
         $data = $request->validate([
-            'milestone_id' => ['required', 'integer', 'exists:milestones,id'],
+            'milestone_id' => ['bail', 'required', 'uuid', 'exists:milestones,id'],
             'title'        => ['required', 'string', 'max:255'],
             'description'  => ['nullable', 'string'],
             'notes'        => ['nullable', 'string'],

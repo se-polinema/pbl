@@ -4,6 +4,15 @@ Split into 7 domain sub-diagrams for readability. Each diagram is self-contained
 FK edges to tables in **other domains** are shown as dashed references (`}o..||`).  
 JSONB columns are annotated `"jsonb"`.
 
+## Keys
+
+`users` and every domain table have a `uuid` primary key holding a UUIDv7, so that no id in a URL can be guessed from another; columns that reference them, polymorphic ones included, are `uuid` too. A UUIDv7 does reveal when the record was made.
+
+- A model uses `HasUuids`. A many-to-many relation over a pivot table with its own `id` adds `->using(UuidPivot::class)`, because `attach()` cannot fill a UUID otherwise.
+- Validate an id as `bail|uuid|exists:…`, and pass any other id from a request through `App\Support\Uuid`: PostgreSQL raises an error when a `uuid` column is compared with something else.
+- Do not use `latestOfMany()` or `ofMany()`: they aggregate the key with `MAX`, which PostgreSQL has not for `uuid`.
+- Integer keys remain only where nothing domain-specific addresses them: `roles`, `permissions`, queue tables, `activity_log.id` and `media.id`. Files are stored and addressed by `media.uuid`.
+
 ---
 
 ## Domain 1 — Org & Academic
@@ -11,7 +20,7 @@ JSONB columns are annotated `"jsonb"`.
 ```mermaid
 erDiagram
     departments {
-        bigint id PK
+        uuid id PK
         string code UK
         string name
         string short_name
@@ -19,8 +28,8 @@ erDiagram
     }
 
     study_programs {
-        bigint id PK
-        bigint department_id FK
+        uuid id PK
+        uuid department_id FK
         string code UK
         string name
         string short_name
@@ -31,8 +40,8 @@ erDiagram
     }
 
     courses {
-        bigint id PK
-        bigint study_program_id FK
+        uuid id PK
+        uuid study_program_id FK
         string code UK
         string name
         int credits
@@ -42,7 +51,7 @@ erDiagram
     }
 
     academic_terms {
-        bigint id PK
+        uuid id PK
         string code UK
         string name
         enum semester_type "ganjil|genap"
@@ -53,15 +62,15 @@ erDiagram
     }
 
     schedule_templates {
-        bigint id PK
+        uuid id PK
         string name
         int total_weeks
         boolean is_default
     }
 
     template_milestones {
-        bigint id PK
-        bigint schedule_template_id FK
+        uuid id PK
+        uuid schedule_template_id FK
         string label
         tinyint week_offset
         tinyint sort_order
@@ -72,8 +81,8 @@ erDiagram
     }
 
     cpls {
-        bigint id PK
-        bigint study_program_id FK
+        uuid id PK
+        uuid study_program_id FK
         string code
         string name
         text description
@@ -82,8 +91,8 @@ erDiagram
     }
 
     cpmks {
-        bigint id PK
-        bigint course_id FK
+        uuid id PK
+        uuid course_id FK
         string code
         string name
         text description
@@ -92,12 +101,12 @@ erDiagram
     }
 
     cpmk_cpl {
-        bigint cpmk_id FK
-        bigint cpl_id FK
+        uuid cpmk_id FK
+        uuid cpl_id FK
     }
 
     users {
-        bigint id PK
+        uuid id PK
         string name
         string email UK
         string nim UK "nullable"
@@ -123,11 +132,11 @@ erDiagram
 ```mermaid
 erDiagram
     pbl_blocks {
-        bigint id PK
-        bigint study_program_id FK
-        bigint academic_term_id FK
-        bigint schedule_template_id FK
-        bigint coordinator_id FK "nullable → users"
+        uuid id PK
+        uuid study_program_id FK
+        uuid academic_term_id FK
+        uuid schedule_template_id FK
+        uuid coordinator_id FK "nullable → users"
         string name
         enum status "setup|proposal|active|grading|completed"
         int max_teams_per_project
@@ -135,34 +144,34 @@ erDiagram
     }
 
     block_courses {
-        bigint id PK
-        bigint pbl_block_id FK
-        bigint course_id FK
+        uuid id PK
+        uuid pbl_block_id FK
+        uuid course_id FK
         decimal grade_weight "5,2"
     }
 
     block_lecturers {
-        bigint id PK
-        bigint pbl_block_id FK
-        bigint user_id FK
-        bigint course_id FK
+        uuid id PK
+        uuid pbl_block_id FK
+        uuid user_id FK
+        uuid course_id FK
         boolean is_coordinator
     }
 
     enrollments {
-        bigint id PK
-        bigint pbl_block_id FK
-        bigint user_id FK
+        uuid id PK
+        uuid pbl_block_id FK
+        uuid user_id FK
         string class_name
         timestamp enrolled_at
         timestamp deleted_at
     }
 
     projects {
-        bigint id PK
-        bigint pbl_block_id FK
-        bigint proposed_by_id FK "nullable → users"
-        bigint mentor_id FK "nullable → users"
+        uuid id PK
+        uuid pbl_block_id FK
+        uuid proposed_by_id FK "nullable → users"
+        uuid mentor_id FK "nullable → users"
         string title
         string slug UK
         enum type "internal|industry"
@@ -176,28 +185,28 @@ erDiagram
     }
 
     project_courses {
-        bigint id PK
-        bigint project_id FK
-        bigint course_id FK
+        uuid id PK
+        uuid project_id FK
+        uuid course_id FK
         decimal grade_weight "5,2"
     }
 
     project_proposals {
-        bigint id PK
-        bigint project_id FK
-        bigint proposer_id FK "→ users"
+        uuid id PK
+        uuid project_id FK
+        uuid proposer_id FK "→ users"
         string proposer_role
         enum status "draft|submitted|under_review|approved|rejected|revision_requested"
-        bigint reviewer_id FK "nullable → users"
+        uuid reviewer_id FK "nullable → users"
         timestamp reviewed_at
         jsonb metadata "jsonb"
         timestamp deleted_at
     }
 
     milestones {
-        bigint id PK
-        bigint pbl_block_id FK
-        bigint template_milestone_id FK "nullable"
+        uuid id PK
+        uuid pbl_block_id FK
+        uuid template_milestone_id FK "nullable"
         string label
         date due_date
         tinyint week_offset
@@ -226,9 +235,9 @@ erDiagram
 ```mermaid
 erDiagram
     teams {
-        bigint id PK
-        bigint pbl_block_id FK
-        bigint project_id FK "nullable"
+        uuid id PK
+        uuid pbl_block_id FK
+        uuid project_id FK "nullable"
         string name
         string slug UK
         string code
@@ -239,9 +248,9 @@ erDiagram
     }
 
     team_members {
-        bigint id PK
-        bigint team_id FK
-        bigint user_id FK
+        uuid id PK
+        uuid team_id FK
+        uuid user_id FK
         enum role "leader|member"
         timestamp joined_at
     }
@@ -259,57 +268,57 @@ erDiagram
 ```mermaid
 erDiagram
     tasks {
-        bigint id PK
-        bigint team_id FK
-        bigint milestone_id FK
+        uuid id PK
+        uuid team_id FK
+        uuid milestone_id FK
         string title
         text description
         enum column "todo|in_progress|review|done"
         smallint sort_order
-        bigint assigned_to_id FK "nullable → users"
+        uuid assigned_to_id FK "nullable → users"
         date due_date
         enum priority "low|medium|high"
         timestamp deleted_at
     }
 
     milestone_gates {
-        bigint id PK
-        bigint milestone_id FK
-        bigint team_id FK
+        uuid id PK
+        uuid milestone_id FK
+        uuid team_id FK
         enum status "pending|approved|rejected"
-        bigint approved_by_id FK "nullable → users"
+        uuid approved_by_id FK "nullable → users"
         timestamp approved_at
         text notes
     }
 
     deliverable_templates {
-        bigint id PK
-        bigint milestone_id FK
+        uuid id PK
+        uuid milestone_id FK
         string title
         text description
     }
 
     checklist_items {
-        bigint id PK
-        bigint deliverable_template_id FK
+        uuid id PK
+        uuid deliverable_template_id FK
         string label
         text description
         tinyint sort_order
     }
 
     team_checklist_completions {
-        bigint id PK
-        bigint checklist_item_id FK
-        bigint team_id FK
-        bigint completed_by_id FK "nullable → users"
+        uuid id PK
+        uuid checklist_item_id FK
+        uuid team_id FK
+        uuid completed_by_id FK "nullable → users"
         timestamp completed_at
     }
 
     milestone_feedbacks {
-        bigint id PK
-        bigint milestone_id FK
-        bigint team_id FK
-        bigint given_by_id FK "→ users"
+        uuid id PK
+        uuid milestone_id FK
+        uuid team_id FK
+        uuid given_by_id FK "→ users"
         text content
         enum status "open|acknowledged|resolved"
         timestamp acknowledged_at
@@ -336,9 +345,9 @@ erDiagram
 ```mermaid
 erDiagram
     deliverables {
-        bigint id PK
-        bigint team_id FK
-        bigint milestone_id FK
+        uuid id PK
+        uuid team_id FK
+        uuid milestone_id FK
         string title
         enum status "draft|submitted|under_review|revision_requested|accepted|rejected"
         timestamp submitted_at
@@ -348,30 +357,30 @@ erDiagram
     }
 
     deliverable_versions {
-        bigint id PK
-        bigint deliverable_id FK
+        uuid id PK
+        uuid deliverable_id FK
         smallint version
-        bigint submitted_by_id FK "nullable → users"
+        uuid submitted_by_id FK "nullable → users"
         text notes
         enum status "submitted|revision_requested|accepted|rejected"
-        bigint reviewer_id FK "nullable → users"
+        uuid reviewer_id FK "nullable → users"
         text reviewer_notes
         timestamp reviewed_at
     }
 
     revision_requests {
-        bigint id PK
-        bigint deliverable_id FK
-        bigint requested_by_id FK "→ users"
+        uuid id PK
+        uuid deliverable_id FK
+        uuid requested_by_id FK "→ users"
         text reason
         enum status "open|addressed|closed"
         timestamp addressed_at
     }
 
     rubrics {
-        bigint id PK
-        bigint course_id FK
-        bigint pbl_block_id FK
+        uuid id PK
+        uuid course_id FK
+        uuid pbl_block_id FK
         string name
         jsonb definition "jsonb — criteria[]→{id,name,cpmk_id,weight,levels[]}"
         boolean is_active
@@ -379,11 +388,11 @@ erDiagram
     }
 
     assessments {
-        bigint id PK
-        bigint rubric_id FK
-        bigint deliverable_id FK "nullable"
-        bigint team_id FK
-        bigint evaluator_id FK "→ users"
+        uuid id PK
+        uuid rubric_id FK
+        uuid deliverable_id FK "nullable"
+        uuid team_id FK
+        uuid evaluator_id FK "→ users"
         jsonb scores "jsonb — {criterion_id: 1-4}"
         decimal total_score "5,2 — 0-100"
         text feedback
@@ -392,17 +401,17 @@ erDiagram
     }
 
     cpmk_attainments {
-        bigint id PK
-        bigint team_id FK
-        bigint cpmk_id FK
+        uuid id PK
+        uuid team_id FK
+        uuid cpmk_id FK
         decimal score "5,2 — 0-100"
         timestamp computed_at
     }
 
     cpl_attainments {
-        bigint id PK
-        bigint team_id FK
-        bigint cpl_id FK
+        uuid id PK
+        uuid team_id FK
+        uuid cpl_id FK
         decimal score "5,2 — 0-100"
         timestamp computed_at
     }
@@ -425,8 +434,8 @@ erDiagram
 ```mermaid
 erDiagram
     repositories {
-        bigint id PK
-        bigint team_id FK
+        uuid id PK
+        uuid team_id FK
         enum provider "github|gitlab"
         string url
         string default_branch
@@ -434,16 +443,16 @@ erDiagram
     }
 
     git_identities {
-        bigint id PK
-        bigint user_id FK
+        uuid id PK
+        uuid user_id FK
         enum provider "github|gitlab"
         string username
         string email
     }
 
     commits {
-        bigint id PK
-        bigint repository_id FK
+        uuid id PK
+        uuid repository_id FK
         string hash "40 chars, UK per repo"
         string author_email
         string author_name
@@ -452,10 +461,10 @@ erDiagram
     }
 
     logbooks {
-        bigint id PK
-        bigint team_id FK
-        bigint user_id FK
-        bigint milestone_id FK
+        uuid id PK
+        uuid team_id FK
+        uuid user_id FK
+        uuid milestone_id FK
         tinyint week
         text activity
         decimal hours "4,1"
@@ -463,31 +472,31 @@ erDiagram
         timestamp submitted_at
         timestamp locked_at
         timestamp verified_at
-        bigint verified_by_id FK "nullable → users"
+        uuid verified_by_id FK "nullable → users"
         text rejection_reason
         timestamp deleted_at
     }
 
     logbook_evidences {
-        bigint id PK
-        bigint logbook_id FK
+        uuid id PK
+        uuid logbook_id FK
         enum type "git_commit|file|url|task_ref"
         string ref "nullable"
-        bigint media_id "nullable — soft ref to media"
+        uuid media_uuid "nullable — soft ref to media.uuid"
         string commit_hash "40 chars, nullable"
         string author_email
         timestamp committed_at
         enum verification_status "pending|verified|failed|manual"
         jsonb checks "jsonb — {commit_exists,author_match,in_window,duplicate}"
-        bigint verified_by_id FK "nullable → users"
+        uuid verified_by_id FK "nullable → users"
         timestamp verified_at
     }
 
     consultations {
-        bigint id PK
-        bigint team_id FK
-        bigint milestone_id FK "nullable"
-        bigint lecturer_id FK "→ users"
+        uuid id PK
+        uuid team_id FK
+        uuid milestone_id FK "nullable"
+        uuid lecturer_id FK "→ users"
         timestamp scheduled_at
         timestamp held_at
         int duration_minutes
@@ -513,11 +522,11 @@ erDiagram
 ```mermaid
 erDiagram
     peer_assessments {
-        bigint id PK
-        bigint milestone_id FK
-        bigint evaluator_id FK "→ users"
-        bigint evaluatee_id FK "→ users"
-        bigint team_id FK
+        uuid id PK
+        uuid milestone_id FK
+        uuid evaluator_id FK "→ users"
+        uuid evaluatee_id FK "→ users"
+        uuid team_id FK
         jsonb responses "jsonb — {contribution,communication,quality,comment}"
         decimal total_score "5,2 — 0-100"
         timestamp submitted_at
@@ -525,10 +534,10 @@ erDiagram
     }
 
     self_assessments {
-        bigint id PK
-        bigint milestone_id FK
-        bigint user_id FK
-        bigint team_id FK
+        uuid id PK
+        uuid milestone_id FK
+        uuid user_id FK
+        uuid team_id FK
         jsonb responses "jsonb — {contribution,communication,quality,comment}"
         decimal total_score "5,2 — 0-100"
         timestamp submitted_at
@@ -536,20 +545,20 @@ erDiagram
     }
 
     reflections {
-        bigint id PK
-        bigint milestone_id FK
-        bigint user_id FK
-        bigint team_id FK
+        uuid id PK
+        uuid milestone_id FK
+        uuid user_id FK
+        uuid team_id FK
         jsonb responses "jsonb — {what_went_well,what_to_improve,learning_outcome,rating}"
         timestamp submitted_at
         timestamp deleted_at
     }
 
     contributions {
-        bigint id PK
-        bigint team_id FK
-        bigint user_id FK
-        bigint milestone_id FK "nullable — null = overall"
+        uuid id PK
+        uuid team_id FK
+        uuid user_id FK
+        uuid milestone_id FK "nullable — null = overall"
         string scope "overall|per_milestone"
         decimal logbook_hours "6,2"
         int verified_commits
@@ -577,7 +586,7 @@ erDiagram
 |---|---|---|
 | `notifications` | Laravel DB notifications | uuid PK, morphs `notifiable`, `data` JSON, `read_at` |
 | `activity_log` | Spatie audit trail | morphs `subject`/`causer`, `description`, `properties` JSON |
-| `media` | Spatie MediaLibrary files | morphs `model`, `collection_name`, `disk`, `file_name` |
+| `media` | Spatie MediaLibrary files | integer `id`, `uuid` (path and URL), morphs `model`, `collection_name`, `disk`, `file_name` |
 | `permissions` / `roles` | Spatie RBAC | 5 roles: student, lecturer, program_coordinator, kaprodi, kajur |
 | `model_has_roles` | Polymorphic role pivot | model_type / model_id |
 | `jobs` / `failed_jobs` | Queue | standard Laravel queue tables |

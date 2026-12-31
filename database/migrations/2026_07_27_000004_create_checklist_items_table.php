@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('checklist_items', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('deliverable_template_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('deliverable_template_id')->constrained()->cascadeOnDelete();
             $table->string('label');
             $table->text('description')->nullable();
             $table->unsignedTinyInteger('sort_order')->default(0);

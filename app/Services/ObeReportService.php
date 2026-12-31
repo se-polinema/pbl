@@ -91,7 +91,7 @@ class ObeReportService
         $summary = $report->eval_summary ?? [];
         $summary['lecturer_evals'] = array_values(array_filter(
             $summary['lecturer_evals'] ?? [],
-            fn (array $row) => (int) $row['lecturer_id'] === $lecturer->id,
+            fn (array $row) => $row['lecturer_id'] === $lecturer->id,
         ));
 
         return (clone $report)->fill(['eval_summary' => $summary]);

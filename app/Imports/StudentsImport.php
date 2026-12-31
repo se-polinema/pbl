@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class StudentsImport extends AccountImport
 {
-    /** @var array<int, int> */
+    /** @var list<string> */
     private array $studentIds = [];
 
     private ?string $unusablePassword = null;
@@ -67,7 +67,7 @@ class StudentsImport extends AccountImport
         return null;
     }
 
-    /** @return array<int, int> Accounts of the students listed in the file. */
+    /** @return list<string> Accounts of the students listed in the file. */
     public function studentIds(): array
     {
         return array_values(array_unique($this->studentIds));

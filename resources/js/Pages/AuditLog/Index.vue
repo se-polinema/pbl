@@ -12,7 +12,7 @@
                 class="bg-white rounded-xl shadow p-4 mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                     <label class="text-xs text-gray-500 block mb-1">Causer ID</label>
-                    <input v-model="form.causer_id" type="number"
+                    <input v-model="form.causer_id" type="text"
                         class="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                         placeholder="User ID" />
                 </div>

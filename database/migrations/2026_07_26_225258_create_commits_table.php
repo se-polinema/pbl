@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('commits', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('repository_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('repository_id')->constrained()->cascadeOnDelete();
             $table->string('hash', 40);
             $table->string('author_email')->nullable();
             $table->string('author_name')->nullable();

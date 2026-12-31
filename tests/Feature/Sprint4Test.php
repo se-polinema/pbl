@@ -63,7 +63,7 @@ function seedBaseAndGetModels(): array
     return compact('block', 'team', 'milestone', 'course', 'lecturer', 'student');
 }
 
-function makeRubric(int $blockId, int $courseId, int $cpmkId): Rubric
+function makeRubric(string $blockId, string $courseId, string $cpmkId): Rubric
 {
     // The fixture already created a rubric for this course and block; update it instead of creating.
     return Rubric::updateOrCreate(

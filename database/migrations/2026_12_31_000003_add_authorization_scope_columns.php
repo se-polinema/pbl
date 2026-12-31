@@ -10,16 +10,16 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             // Scope of a program coordinator or kaprodi, and of a kajur (D5).
-            $table->foreignId('study_program_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('department_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('study_program_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('department_id')->nullable()->constrained()->nullOnDelete();
         });
 
         Schema::table('consultations', function (Blueprint $table) {
-            $table->foreignId('requested_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('requested_by_id')->nullable()->constrained('users')->nullOnDelete();
         });
 
         Schema::table('expo_feedbacks', function (Blueprint $table) {
-            $table->foreignId('entered_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('entered_by_id')->nullable()->constrained('users')->nullOnDelete();
         });
     }
 

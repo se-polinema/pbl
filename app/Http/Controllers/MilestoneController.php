@@ -145,7 +145,7 @@ class MilestoneController extends Controller
         Gate::authorize('addFeedback', $milestone);
 
         $data = $request->validate([
-            'team_id' => 'required|exists:teams,id',
+            'team_id' => 'bail|required|uuid|exists:teams,id',
             'content' => 'required|string',
         ]);
 

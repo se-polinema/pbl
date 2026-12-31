@@ -47,6 +47,6 @@ class DefensePolicy extends Policy
     private function onPanel(User $user, Defense $defense): bool
     {
         return $user->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi'])
-            && in_array($user->id, array_map('intval', $defense->panel_user_ids ?? []), true);
+            && in_array($user->id, $defense->panel_user_ids ?? [], true);
     }
 }

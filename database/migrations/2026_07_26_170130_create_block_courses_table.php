@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('block_courses', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('course_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('course_id')->constrained()->cascadeOnDelete();
             $table->decimal('grade_weight', 5, 2)->default(100.00);
             $table->timestamps();
 

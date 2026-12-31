@@ -16,6 +16,8 @@ class AuditLogController extends Controller
     {
         Gate::authorize('viewAny', Activity::class);
 
+        $request->validate(['causer_id' => ['nullable', 'uuid']]);
+
         $query = Activity::with('causer', 'subject')
             ->latest();
 

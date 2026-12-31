@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\UuidPivot;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\TeamJoinMode;
 use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
@@ -17,7 +19,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Team extends Model
 {
-    use HasFactory, SoftDeletes, LogsActivity;
+    use HasUuids, HasFactory, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'pbl_block_id', 'project_id', 'name', 'slug', 'code',
@@ -61,7 +63,7 @@ class Team extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'team_members')
+        return $this->belongsToMany(User::class, 'team_members')->using(UuidPivot::class)
             ->withPivot(['role', 'joined_at'])
             ->withTimestamps();
     }
@@ -167,7 +169,7 @@ class Team extends Model
     /**
      * Filter teams to those whose block belongs to a specific academic term.
      */
-    public function scopeForTerm($query, int $termId): void
+    public function scopeForTerm($query, string $termId): void
     {
         $query->whereHas('block', fn ($b) => $b->where('academic_term_id', $termId));
     }

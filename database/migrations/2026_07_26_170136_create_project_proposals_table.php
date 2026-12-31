@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('project_proposals', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('project_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('proposer_id')->constrained('users')->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('proposer_id')->constrained('users')->cascadeOnDelete();
             $table->string('proposer_role', 20);
             $table->string('title');
             $table->text('description');
@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('mentor_name')->nullable();
             $table->string('mentor_contact')->nullable();
             $table->enum('status', ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'revision_requested'])->default('draft');
-            $table->foreignId('reviewer_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('reviewer_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('reviewed_at')->nullable();
             $table->text('reviewer_notes')->nullable();
             $table->timestamp('submitted_at')->nullable();

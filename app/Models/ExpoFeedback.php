@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\ExpoFeedbackType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ExpoFeedback extends Model
 {
-    use HasFactory;
+    use HasUuids, HasFactory;
 
     protected $table = 'expo_feedbacks';
 

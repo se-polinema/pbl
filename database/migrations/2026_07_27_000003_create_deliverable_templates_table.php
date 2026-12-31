@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('deliverable_templates', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('milestone_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('milestone_id')->constrained()->cascadeOnDelete();
             $table->string('title');
             $table->text('description')->nullable();
             $table->timestamps();

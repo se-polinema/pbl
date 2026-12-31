@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('projects', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('pbl_block_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
             $table->string('title');
             $table->string('slug')->unique();
             $table->text('description')->nullable();
@@ -21,9 +21,9 @@ return new class extends Migration
             $table->enum('sharing_mode', ['exclusive', 'shared'])->default('exclusive');
             $table->unsignedTinyInteger('max_team_size')->default(5);
             $table->unsignedTinyInteger('max_teams')->default(1);
-            $table->foreignId('proposed_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('proposed_by_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('proposed_by_role', 20)->nullable();
-            $table->foreignId('mentor_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('mentor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->enum('status', ['draft', 'proposed', 'reviewing', 'approved', 'rejected', 'active', 'completed'])->default('draft');
             $table->enum('visibility', ['private', 'public', 'featured'])->default('private');
             $table->timestamp('published_at')->nullable();

@@ -24,7 +24,7 @@ class BlockPolicy extends Policy
     }
 
     /** The program is null while the form is only being shown. */
-    public function create(User $user, ?int $studyProgramId = null): bool
+    public function create(User $user, ?string $studyProgramId = null): bool
     {
         if ($user->isAdmin()) {
             return true;

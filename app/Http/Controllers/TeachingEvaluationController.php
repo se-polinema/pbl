@@ -10,6 +10,7 @@ use App\Services\TeachingEvaluationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use App\Support\Uuid;
 
 class TeachingEvaluationController extends Controller
 {
@@ -56,10 +57,10 @@ class TeachingEvaluationController extends Controller
 
     public function storeLecturer(Request $request, PblBlock $pblBlock)
     {
-        Gate::authorize('create', [TeachingEvaluation::class, $pblBlock, User::find($request->integer('lecturer_id'))]);
+        Gate::authorize('create', [TeachingEvaluation::class, $pblBlock, User::find(Uuid::orNull($request->input('lecturer_id')))]);
 
         $data = $request->validate([
-            'lecturer_id'                => 'required|integer|exists:users,id',
+            'lecturer_id'                => 'bail|required|uuid|exists:users,id',
             'responses.teaching_quality' => 'required|integer|between:1,5',
             'responses.feedback_quality' => 'required|integer|between:1,5',
             'responses.availability'     => 'required|integer|between:1,5',

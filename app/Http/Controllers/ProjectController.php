@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\Uuid;
 
 class ProjectController extends Controller
 {
@@ -46,7 +47,7 @@ class ProjectController extends Controller
 
     public function create(Request $request): Response
     {
-        $blockId = $request->query('block_id');
+        $blockId = Uuid::orFail($request->query('block_id'));
         $block = $blockId ? PblBlock::with('blockCourses.course')->findOrFail($blockId) : null;
 
         $block ? Gate::authorize('propose', [Project::class, $block]) : Gate::authorize('create', Project::class);

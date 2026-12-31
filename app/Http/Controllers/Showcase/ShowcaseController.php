@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\StudyProgram;
 use App\Services\ShowcaseService;
+use App\Support\Uuid;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -27,6 +28,8 @@ class ShowcaseController extends Controller
 
     public function browse(Request $request)
     {
+        Uuid::orFail($request->query('program_id'));
+
         return Inertia::render('Public/Showcase/Browse', [
             'projects' => $this->service->browse($request->only(['search', 'program_id', 'sort'])),
             'programs' => StudyProgram::select('id', 'name', 'code')->get(),

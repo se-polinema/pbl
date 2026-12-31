@@ -39,8 +39,8 @@ class StaffProvisioningService
 
         $account ??= new User(['password' => null, 'auth_provider' => AuthProvider::Google]);
         $account->fill(Arr::only($valid, ['name', 'email']));
-        $account->study_program_id = array_intersect($valid['roles'], self::PROGRAM_ROLES) ? (int) $valid['study_program_id'] : null;
-        $account->department_id = array_intersect($valid['roles'], self::DEPARTMENT_ROLES) ? (int) $valid['department_id'] : null;
+        $account->study_program_id = array_intersect($valid['roles'], self::PROGRAM_ROLES) ? $valid['study_program_id'] : null;
+        $account->department_id = array_intersect($valid['roles'], self::DEPARTMENT_ROLES) ? $valid['department_id'] : null;
         $account->save();
         $account->syncRoles($valid['roles']);
 
@@ -59,8 +59,8 @@ class StaffProvisioningService
             'email' => [$account ? 'sometimes' : 'required', 'string', 'email', 'max:255', "ends_with:@{$domain}", Rule::unique(User::class)->ignore($account)],
             'roles'   => ['required', 'array', 'min:1'],
             'roles.*' => ['string', 'distinct', Rule::in(User::STAFF_ROLES)],
-            'study_program_id' => [Rule::requiredIf((bool) array_intersect($roles, self::PROGRAM_ROLES)), 'nullable', 'integer', Rule::exists('study_programs', 'id')->withoutTrashed()],
-            'department_id'    => [Rule::requiredIf((bool) array_intersect($roles, self::DEPARTMENT_ROLES)), 'nullable', 'integer', Rule::exists('departments', 'id')->withoutTrashed()],
+            'study_program_id' => ['bail', Rule::requiredIf((bool) array_intersect($roles, self::PROGRAM_ROLES)), 'nullable', 'uuid', Rule::exists('study_programs', 'id')->withoutTrashed()],
+            'department_id'    => ['bail', Rule::requiredIf((bool) array_intersect($roles, self::DEPARTMENT_ROLES)), 'nullable', 'uuid', Rule::exists('departments', 'id')->withoutTrashed()],
         ];
     }
 }

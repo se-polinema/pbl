@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('repositories', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
             $table->enum('provider', ['github', 'gitlab'])->default('github');
             $table->string('url');
             $table->string('default_branch')->default('main');

@@ -14,7 +14,7 @@ class AssignMemberRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['bail', 'required', 'uuid', 'exists:users,id'],
         ];
     }
 }

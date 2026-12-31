@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('cpmks', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('course_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('course_id')->constrained()->cascadeOnDelete();
             $table->string('code', 20);                // e.g. "CPMK-1"
             $table->string('description');
             $table->unsignedTinyInteger('sort_order')->default(0);
@@ -25,9 +25,9 @@ return new class extends Migration
 
         // CPL ↔ CPMK mapping
         Schema::create('cpmk_cpl', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('cpmk_id')->constrained('cpmks')->cascadeOnDelete();
-            $table->foreignId('cpl_id')->constrained('cpls')->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('cpmk_id')->constrained('cpmks')->cascadeOnDelete();
+            $table->foreignUuid('cpl_id')->constrained('cpls')->cascadeOnDelete();
             $table->timestamps();
 
             $table->unique(['cpmk_id', 'cpl_id']);

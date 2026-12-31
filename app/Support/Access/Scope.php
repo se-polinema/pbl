@@ -42,7 +42,7 @@ class Scope
     }
 
     /** Course lecturer of the block for a course id; false when the block does not bundle that course. */
-    public function teachesCourse(User $user, PblBlock $block, int $courseId): bool
+    public function teachesCourse(User $user, PblBlock $block, string $courseId): bool
     {
         $blockCourse = BlockCourse::where('pbl_block_id', $block->id)->where('course_id', $courseId)->first();
 

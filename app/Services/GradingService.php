@@ -39,7 +39,7 @@ class GradingService
         User    $evaluator,
         array   $scores,
         ?string $feedback = null,
-        ?int    $deliverableId = null
+        ?string $deliverableId = null
     ): Assessment {
         $scope = app(Scope::class);
 
@@ -135,7 +135,7 @@ class GradingService
      * Criteria without a CPMK count towards the total score only, and a CPMK
      * whose criteria all weigh 0 is not assessed.
      *
-     * @return array<int, float> CPMK id => score on a 0-100 scale
+     * @return array<string, float> CPMK id => score on a 0-100 scale
      */
     private function cpmkScoresOf(Assessment $assessment): array
     {

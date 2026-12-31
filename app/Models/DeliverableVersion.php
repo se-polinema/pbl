@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\DeliverableVersionStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class DeliverableVersion extends Model implements HasMedia
 {
-    use HasFactory, InteractsWithMedia;
+    use HasUuids, HasFactory, InteractsWithMedia;
 
     protected $fillable = [
         'deliverable_id', 'version', 'submitted_by_id', 'notes',

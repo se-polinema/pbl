@@ -17,7 +17,7 @@ class BlockCloneController extends Controller
         Gate::authorize('clone', $pblBlock);
 
         $request->validate([
-            'academic_term_id' => 'required|integer|exists:academic_terms,id',
+            'academic_term_id' => 'bail|required|uuid|exists:academic_terms,id',
             'name'             => 'nullable|string|max:255',
         ]);
 

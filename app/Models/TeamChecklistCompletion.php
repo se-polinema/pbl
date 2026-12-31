@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TeamChecklistCompletion extends Model
 {
-    use HasFactory;
+    use HasUuids, HasFactory;
 
     protected $fillable = ['checklist_item_id', 'team_id', 'completed_by_id', 'completed_at'];
 

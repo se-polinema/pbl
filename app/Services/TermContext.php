@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AcademicTerm;
+use App\Support\Uuid;
 
 /**
  * Per-request term resolver.
@@ -36,7 +37,7 @@ class TermContext
         if (! $this->resolved) {
             $this->resolved = true;
 
-            if ($id = session('active_term_id')) {
+            if ($id = Uuid::orNull(session('active_term_id'))) {
                 $this->term = AcademicTerm::find($id);
             }
 
@@ -50,7 +51,7 @@ class TermContext
         return $this->term;
     }
 
-    public function currentId(): ?int
+    public function currentId(): ?string
     {
         return $this->current()?->id;
     }

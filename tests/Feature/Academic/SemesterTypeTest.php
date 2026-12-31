@@ -4,11 +4,13 @@ use App\Enums\SemesterType;
 use App\Models\AcademicTerm;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
 
 function insertTerm(string $code, string $type): void
 {
     DB::table('academic_terms')->insert([
-        'code' => $code, 'name' => $code, 'semester_type' => $type, 'academic_year' => 2025,
+        'id' => (string) Str::uuid7(), 'code' => $code, 'name' => $code, 'semester_type' => $type, 'academic_year' => 2025,
         'start_date' => '2025-09-01', 'end_date' => '2026-01-31', 'is_active' => false,
     ]);
 }

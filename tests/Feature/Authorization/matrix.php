@@ -124,7 +124,7 @@ function authorizationMatrix(): array
         'deliverables.show' => $get(fn ($w) => route('deliverables.show', $w->deliverable), [...$reads, ...$team]),
         'deliverables.files.show' => $get(fn ($w) => route('deliverables.files.show', [$w->deliverable, $w->deliverableFile]), [...$reads, ...$team], function ($w) {
             Storage::fake('deliverables');
-            $w->deliverableFile = $w->deliverable->addMediaFromString('file')->usingFileName('file.txt')->toMediaCollection('deliverable_files')->id;
+            $w->deliverableFile = $w->deliverable->addMediaFromString('file')->usingFileName('file.txt')->toMediaCollection('deliverable_files')->uuid;
         }),
         'deliverables.store' => $post(fn ($w) => route('deliverables.store', $w->team), $team, fn ($w) => ['milestone_id' => $w->defenseMilestone->id, 'title' => 'd']),
         'deliverables.revision' => $post(fn ($w) => route('deliverables.revision', $w->deliverable), $reviewers, fn () => ['reason' => 'r']),

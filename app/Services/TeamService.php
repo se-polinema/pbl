@@ -36,7 +36,7 @@ class TeamService
         }
         $maxMembers = $data['max_members'] ?? $maxMembers;
 
-        $slug = Str::slug($data['name']) . '-' . $block->id . '-' . Str::random(4);
+        $slug = Str::limit(Str::slug($data['name']), 200, '') . '-' . Str::lower(Str::random(8));
 
         $team = Team::create([
             'pbl_block_id' => $block->id,

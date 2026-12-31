@@ -176,7 +176,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('/teams/{team}/deliverables', [DeliverableController::class, 'store'])->name('deliverables.store');
     Route::get('/deliverables/{deliverable}', [DeliverableController::class, 'show'])->name('deliverables.show');
     Route::get('/deliverables/{deliverable}/files/{file}', [DeliverableFileController::class, 'show'])
-        ->whereNumber('file')->name('deliverables.files.show');
+        ->whereUuid('file')->name('deliverables.files.show');
 
     // Rubrics
     Route::get('/blocks/{block}/rubrics', [RubricController::class, 'index'])->name('rubrics.index');
@@ -199,7 +199,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereUuid('id')->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     // Peer / Self / Reflection

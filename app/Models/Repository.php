@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\GitHost;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Repository extends Model
 {
-    use HasFactory;
+    use HasUuids, HasFactory;
 
     protected $fillable = ['team_id', 'provider', 'url', 'default_branch', 'token'];
 

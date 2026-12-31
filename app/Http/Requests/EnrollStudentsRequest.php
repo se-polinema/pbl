@@ -16,7 +16,7 @@ class EnrollStudentsRequest extends FormRequest
     {
         return [
             'student_ids'   => 'required|array|min:1',
-            'student_ids.*' => 'exists:users,id',
+            'student_ids.*' => 'bail|uuid|exists:users,id',
             'class_name'    => 'nullable|string|max:20',
         ];
     }

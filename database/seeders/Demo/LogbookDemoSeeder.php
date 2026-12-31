@@ -141,7 +141,8 @@ class LogbookDemoSeeder extends Seeder
             return $status === LogbookStatus::Draft ? $logbook : $service->submit($logbook);
         });
 
-        $reviewer = $world->lecturerFor($key, $team->id % 3);
+        // Spreads the teams of a block over its course lecturers.
+        $reviewer = $world->lecturerFor($key, array_search($team, $world->teams[$key], true) % 3);
 
         match ($status) {
             LogbookStatus::Verified => $world->at($written->copy()->addDays(3), $reviewer, fn () => $service->verify($logbook, $reviewer)),

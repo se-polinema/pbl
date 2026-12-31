@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('contributions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('milestone_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('milestone_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('scope')->default('overall'); // 'overall' or 'per_milestone'
             $table->decimal('logbook_hours', 6, 2)->default(0);
             $table->unsignedSmallInteger('verified_commits')->default(0);

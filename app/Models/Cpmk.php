@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\UuidPivot;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Cpmk extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasUuids, HasFactory, SoftDeletes;
 
     protected $fillable = ['course_id', 'code', 'description', 'sort_order'];
 
@@ -22,7 +24,7 @@ class Cpmk extends Model
 
     public function cpls(): BelongsToMany
     {
-        return $this->belongsToMany(Cpl::class, 'cpmk_cpl');
+        return $this->belongsToMany(Cpl::class, 'cpmk_cpl')->using(UuidPivot::class);
     }
 
     public function attainments(): HasMany

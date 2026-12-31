@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\Uuid;
 
 class TeamController extends Controller
 {
@@ -32,7 +33,7 @@ class TeamController extends Controller
         Gate::authorize('viewAny', Team::class);
 
         $user    = $request->user();
-        $blockId = $request->query('block_id');
+        $blockId = Uuid::orFail($request->query('block_id'));
         $termId  = app(\App\Services\TermContext::class)->currentId();
 
         $teams = Team::with(['block', 'project', 'leader.user'])
@@ -75,7 +76,7 @@ class TeamController extends Controller
 
     public function create(Request $request): Response
     {
-        $block = PblBlock::findOrFail($request->query('block_id'));
+        $block = PblBlock::findOrFail(Uuid::orFail($request->query('block_id')));
 
         Gate::authorize('create', [Team::class, $block]);
 
@@ -215,7 +216,7 @@ class TeamController extends Controller
     {
         Gate::authorize('transferLeadership', $team);
 
-        $newLeader = User::findOrFail($request->input('user_id'));
+        $newLeader = User::findOrFail(Uuid::orFail($request->input('user_id')));
 
         try {
             $this->teamService->transferLeadership($team, $newLeader);

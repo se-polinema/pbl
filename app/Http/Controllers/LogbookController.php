@@ -64,7 +64,7 @@ class LogbookController extends Controller
         Gate::authorize('create', [Logbook::class, $team]);
 
         $data = $request->validate([
-            'milestone_id' => 'required|integer',
+            'milestone_id' => 'bail|required|uuid',
             'week'         => 'required|integer|min:1|max:16',
             'activity'     => 'required|string',
             'hours'        => 'required|numeric|min:0.5|max:24',

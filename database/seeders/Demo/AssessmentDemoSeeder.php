@@ -50,7 +50,7 @@ class AssessmentDemoSeeder extends Seeder
         return $block->courses()->orderBy('courses.id')->get()->map(function ($course) use ($block) {
             $cpmks = $course->cpmks()->orderBy('sort_order')->get();
 
-            $criterion = fn (string $id, string $name, int $weight, int $cpmkId) => [
+            $criterion = fn (string $id, string $name, int $weight, string $cpmkId) => [
                 'id'      => $id,
                 'name'    => $name,
                 'cpmk_id' => $cpmkId,
@@ -144,7 +144,7 @@ class AssessmentDemoSeeder extends Seeder
         }
     }
 
-    private function rating(DemoWorld $world, int $userId): array
+    private function rating(DemoWorld $world, string $userId): array
     {
         [$contribution, $communication, $quality] = match ($userId) {
             $world->strongStudent()->id => [4, 4, 4],

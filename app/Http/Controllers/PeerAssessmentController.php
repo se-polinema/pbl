@@ -48,7 +48,7 @@ class PeerAssessmentController extends Controller
         Gate::authorize('submit', [PeerAssessment::class, $team]);
 
         $data = $request->validate([
-            'evaluatee_id'           => 'required|integer|exists:users,id',
+            'evaluatee_id'           => 'bail|required|uuid|exists:users,id',
             'responses.contribution'  => 'required|integer|between:1,4',
             'responses.communication' => 'required|integer|between:1,4',
             'responses.quality'       => 'required|integer|between:1,4',

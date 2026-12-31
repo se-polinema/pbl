@@ -16,10 +16,10 @@ class SemesterController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $request->validate([
-            'term_id' => ['required', 'integer', 'exists:academic_terms,id'],
+            'term_id' => ['bail', 'required', 'uuid', 'exists:academic_terms,id'],
         ]);
 
-        session(['active_term_id' => (int) $request->integer('term_id')]);
+        session(['active_term_id' => $request->input('term_id')]);
 
         return back();
     }
