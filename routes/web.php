@@ -63,6 +63,13 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
+// The living reference of Components/ui (PRD-06, DS-20). Unnamed, so no browser is told about it.
+Route::get('/_ui', function () {
+    abort_unless(app()->environment('local'), 404);
+
+    return Inertia\Inertia::render('Dev/Ui');
+});
+
 // Signed-in users of every role. Each action authorizes itself through a policy
 // (PRD-02); role middleware below is only the second line of defense.
 // `verified` only ever holds back partners, the one group that confirms by mail.

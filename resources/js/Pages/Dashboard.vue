@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatCard from '@/Components/StatCard.vue';
 import DashboardSection from '@/Components/DashboardSection.vue';
 import ActionItem from '@/Components/ActionItem.vue';
-import OversightOverview from '@/Components/OversightOverview.vue';
+import StaffDashboard from '@/Components/Dashboard/StaffDashboard.vue';
 import {
     Users, Boxes, ClipboardCheck, BookOpen, FileCheck, Bell,
     AlertCircle, Calendar, CheckCircle2, Clock, TrendingUp,
@@ -51,22 +51,28 @@ const totalPendingActions = computed(() => {
     return (a.logbooksToVerify ?? 0) + (a.gatesToApprove ?? 0)
         + (a.deliverablesUnderReview ?? 0) + (a.proposalsToReview ?? 0);
 });
-
-// ── Staff helpers ─────────────────────────────────────────────────────────
-const blockStats = computed(() => props.staff?.blockSummary ?? null);
 </script>
 
 <template>
     <Head title="Dashboard" />
 
     <AuthenticatedLayout>
-        <template #header>
+        <StaffDashboard
+            v-if="isStaff && !isStudent"
+            :role-label="roleLabel"
+            :recent-notifications="recentNotifications"
+            :approver="approver"
+            :staff="staff"
+            :oversight="oversight"
+        />
+
+        <template v-if="!isStaff || isStudent" #header>
             <div class="flex items-center gap-2">
                 <h2 class="text-base font-semibold text-gray-700 dark:text-gray-200">Dashboard</h2>
             </div>
         </template>
 
-        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div v-if="!isStaff || isStudent" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
         <!-- ── Greeting ──────────────────────────────────────────────── -->
         <div class="mb-6">
@@ -346,38 +352,6 @@ const blockStats = computed(() => props.staff?.blockSummary ?? null);
                     <div v-else class="flex flex-col items-center py-6 text-center">
                         <Calendar :size="32" class="mb-2 text-gray-300 dark:text-gray-600" />
                         <p class="text-sm text-gray-500 dark:text-gray-400">No upcoming consultations.</p>
-                    </div>
-                </DashboardSection>
-            </div>
-
-            <OversightOverview v-if="oversight" class="mt-6" :oversight="oversight" />
-
-            <!-- Attainment of the coordinated block -->
-            <div v-if="isStaff && blockStats" class="mt-6">
-                <DashboardSection title="Block Attainment">
-                    <div v-if="blockStats.avg_cpl_score != null">
-                        <div class="mb-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                            <span>Avg CPL Score</span>
-                            <span>{{ Math.round(blockStats.avg_cpl_score) }}%</span>
-                        </div>
-                        <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-                            <div
-                                class="h-full rounded-full bg-indigo-500 transition-all duration-700"
-                                :style="{ width: Math.min(blockStats.avg_cpl_score, 100) + '%' }"
-                            />
-                        </div>
-                    </div>
-                    <div v-if="blockStats.avg_cpmk_score != null" class="mt-3">
-                        <div class="mb-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                            <span>Avg CPMK Score</span>
-                            <span>{{ Math.round(blockStats.avg_cpmk_score) }}%</span>
-                        </div>
-                        <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-                            <div
-                                class="h-full rounded-full bg-green-500 transition-all duration-700"
-                                :style="{ width: Math.min(blockStats.avg_cpmk_score, 100) + '%' }"
-                            />
-                        </div>
                     </div>
                 </DashboardSection>
             </div>

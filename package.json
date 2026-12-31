@@ -5,6 +5,7 @@
     "scripts": {
         "build": "vite build && vite build --ssr",
         "dev": "vite",
+        "lint:ui": "node scripts/lint-ui.mjs",
         "test:js": "node --test resources/js/lib/*.test.js"
     },
     "devDependencies": {
@@ -21,8 +22,9 @@
         "vue": "^3.4.0"
     },
     "dependencies": {
-        "@fontsource-variable/figtree": "^6.0.1",
+        "@fontsource-variable/source-sans-3": "^6.0.2",
         "@lucide/vue": "^1.98.0",
-        "axios": "^1.18.1"
+        "axios": "^1.18.1",
+        "reka-ui": "^2.13.2"
     }
 }

@@ -59,7 +59,7 @@ watch(() => page.url, () => { showSidebar.value = false; });
         </Transition>
 
         <!-- ── Main content area ────────────────────────────────────────── -->
-        <div class="flex flex-1 flex-col lg:pl-64">
+        <div class="flex min-w-0 flex-1 flex-col lg:pl-64">
 
             <!-- Topbar -->
             <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-gray-200 bg-white/80 px-4 shadow-sm backdrop-blur-sm sm:px-6 dark:border-gray-700/60 dark:bg-gray-800/80">
