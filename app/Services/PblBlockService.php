@@ -103,6 +103,37 @@ class PblBlockService
             ->values();
     }
 
+    /**
+     * Moves an enrolled student to another class of the block. A team belongs
+     * to one class, so a student who is in a team of this block must leave it
+     * first.
+     */
+    public function moveToClass(Enrollment $enrollment, ClassGroup $classGroup): void
+    {
+        if (! $classGroup->fits($enrollment->pblBlock)) {
+            throw new \DomainException('Kelas tidak sesuai dengan program studi dan semester blok ini.');
+        }
+
+        if ($enrollment->class_group_id === $classGroup->id) {
+            return;
+        }
+
+        $inTeam = \App\Models\Team::where('pbl_block_id', $enrollment->pbl_block_id)
+            ->whereHas('members', fn ($q) => $q->where('user_id', $enrollment->user_id))
+            ->exists();
+
+        if ($inTeam) {
+            throw new \DomainException('Keluarkan mahasiswa dari tim sebelum memindahkan kelas.');
+        }
+
+        $from = $enrollment->classGroup->name;
+        $enrollment->update(['class_group_id' => $classGroup->id]);
+
+        activity()->performedOn($enrollment)
+            ->withProperties(['from' => $from, 'to' => $classGroup->name])
+            ->log('enrollment class changed');
+    }
+
     public function enrollStudents(PblBlock $block, array $studentIds, ClassGroup $classGroup): void
     {
         if (! $classGroup->fits($block)) {

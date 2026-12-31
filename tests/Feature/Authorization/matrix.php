@@ -50,6 +50,7 @@ function authorizationMatrix(): array
         'blocks.store' => $post(fn () => route('blocks.store'), ['admin', 'kaprodi', 'coordinator'], $blockData),
         'blocks.show' => $get(fn ($w) => route('blocks.show', $w->block), [...$reads, ...$enrolled]),
         'blocks.enroll' => $post(fn ($w) => route('blocks.enroll', $w->block), $blockSetup, fn ($w) => ['student_ids' => [$w->outsider->id], 'class_group_id' => $w->classGroup->id]),
+        'blocks.enrollments.class' => $row('PATCH', fn ($w) => route('blocks.enrollments.class', [$w->block, $w->block->enrollments()->firstOrFail()]), $blockSetup, fn ($w) => ['class_group_id' => $w->classGroup->id]),
         'students.import' => $get(fn ($w) => route('students.import', $w->block), $blockSetup),
         'students.import.post' => $post(fn ($w) => route('students.import.post', $w->block), $blockSetup, fn () => [
             'file' => UploadedFile::fake()->createWithContent('students.csv', "nim,name\n999,Someone\n"),

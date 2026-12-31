@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
@@ -15,6 +15,18 @@ const enrollForm = useForm({
     student_ids: [],
     class_group_id: null,
 });
+
+const moveError = ref(null);
+function moveClass(enrollment, event) {
+    moveError.value = null;
+    router.patch(route('blocks.enrollments.class', [props.block.id, enrollment.id]), { class_group_id: event.target.value }, {
+        preserveScroll: true,
+        onError: (errors) => {
+            moveError.value = errors.class_group_id;
+            event.target.value = enrollment.class_group_id;
+        },
+    });
+}
 
 const search = ref('');
 const matches = computed(() => {
@@ -190,10 +202,15 @@ function submitEnroll(blockId) {
                         <p v-for="(message, field) in enrollForm.errors" :key="field" class="mt-2 text-xs text-red-600">{{ message }}</p>
                         <p v-if="!classGroups.length" class="mt-2 text-xs text-gray-500">This program and term have no class yet. Import students to create one, or ask the program coordinator.</p>
                     </div>
+                    <p v-if="moveError" role="alert" class="border-b px-6 py-2 text-sm text-red-600">{{ moveError }}</p>
                     <ul class="divide-y">
                         <li v-for="e in block.enrollments" :key="e.id" class="flex items-center justify-between px-6 py-3 text-sm">
                             <span>{{ e.user?.name }}</span>
-                            <span class="text-gray-500">{{ e.class_group?.name }}</span>
+                            <select v-if="can.enroll" :value="e.class_group_id" @change="moveClass(e, $event)"
+                                :aria-label="`Class of ${e.user?.name}`" class="w-32 rounded-md border-gray-300 py-1 text-sm">
+                                <option v-for="classGroup in classGroups" :key="classGroup.id" :value="classGroup.id">{{ classGroup.name }}</option>
+                            </select>
+                            <span v-else class="text-gray-500">{{ e.class_group?.name }}</span>
                         </li>
                     </ul>
                 </div>

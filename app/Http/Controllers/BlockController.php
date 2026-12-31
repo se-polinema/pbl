@@ -7,7 +7,9 @@ use App\Http\Resources\User\UserPresenter;
 use App\Http\Requests\EnrollStudentsRequest;
 use App\Http\Requests\StoreBlockRequest;
 use App\Models\AcademicTerm;
+use App\Http\Requests\MoveEnrollmentClassRequest;
 use App\Models\ClassGroup;
+use App\Models\Enrollment;
 use App\Models\Course;
 use App\Models\PblBlock;
 use App\Models\Project;
@@ -121,5 +123,16 @@ class BlockController extends Controller
         );
 
         return back()->with('success', count($validated['student_ids']) . ' student(s) enrolled.');
+    }
+
+    public function moveClass(MoveEnrollmentClassRequest $request, PblBlock $block, Enrollment $enrollment): \Illuminate\Http\RedirectResponse
+    {
+        try {
+            $this->blockService->moveToClass($enrollment, ClassGroup::findOrFail($request->validated('class_group_id')));
+        } catch (\DomainException $e) {
+            return back()->withErrors(['class_group_id' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Class changed.');
     }
 }
