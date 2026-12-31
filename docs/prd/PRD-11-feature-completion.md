@@ -46,7 +46,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 - FEAT-3: On linking, the system verifies access by calling the provider and shows a clear error if the repository is unreachable.
 - FEAT-4: Each student can register one or more git identities (username and commit email) on their profile; an identity email can belong to only one user.
 - FEAT-5: A scheduled job synchronizes commits of each linked repository of running blocks into `commits`, attributing each commit to a team member by registered identity; unattributed commits are listed for the team to resolve.
-- FEAT-6: Logbook evidence of type commit is verified against synchronized commits; verification runs in a queued job, not inside the logbook submission request.
+- FEAT-6: Logbook evidence of type commit, attached to a daily activity entry (PRD-14), is verified against synchronized commits; verification runs in a queued job, not inside the logbook submission request.
 - FEAT-7: Provider calls use a timeout and handle rate limiting with retry and backoff.
 - FEAT-8: The team hub Overview shows repository status, last synchronization time and commit counts per member; lecturers of the block see the same.
 - FEAT-9: When a block requires git evidence (FEAT-37), a team without a linked repository is flagged on the team hub, the lecturer queue and the coordinator dashboard.
@@ -103,7 +103,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 
 ### G. Lecturer activity insight
 
-- FEAT-42: The following lecturer actions are recorded as activity events with actor, block, team where applicable and timestamp: logbook verified or rejected, deliverable accepted, rejected or sent for revision, milestone feedback given, gate decided, consultation held, assessment graded, defense score submitted, expo assessment submitted, milestone survey completed.
+- FEAT-42: The following lecturer actions are recorded as activity events with actor, block, team where applicable and timestamp: logbook reviewed (each review of a weekly logbook, with or without decision; PRD-14), deliverable accepted, rejected or sent for revision, milestone feedback given, gate decided, consultation held, assessment graded, defense score submitted, expo assessment submitted, milestone survey completed.
 - FEAT-43: A report per block lists each lecturer of the block with counts per action type, the median response time from submission to lecturer action for logbooks and deliverables, and the date of last activity.
 - FEAT-44: The report is visible to program_coordinator, kaprodi and kajur within their scope; a lecturer sees only their own row; students and partners cannot access it.
 - FEAT-45: The report can be filtered by term, block and date range and exported to Excel with formula-injection-safe cells.
@@ -111,7 +111,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 
 ### H. Admin dashboard
 
-- FEAT-47: An admin sees a dashboard with staff accounts that are incomplete (no program or department) or have never signed in, settings status (SIAKAD login, originality provider, mail), failed queued jobs, last student import result and recent audit-log events.
+- FEAT-47: An admin sees a dashboard with staff accounts that are incomplete (no program or department) or have never signed in, settings status (SIAKAD login, originality provider, mail), failed queued jobs, time of the last reminder dispatcher run (PRD-15), last student import result and recent audit-log events.
 - FEAT-48: An admin-only user never sees the "No role assigned" message.
 
 ## Acceptance criteria

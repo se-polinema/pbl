@@ -55,7 +55,7 @@ All seven actors of PRD-00: student, lecturer, program_coordinator, kaprodi, kaj
 - AUTH-12: "Enrolled" means an `Enrollment` row links the student to the block.
 - AUTH-13: A program coordinator's and kaprodi's scope is the blocks of their own study program; a kajur's scope is the blocks of study programs in their own department. A lecturer who is the block's coordinator (`pbl_blocks.coordinator_id` or `block_lecturers.is_coordinator`) has the coordinator column's permissions for that block only.
 - AUTH-14: A partner's scope is the projects that name them as partner and the teams working on those projects.
-- AUTH-15: Admin has no `Gate::before` bypass. Admin may read everything and may perform platform and reference-data actions (accounts, settings, audit log, student import, academic reference data, showcase curation), and is denied every academic decision: verifying or rejecting logbooks, accepting or rejecting deliverables, deciding gates, opening or closing milestones, creating or editing rubrics, grading, defense scoring and verdicts, approving proposals, finalizing OBE reports, waiving obligations, and all personal submissions.
+- AUTH-15: Admin has no `Gate::before` bypass. Admin may read everything and may perform platform and reference-data actions (accounts, settings, audit log, student import, academic reference data, showcase curation), and is denied every academic decision: reviewing logbooks, accepting or rejecting deliverables, deciding gates, opening or closing milestones, creating or editing rubrics, grading, defense scoring and verdicts, approving proposals, finalizing OBE reports, waiving obligations, and all personal submissions.
 - AUTH-16: When a coordinator enters data on behalf of a passive partner, the record stores `entered_by` and the action is authorized as a coordinator action on the block.
 - AUTH-17: Every policy method for a write action in a block consults the obligation gate of PRD-13 once that module exists.
 
@@ -95,9 +95,13 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 | **Consultation** | List (`ConsultationController@index`) | T | BL | P | P | D | Y | - |
 | | Request or schedule (`@store`) | T (request) | BL (schedule) | P | - | - | Y | - |
 | | Mark held, cancel (`@hold`, `@cancel`) | - (cancel own request only) | BL, own consultation | P | - | - | Y | - |
-| **Logbook** | List (`LogbookController@index`) | own entries; T sees teammates' status only | BL | P | P | D | Y | - |
-| | Create, add evidence, submit (`@store`, `@addEvidence`, `@submit`) | own | - | - | - | - | - | - |
-| | Verify, reject (`@verify`, `@reject`) | - | BL | - | - | - | Y | - |
+| **Logbook** (PRD-14) | List (`LogbookController@index`) | own entries; T sees teammates' weekly status only | BL | P | P | D | Y | - |
+| | Add or edit own activity, day mark and evidence; submit or resubmit own week | own | - | - | - | - | - | - |
+| | Add review: comment, approve, request revision | - | BL | P (as block lecturer only) | - | - | - | - |
+| | Edit own review; close own revision request | - | own review | - | - | - | - | - |
+| | Close a stale revision request; reopen a closed week; mark days or weeks without scheduled activity | - | - | P | - | - | - | - |
+| **Reminders** (PRD-15) | Send a manual reminder for an outstanding item | - | BL | P | - | - | - | - |
+| | Read reminder log | - | - | P | - | - | Y | - |
 | **Repository** (PRD-11) | Link or change repository | TL | BL | P | - | - | Y | - |
 | | Register own git identity | own | - | - | - | - | - | - |
 | **Deliverable** | List, view (`DeliverableController@index`, `@show`) | T | BL | P | P | D | Y | PR |
@@ -157,7 +161,7 @@ Confirmed by the owner: logbook verification, gate decisions and deliverable rev
 - The route-coverage test passes and fails when a new unprotected route is added (AUTH-2).
 - `php artisan route:list` shows `role:` middleware on every staff and admin route (AUTH-3).
 - For every `Y`-with-scope cell in the matrix that corresponds to an existing route there is a test asserting 403 for (a) a role marked `-` and (b) the right role outside the scope (other team, other block, other program) (AUTH-9 to AUTH-14).
-- Named regression tests exist and pass: a student cannot accept a deliverable; a student cannot verify a logbook; a student cannot set a defense verdict or score; a student cannot create or update a rubric; a role-less user cannot import students; a student cannot read another team's assessments or contributions; a non-admin cannot read the audit log; a lecturer of block A cannot verify a logbook in block B.
+- Named regression tests exist and pass: a student cannot accept a deliverable; a student cannot review a logbook; a student cannot set a defense verdict or score; a student cannot create or update a rubric; a role-less user cannot import students; a student cannot read another team's assessments or contributions; a non-admin cannot read the audit log; a lecturer of block A cannot review a logbook in block B; a student cannot add a logbook review; a lecturer cannot edit another lecturer's review.
 - Requests with a `{milestone}` that does not belong to `{team}`'s block return 404 (AUTH-4).
 - Inertia responses for Team, Block, Deliverable and Logbook pages include a `can` object, asserted in tests (AUTH-7).
 - The 200 existing tests still pass, updated only where they relied on missing authorization.
@@ -215,6 +219,7 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
 - Defense verdict by a coordinator; no panel chair.
 - Showcase comments require login; claps stay anonymous and throttled.
 - After a team is active, only a block lecturer or coordinator changes membership, with a logged reason.
+- Logbook review replaces verify and reject: any block lecturer adds a review; only its author edits it or closes its revision request; a coordinator closes stale requests and reopens weeks (PRD-14).
 
 ## Open questions
 

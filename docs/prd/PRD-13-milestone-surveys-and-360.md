@@ -104,7 +104,7 @@ Blocked write actions for a **student** with pending obligations in the block:
 
 | Area | Blocked actions |
 |---|---|
-| Logbook | Create or edit a logbook entry, add evidence, submit a logbook |
+| Logbook | Add or edit an activity, a day mark or evidence; submit or resubmit a weekly logbook (PRD-14) |
 | Deliverables | Submit a deliverable, upload a new version, respond to a revision request |
 | Tasks | Create, edit, move, assign or delete a task |
 | Milestones | Toggle a checklist item |
@@ -118,7 +118,7 @@ Blocked write actions for a **lecturer** with pending obligations in the block:
 
 | Area | Blocked actions |
 |---|---|
-| Logbook | Verify or reject a logbook |
+| Logbook | Add a review to a weekly logbook; close a revision request (PRD-14) |
 | Deliverables | Accept, reject or request revision |
 | Milestones | Give milestone feedback, decide a gate |
 | Consultations | Schedule a consultation, mark it held or cancelled |
@@ -157,7 +157,7 @@ Because obligations exist only for closed milestones, work inside a milestone is
 
 ### Notifications and surfaces
 
-- SURV-43: When obligations are created, each obligated user receives a notification linking to the pending-obligations page; a reminder is sent two days before the due date and on the due date if still pending.
+- SURV-43: When obligations are created, each obligated user receives a notification linking to the pending-obligations page; reminders follow while the obligation is pending. Timing, channels, digests and preferences are defined in PRD-15.
 - SURV-44: The pending-obligations page lists, per block and milestone, each pending form with a direct link, and is reachable from the sidebar with a count.
 - SURV-45: The student and lecturer dashboards show pending obligations at the top of the work queue.
 - SURV-46: The block hub has a Surveys tab showing, per milestone, the attached templates, due dates, completion rate per audience, the list of pending people (subject to SURV-39) and waivers.

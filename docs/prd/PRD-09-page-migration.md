@@ -99,7 +99,7 @@ The layout resolver of PRD-07 NAV-1 keys on `Identity/Auth/` and `Showcase/Publi
 
 **Step 2: Dashboards**
 
-- [ ] `Dashboard/Student`, `Lecturer`, `Coordinator`, `Head`, `Admin` (PRD-07 work queues); `Dashboard/Partner` arrives with PRD-11
+- [ ] `Dashboard/Student`, `Lecturer`, `Coordinator`, `Head`, `Admin` (PRD-07 "To complete" list with action shortcuts and quick actions); `Dashboard/Partner` arrives with PRD-11
 - [ ] Delete `Dashboard.vue` and `StatCard.vue`
 
 **Step 3: Blocks and projects**
@@ -120,7 +120,7 @@ The layout resolver of PRD-07 NAV-1 keys on `Identity/Auth/` and `Showcase/Publi
 
 **Step 5: Evidence and submissions**
 
-- [ ] `Logbook/Index` (weekly view, status per week, evidence list, verification actions for lecturers)
+- [ ] `Logbook/Index` (week strip with status and late marks; day-grouped activities with quick-add and one-click "no PBL activity"; evidence per activity; review thread with reviewer names and versions; PRD-14)
 - [ ] `Deliverables/Index`, `Deliverables/Show` (version history, revision request, accept and reject dialogs)
 - [ ] `Originality/Show` (`report_url` rendered only when it is an `https:` URL, per PRD-04)
 

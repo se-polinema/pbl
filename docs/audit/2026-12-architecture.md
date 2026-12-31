@@ -163,3 +163,6 @@ One flat `auth` group covers lines 55 to 220. No route uses role or permission m
 | Run | `User.php:87` | `activeTeam()` filters on status `setup`; the enum is `forming, active, completed`, so students in forming teams see no team |
 | Read | `TaskController.php:68` | Skips the membership check in `TaskService::assign` |
 | Read | `ContributionController.php:20-39` | State change on GET |
+| Read | `LogbookService.php:89-98` | `reject` has no status check, so a verified logbook can be rejected afterwards; a rejected logbook can never be resubmitted because `submit` accepts only `draft` |
+| Read | `create_logbooks_table` migration, `LogbookController.php:36-41` | No unique constraint on student and week, and `week` is a typed number 1 to 16 unrelated to dates; duplicates and backfilling are undetectable |
+| Read | `routes/console.php`, `app/Notifications/` | Nothing is scheduled and only two notifications exist (database channel); no reminder of any due item |

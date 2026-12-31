@@ -71,7 +71,7 @@ An industry partner is in one of two modes:
 
 ### Stage 4: Execution
 
-- PROC-14: Each student submits one individual logbook entry per week of the block.
+- PROC-14: Each student records PBL activities per day and submits them as one weekly logbook per week of the block. A day without PBL activity (a full day of classes, illness and similar) is marked as such with a reason. Late recording is allowed and flagged. Details are in PRD-14.
 - PROC-15: Each milestone defines deliverables that the team must submit; a milestone gate cannot pass for a team while a required deliverable is missing or not accepted.
 - PROC-16: Each team records at least the block's configured minimum number of held consultations.
 - PROC-17: Each team links a git repository; commits from members' registered git identities count as evidence of individual contribution.
@@ -79,7 +79,7 @@ An industry partner is in one of two modes:
 
 ### Stage 5: Review
 
-- PROC-19: Logbooks are verified or rejected by a lecturer of the block.
+- PROC-19: Weekly logbooks are reviewed by the lecturers of the block as equals: each may comment and may approve or request revision, and all reviews are kept. A week is verified when at least one lecturer approved it and no revision request is open; a revision request is followed by resubmission.
 - PROC-20: Deliverables are reviewed (accept, reject, request revision) by any lecturer of the block; a deliverable belongs to a milestone, not to a course. Grading it is separate (PROC-26).
 - PROC-21: Milestone gates are decided by a lecturer of the block; milestones are opened and closed by a coordinator. "Coordinator" means the `program_coordinator` of the block's study program or the lecturer flagged as coordinator of that block; both have the same powers for that block.
 - PROC-21a: Kaprodi approves projects, creates and configures blocks and finalizes OBE reports, and otherwise only reads within the study program; kajur only reads within the department; admin manages the platform and reads everything but takes no academic decision (no verifying, accepting, gate decision, grading, scoring or verdict).
@@ -133,7 +133,9 @@ Values are the enum values in the migrations, each matched to its table on 2026-
 | Milestone (`milestones.status`) | `upcoming`, `open`, `closed` | Verified in migration. Flags: `is_gate`, `is_proposal`, `is_defense`, `approval_required`. |
 | Milestone gate (`milestone_gates.status`) | `pending`, `approved`, `rejected` | Verified in migration. |
 | Milestone feedback (`milestone_feedbacks.status`) | `open`, `acknowledged`, `resolved` | Verified in migration. |
-| Logbook | `draft`, `submitted`, `verified`, `rejected` | |
+| Logbook (weekly) | `draft`, `submitted`, `needs_revision`, `verified` | Today `draft`, `submitted`, `verified`, `rejected`; changed by PRD-14. Derived from reviews. |
+| Logbook review decision | `approve`, `request_revision` | Optional; a review may be a comment only. |
+| No-activity day reason | `full_class_day`, `sick`, `leave`, `other` | PRD-14. |
 | Logbook evidence verification | `pending`, `verified`, `failed`, `manual` | Evidence types: `git_commit`, `file`, `url`, `task_ref`. |
 | Deliverable (`deliverables.status`) | `draft`, `submitted`, `under_review`, `revision_requested`, `accepted`, `rejected` | Verified in migration. Version: `submitted`, `revision_requested`, `accepted`, `rejected`. Revision request: `open`, `addressed`, `closed`. |
 | Task column | `todo`, `in_progress`, `review`, `done` | |
@@ -191,16 +193,19 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
 - The contribution formula stays: 0.5 peer + 0.2 self + 0.3 activity, activity = logbook hours + 2 x verified commits + 3 x tasks done, clamped to 0.5 to 1.5; the numbers move to configuration.
 - Expo and partner scores are feedback only.
 - The progress gate is hard for lecturers as well as students, and a team cannot submit a deliverable while any member has a pending survey or 360.
+- The logbook is recorded daily and submitted weekly; late recording is allowed and flagged; a day without PBL activity is marked with a reason (PRD-14).
+- Lecturers review weekly logbooks as equals, with several reviews per week; rejection becomes revise and resubmit (PRD-14).
+- Users are reminded of what they still have to complete (PRD-15).
 
 ## Open questions
 
 1. (Decided: the current contribution formula is kept; see Decisions.)
 2. (Decided: expo scores are feedback only.)
-3. How many missing logbook weeks are tolerated before the contribution factor is reduced, and by how much?
+3. (Shown to lecturers but not penalized for now; see PRD-14 open question 3.) How many missing logbook weeks are tolerated before the contribution factor is reduced, and by how much?
 4. (Decided: any block lecturer verifies logbooks, decides gates and reviews deliverables; only the course's lecturer grades with that course's rubric.)
 5. How is an active partner account created? (Assumed: invitation by the coordinator.)
 6. (Decided: the acronyms stay.)
-7. Is the weekly logbook required in weeks with no scheduled activity (holidays, exam weeks)?
+7. (Decided: no. The coordinator marks such weeks or days on the block calendar; PRD-14 LOG-19.)
 8. Who decides a milestone gate when several lecturers of the block disagree?
 9. (Decided, see PROC-21.) The schema has a per-block coordinator (`pbl_blocks.coordinator_id`, `block_lecturers.is_coordinator`) besides the `program_coordinator` role. Which of the two approves projects, opens milestones and grants waivers? (PRD-02 assumes: the `program_coordinator` of the study program, and the block's coordinator lecturer for that block.)
 10. (Decided: unused legacy, dropped in PRD-11.) `projects.mentor_id` exists although the agreed process has no per-team mentor. Is it the industry mentor's account, a supervising lecturer, or unused? (Assumed: partner contact; no lecturer mentor.)

@@ -27,6 +27,8 @@ Change plans for PBL Polinema, written December 2026 after the audit in `docs/au
 | [PRD-11](PRD-11-feature-completion.md) | Repository linking, file upload, industry partner, block configuration, lecturer activity | 00, 02, 05 |
 | [PRD-12](PRD-12-demo-seed-data.md) | Demo data covering every feature, status and role | 01; extended by each later PRD |
 | [PRD-13](PRD-13-milestone-surveys-and-360.md) | Milestone surveys, mandatory 360 assessment, progress gate | 00, 02, 05 |
+| [PRD-14](PRD-14-logbook-daily-and-multi-review.md) | Daily logbook, no-activity days, late flags, weekly review by several lecturers | 00, 02, 05 |
+| [PRD-15](PRD-15-reminders.md) | Reminders for everything a user still has to complete | 05, 07, 13, 14 |
 
 ## Order of work
 
@@ -36,7 +38,7 @@ Change plans for PBL Polinema, written December 2026 after the audit in `docs/au
 | 1. Close the holes | 02, 03, 04 | Any logged-in user can currently change grades and read everything; this cannot wait for the restructure |
 | 2. Restructure | 05 | Policies and authorization tests from phase 1 are the safety net for moving code. Starts only after PRD-11 and PRD-13 are designed; new modules are built in module form first |
 | 3. Interface | 06, 07, 08, then 09 | Foundation can start alongside phase 2; page migration follows module names |
-| 4. New capability | 10, 11, 13 | Built inside the new modules with the new components |
+| 4. New capability | 10, 11, 13, 14, 15 | Built inside the new modules with the new components |
 
 ## Commitment
 

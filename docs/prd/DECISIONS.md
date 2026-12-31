@@ -63,6 +63,23 @@ Decisions taken by the product owner in the review session of 2026-12-31. Each i
 | D24 | `semester_type` values become `odd` and `even`. `Cpl`, `Cpmk`, `Rps`, `kaprodi`, `kajur`, `Siakad`, `Skkm` stay as identifiers. Sprint 12 names are `GraduateProfile` and `StudyMaterial`. | 00b |
 | D25 | SQLite stays the default test database. A GitHub Actions workflow runs the suite on SQLite and PostgreSQL; a PostgreSQL run is required before merging changes to migrations or raw queries. | 01 |
 
+## Logbook, navigation and reminders
+
+Added 2026-12-31, after the review session.
+
+| # | Decision | PRD |
+|---|---|---|
+| D34 | Students record activities per day; the system groups them into weeks; each week is submitted once for review. | 14 |
+| D35 | Recording late is allowed and flagged. | 14 |
+| D36 | Lecturers of a block are equals: each may review and comment on a weekly logbook, and all reviews are kept. | 14 |
+| D37 | A rejected logbook is revised and resubmitted; rejection is no longer final. | 14 |
+| D38 | A student may mark a day as without PBL activity (full day of classes, sick and similar). | 14 |
+| D39 | The menu is ordered by frequency of use. | 07 |
+| D40 | The dashboard shows shortcuts to what the user still has to complete. | 07 |
+| D41 | The platform has a reminder feature. | 15 |
+
+Author's readings that the owner has not confirmed, each listed as an open question in its PRD: a week is verified with one approval and no open revision request; every working day must be accounted for before a week is submitted; the menu order is fixed per role and not adaptive per user; reminders use in-application and email channels with the default timings of PRD-15.
+
 ## Still open
 
-Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); logbook tolerance in holiday weeks (PRD-00).
+Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); penalty for late or missing logbook weeks, late thresholds, the verified rule (PRD-14); reminder hours, chat channel, campus mail service (PRD-15).

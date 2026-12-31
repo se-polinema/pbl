@@ -70,6 +70,8 @@ All roles and anonymous showcase visitors. Translators and developers maintain t
 |---|---|---|---|
 | Dashboard | Dashboard | Universally used; "Dasbor" is rarely used by users | |
 | Logbook | Logbook | Term used in Polinema PBL practice | |
+| No PBL activity; full class day; sick; leave | Tidak ada kegiatan PBL; Kuliah penuh; Sakit; Izin | Day-mark reasons of PRD-14; plain Indonesian is clearer here | |
+| Reminder | Pengingat | PRD-15 | |
 | Deliverable | Deliverable | No short natural equivalent; "Luaran" is ambiguous | |
 | Milestone | Milestone | Established project term; "Tonggak" is not used | |
 | Task | Task | Kept to match the board vocabulary and avoid clash with "tugas" meaning coursework assignment | yes |

@@ -61,13 +61,13 @@ Developers only. End users must notice nothing.
 | PblCycle | PblBlock, BlockCourse, BlockLecturer, Enrollment, ScheduleTemplate, TemplateMilestone, Milestone | `PblBlockService`, `BlockCloneService`, block configuration |
 | Teams | Project, ProjectCourse, ProjectProposal, Team, TeamMember, Partner (PRD-11) | `ProposalService`, `TeamService`, team formation and invitations |
 | Workspace | Task, MilestoneGate, MilestoneFeedback, DeliverableTemplate, ChecklistItem, TeamChecklistCompletion, Consultation | `TaskService`, `MilestoneService` (gate and checklist part), `ConsultationService` |
-| Logbook | Logbook, LogbookEvidence, Repository, GitIdentity, Commit | `LogbookService`, `EvidenceVerifier`, `GitProvider` contract with `GitHubProvider` and `FakeGitProvider` |
+| Logbook | Logbook, LogbookActivity, LogbookDayMark, LogbookReview, LogbookSubmission (PRD-14), LogbookEvidence, Repository, GitIdentity, Commit | `LogbookService`, `EvidenceVerifier`, `GitProvider` contract with `GitHubProvider` and `FakeGitProvider` |
 | Submissions | Deliverable, DeliverableVersion, RevisionRequest, OriginalityCheck | `DeliverableService`, `OriginalityService`, `OriginalityProvider` contract |
 | Assessment | Rubric, Assessment, CpmkAttainment, CplAttainment, PeerAssessment, SelfAssessment, Reflection, Contribution, Defense, DefenseScore, ExpoFeedback | `GradingService`, `PeerAssessmentService`, `ContributionService`, `DefenseService`, `ExpoService`, new `RubricService` |
 | Survey (new, PRD-13) | SurveyTemplate, SurveyQuestion, MilestoneSurvey, SurveyResponse, SurveyAnswer, MilestoneObligation (holds waiver fields, see PRD-13) | `MilestoneObligations` contract, gate middleware |
 | Reporting | TeachingEvaluation, ObeReport | `AnalyticsService`, `ObeReportService`, `TeachingEvaluationService`, exports, lecturer activity report |
 | Showcase | ProjectShowcase, ProjectClap, ProjectComment, ProjectFollow | `ShowcaseService`, public and curation controllers |
-| Platform | Setting | Admin settings, audit log, notification inbox, dashboard composition, `HandleInertiaRequests`, `Scope` helpers, security middleware, morph map |
+| Platform | Setting, ReminderLog, ReminderPreference (PRD-15) | Admin settings, audit log, notification inbox, reminders (`OutstandingItemsProvider` contract implemented by each module, dispatcher), dashboard composition, `HandleInertiaRequests`, `Scope` helpers, security middleware, morph map |
 
 - MOD-8: Every table is written only by code of the module that owns its model.
 
@@ -79,7 +79,7 @@ Developers only. End users must notice nothing.
 - MOD-12: Contracts exchange scalars, enums and plain data objects from `Data/`; no contract method accepts or returns an Eloquent model of another module, except model identity arguments (`User`, `Team`, `PblBlock`, `Milestone`) that are the shared core.
 - MOD-13: The dependency direction is acyclic at the service level: Platform (support) → Identity → Academic → Curriculum → PblCycle → Teams → {Workspace, Logbook, Submissions} → Assessment → Survey → Reporting → Showcase → Platform (dashboard). A module's services may call contracts of modules earlier in this order only; the dashboard composition in Platform is the one reader at the end.
 - MOD-13a: Where a later module must constrain an earlier one, the interface lives in the earlier module and the later module implements it. The progress gate of PRD-13 is the known case: `PblCycle\Contracts\ProgressGate` (`hasPending(User, PblBlock)`) is consulted by the policies of Workspace, Logbook, Submissions and Assessment and implemented by Survey; a null implementation is bound until Survey exists.
-- MOD-13b: Where an earlier module must notify later ones, it raises a domain event from its own `Events/` folder and knows no listener. Known events: `MilestoneClosed` (PblCycle), `TeamMembershipChanged` (Teams), `LogbookVerified`, `DeliverableReviewed`, `GateDecided`, `ConsultationHeld`, `AssessmentGraded` (raised by their modules, consumed by Reporting for lecturer activity and by Survey).
+- MOD-13b: Where an earlier module must notify later ones, it raises a domain event from its own `Events/` folder and knows no listener. Known events: `MilestoneClosed` (PblCycle), `TeamMembershipChanged` (Teams), `LogbookSubmitted`, `LogbookReviewed`, `DeliverableReviewed`, `GateDecided`, `ConsultationHeld`, `AssessmentGraded` (raised by their modules, consumed by Reporting for lecturer activity and by Survey).
 - MOD-14: The rules MOD-8 to MOD-13 are enforced by Pest architecture tests that fail on violation.
 
 ### Known violations to remove

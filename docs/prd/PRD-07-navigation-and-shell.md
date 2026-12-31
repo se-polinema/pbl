@@ -45,7 +45,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin, industry partner 
 
 - NAV-1: `resources/js/app.js` assigns `AuthenticatedLayout` by default to every page under `Pages/` except auth pages (`GuestLayout`; `Pages/Auth/` today, `Pages/Identity/Auth/` after PRD-09 PAGE-3a), public showcase pages (`PublicLayout`; `Pages/Public/` today, `Pages/Showcase/Public/` after the move) and pages that set `layout` explicitly.
 - NAV-2: No page component wraps itself in a layout component in its template; pages pass title, breadcrumbs and actions through `PageHeader`.
-- NAV-3: The shell consists of a fixed sidebar (256px, collapsible to icons) on viewports of 1024px and wider, and a top bar containing the term selector, the notification bell with unread count, the locale switch, the theme toggle and the user menu.
+- NAV-3: The shell consists of a fixed sidebar (256px, collapsible to icons) on viewports of 1024px and wider, and a top bar containing the term selector, the notification bell with unread count (notifications and reminders, PRD-15), the locale switch, the theme toggle and the user menu.
 - NAV-4: A "Skip to content" link is the first focusable element of the shell.
 
 ### Sidebar
@@ -54,27 +54,23 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin, industry partner 
 - NAV-6: A sidebar item is marked active when the current route name starts with the item's route prefix (for example `blocks.` activates Blocks on `blocks.show`), and pages inside a hub activate the hub's item.
 - NAV-7: Sidebar items are additionally hidden when the corresponding policy ability shared by the server is false.
 
-| Group | Item | Target | Roles |
-|---|---|---|---|
-| Main | Dashboard | `dashboard` | all |
-| Main | My team | the student's active team hub | student |
-| Main | Blocks | `blocks.index` | lecturer, program_coordinator, kaprodi, kajur, admin |
-| Main | Projects | `projects.index` | all (students see their block's projects) |
-| Main | Teams | `teams.index` | lecturer, program_coordinator, kaprodi, kajur, admin |
-| Main | Pending obligations | obligations page (PRD-13), with count | student, lecturer |
-| Main | Notifications | `notifications.index` | all |
-| Reporting | Analytics | program or department analytics according to role | program_coordinator, kaprodi, kajur |
-| Reporting | Reports and exports | `reports.index` | lecturer, program_coordinator, kaprodi, kajur |
-| Reporting | OBE reports | OBE report index | program_coordinator, kaprodi, kajur |
-| Reporting | Lecturer activity | lecturer activity report (PRD-11) | program_coordinator, kaprodi, kajur; lecturer sees own |
-| Reporting | Survey results | survey results (PRD-13) | lecturer (own block), program_coordinator, kaprodi, kajur |
-| Curriculum | Curriculum, courses, CPL and CPMK, RPS | Curriculum screens (PRD-10) | program_coordinator, kaprodi, admin |
-| Showcase | Moderation and curation | `showcase.moderation` | program_coordinator, kaprodi, kajur, admin |
-| Administration | Settings | `admin.settings` | admin |
-| Administration | Audit log | `audit-log.index` | admin |
-| Administration | Student import | student import page | program_coordinator, admin |
-| Administration | Partners | partner management (PRD-11) | program_coordinator, admin |
-| Partner | My briefs, Teams on my briefs | partner pages (PRD-11) | industry partner (active) |
+- NAV-5a: Items are ordered per role by how often the role uses them, most frequent first; the order is fixed per role and is not rearranged by an individual user's click history, so positions stay stable.
+- NAV-5b: Items used daily sit at the top without a group heading, items used weekly follow, and rarely used items (reporting, curriculum, administration) sit in collapsed groups at the bottom.
+- NAV-5c: A screen that a role uses daily but that lives inside a hub has its own sidebar item linking straight to the user's own context (for a student: the logbook and the task board of their team).
+- NAV-5d: An item shows a count badge when something is waiting behind it; the count is the same number as on the dashboard (NAV-12e).
+- NAV-5e: A user holding several roles sees the union of their items in the order of their highest role's list, with the remaining items appended.
+- NAV-5f: Route visits are counted in aggregate per role and route (no per-user history is kept or shown) so that the order can be reviewed after pilot use and corrected in a release.
+
+| Role | Sidebar order, top to bottom |
+|---|---|
+| Student | Dashboard; Logbook (today, own team); Tasks (own team board); My team (hub: deliverables, milestones, consultations, assessment, closing); Pending obligations (PRD-13); Projects; Notifications |
+| Lecturer | Dashboard; Review queue (weekly logbooks, deliverables and gates awaiting review across own blocks); Blocks; Teams; Consultations; Pending obligations; Projects; Notifications; collapsed: Reporting (reports and exports, own lecturer activity, survey results) |
+| Program coordinator | Dashboard; Approvals (proposals, waiver requests, blocked teams); Blocks; Teams; Projects; Partners (PRD-11); Notifications; collapsed: Reporting (analytics, reports and exports, OBE reports, lecturer activity, survey results), Curriculum (PRD-10), Showcase moderation, Student import |
+| Kaprodi, kajur | Dashboard; Analytics (program or department); Blocks; OBE reports; Lecturer activity; Survey results; Notifications; collapsed: Projects, Teams, Reports and exports, Curriculum (kaprodi), Showcase moderation |
+| Admin | Dashboard; Users (staff accounts); Settings; Student import; Audit log; Notifications; collapsed: Reference data, Curriculum, Partners, Showcase moderation, read-only Blocks, Teams and Projects |
+| Partner (active) | Dashboard; My briefs; Teams on my briefs; Notifications |
+
+Route targets are unchanged from the existing routes (`dashboard`, `blocks.index`, `projects.index`, `teams.index`, `notifications.index`, `reports.index`, `showcase.moderation`, `admin.settings`, `audit-log.index`); Review queue and Approvals are new pages that list the same items as the corresponding dashboard sections in full, with filters by block and type.
 
 ### Hubs
 
@@ -116,16 +112,21 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 ### Dashboards
 
 - NAV-11: `Pages/Dashboard.vue` is replaced by `Pages/Dashboard/Student.vue`, `Lecturer.vue`, `Coordinator.vue`, `Head.vue` (kaprodi and kajur), `Admin.vue` and `Partner.vue`; the controller selects one by the user's highest role.
-- NAV-12: Each dashboard's first section is a work queue; every row links to the exact item that needs action, never to a generic list.
+- NAV-12: Each dashboard's first section is a "To complete" list; every row links to the exact item that needs action, never to a generic list.
+- NAV-12a: Each row has one primary action button that opens the form or item directly (for example "Fill today's logbook", "Fill survey", "Review"), the due date and an overdue mark.
+- NAV-12b: Rows are sorted with blocking items first (pending survey or 360), then overdue items, then by due date.
+- NAV-12c: Below the list, a "Quick actions" row offers the two or three actions the role performs most often and that are always available (student: add activity, mark today as no PBL activity, open task board; lecturer: open review queue; coordinator: open current block).
+- NAV-12d: When nothing is outstanding, the list shows one line saying so with the next upcoming due date, and no illustration.
+- NAV-12e: Dashboard rows, sidebar count badges and reminders read the same set of outstanding items (PRD-15 REM-2).
 - NAV-13: Dashboards contain no decorative stat-card grid and no greeting copy; counts appear only as queue section headers or in a compact summary table.
 - NAV-14: A user with no role sees an explanatory page with a contact instruction, and an admin never sees it.
 
-| Role | Work queue items |
+| Role | "To complete" items |
 |---|---|
-| Student | Pending obligations (survey, 360) per milestone; logbook due this week or rejected; deliverables due, in revision or rejected; tasks assigned to me; upcoming consultations; team invitations (self-formation); grades released |
-| Lecturer | Pending obligations (survey); logbooks awaiting verification; deliverables awaiting review for my courses; milestone gates awaiting decision; assessments to grade for my courses; consultations today and upcoming; defense panels I sit on |
-| Coordinator | Proposals awaiting approval; blocks in setup with missing configuration; students not yet in a team; milestones due to open or close; obligation completion and waiver requests; partner data to enter; OBE reports to finalize |
-| Kaprodi, kajur | Program or department overview by block (progress, attainment); lecturer activity outliers; OBE reports awaiting finalization; survey trend summary |
+| Student | Today's logbook not filled (fill or mark no PBL activity); unaccounted days this week; week not submitted; week needing revision; pending survey and 360 per milestone; deliverables due or in revision; submission blocked by a teammate's pending form (names shown); tasks assigned to me and due; consultation to confirm, upcoming, or below the block minimum; team invitations (self-formation); grades released |
+| Lecturer | Own pending survey; weekly logbooks awaiting review (never reviewed first); resubmitted weeks whose revision I requested; deliverables awaiting review; assessments to grade for my courses; milestone gates awaiting decision; consultation requests and consultations today; defense or expo scoring assigned to me; items escalated from students (PRD-15) |
+| Coordinator | Proposals awaiting approval; milestones due to open or close; waiver requests; teams blocked by pending obligations; lecturers blocked by a pending survey; students not yet in a team; stale revision requests; verdicts to set; blocks in setup with missing configuration; partner data to enter; items escalated from lecturers |
+| Kaprodi, kajur | Kaprodi: projects to approve, OBE reports to finalize. Kajur has nothing to complete and the page opens on the overview. Both: program or department overview by block (progress, attainment); lecturer activity outliers; survey trend summary |
 | Admin | Staff accounts to create or complete (missing program or department, PRD-03); system settings status; failed jobs and import errors; recent audit-log events |
 | Partner (active) | Briefs awaiting coordinator decision; deliverables awaiting my feedback; scoring sessions (defense, expo) assigned to me |
 
@@ -201,6 +202,8 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 |---|---|
 | Hub tabs become too many on small screens | Horizontal scroll (NAV-26); hide disabled features; group Assessment and Closing as sub-navigation inside one tab |
 | `can` props drift from policies | Built only from policy calls on the server; authorization tests of PRD-02 are the source of truth |
+| Fixed order does not match real use | Aggregate visit counts per role and route (NAV-5f); order corrected in a release |
+| Direct sidebar items duplicate hub tabs and confuse | They open the same URL as the tab and highlight both the item and the hub tab |
 | Dashboard queries become slow | Per-role query classes with eager loading and counts; pagination of queue sections; measured against the demo seed of PRD-12 |
 | Route renames break notifications and bookmarks | Keep existing route names; add redirects for any URL that changes |
 | Users confused by forced light theme | Toggle remains visible; "System" option returns after full migration |
@@ -208,7 +211,15 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 ## Dependencies
 
 - PRD-02 for policies and abilities; PRD-06 for `Tabs`, `Toast`, `Breadcrumbs`, `PageHeader`, `DropdownMenu`.
+- PRD-14 for logbook items and PRD-15 for the shared outstanding-items source, the bell and the manual reminder action on queue rows (a lecturer or coordinator can send a reminder from a row; a link to reminder preferences is in the user menu).
 - PRD-13 for the obligations page and counts; PRD-11 for partner, lecturer-activity and repository entries; PRD-10 for Curriculum entries. Menu items for unbuilt features are added with those PRDs, not before.
+
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
+
+- The menu is ordered by frequency of use.
+- The dashboard gives shortcuts to what the user still has to complete.
 
 ## Open questions
 
@@ -216,6 +227,10 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 2. For a user holding several roles (for example lecturer and program_coordinator), is the dashboard chosen by highest role or is a role switch needed?
 3. Should students see the Projects list of other blocks or only their own?
 4. Does kajur need a distinct dashboard from kaprodi, or the same page scoped to department?
+5. Is the sidebar order fixed per role (assumed) or should it adapt to each user's own usage?
+6. Does the student's Logbook sidebar item open today's entry form or the week view?
+7. Should the lecturer review queue be grouped by block or by type of item?
+8. Are the per-role orders in the sidebar table right? They are estimates until pilot usage is measured (NAV-5f).
 
 ## Out of scope
 
