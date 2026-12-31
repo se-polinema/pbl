@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('milestone_gates', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('milestone_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
-            $table->foreignUuid('approved_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('approved_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('approved_at')->nullable();
             $table->text('notes')->nullable();
             $table->timestamps();

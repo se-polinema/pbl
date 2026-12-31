@@ -190,7 +190,7 @@ it('rejects ids from outside the scope in the request body', function () {
 
     // A rubric of another block cannot be used to grade.
     $this->actingAs($w->lecturer)
-        ->post(route('assessments.store', $w->team), ['rubric_id' => $w->rubricB->id, 'scores' => ['c1' => 3]])
+        ->post(route('assessments.store', $w->team), ['rubric_id' => $w->rubricB->id, 'deliverable_id' => $w->deliverable->id, 'scores' => ['c1' => 3]])
         ->assertForbidden();
     $this->post(route('assessments.store', $w->team), ['rubric_id' => $w->rubric->id, 'scores' => ['c1' => 3], 'deliverable_id' => $foreignDeliverable->id])
         ->assertSessionHasErrors('deliverable_id');

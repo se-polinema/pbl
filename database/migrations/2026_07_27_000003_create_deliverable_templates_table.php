@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('deliverable_templates', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('milestone_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('milestone_id')->index()->constrained()->cascadeOnDelete();
             $table->string('title');
             $table->text('description')->nullable();
             $table->timestamps();

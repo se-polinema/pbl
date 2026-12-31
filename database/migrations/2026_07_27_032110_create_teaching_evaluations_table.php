@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('teaching_evaluations', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('lecturer_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('lecturer_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->json('responses');
             $table->decimal('score', 5, 2)->nullable();
             $table->timestamp('submitted_at')->nullable();

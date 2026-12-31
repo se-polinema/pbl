@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('project_follows', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('project_id')->index()->constrained()->cascadeOnDelete();
             $table->timestamps();
 
             $table->unique(['user_id', 'project_id']);

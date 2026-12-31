@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('logbook_evidences', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('logbook_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('logbook_id')->index()->constrained()->cascadeOnDelete();
             $table->enum('type', ['git_commit', 'file', 'url', 'task_ref']);
             $table->string('ref')->nullable();
             $table->uuid('media_uuid')->nullable();
@@ -23,7 +23,7 @@ return new class extends Migration
             $table->timestamp('committed_at')->nullable();
             $table->enum('verification_status', ['pending', 'verified', 'failed', 'manual'])->default('pending');
             $table->jsonb('checks')->nullable();
-            $table->foreignUuid('verified_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('verified_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('verified_at')->nullable();
             $table->timestamps();
         });

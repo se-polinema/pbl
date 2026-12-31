@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('consultations', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('milestone_id')->nullable()->constrained()->cascadeOnDelete();
-            $table->foreignUuid('lecturer_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('milestone_id')->index()->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('lecturer_id')->index()->constrained('users')->cascadeOnDelete();
             $table->timestamp('scheduled_at');
             $table->timestamp('held_at')->nullable();
             $table->unsignedSmallInteger('duration_minutes')->nullable();

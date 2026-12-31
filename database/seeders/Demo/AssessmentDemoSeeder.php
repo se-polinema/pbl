@@ -103,9 +103,9 @@ class AssessmentDemoSeeder extends Seeder
                         $rubrics[$key][$index % 3],
                         $team,
                         $evaluator,
+                        $deliverable,
                         $scores[($position + $index) % count($scores)],
                         'Hasil sudah baik, rapikan dokumentasi teknisnya.',
-                        $deliverable->id,
                     ));
                 }
             }

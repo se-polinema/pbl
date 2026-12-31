@@ -22,6 +22,9 @@
           <span class="text-sm text-gray-600">Penilai: {{ a.evaluator?.name }}</span>
           <span class="text-xl font-bold text-indigo-700">{{ a.total_score ?? '—' }}</span>
         </div>
+        <p class="text-xs text-gray-600 mb-2">
+          Luaran: {{ a.deliverable?.milestone?.label }} — {{ a.deliverable?.title }}
+        </p>
         <div class="grid grid-cols-2 gap-2">
           <div v-for="(score, criterionId) in a.scores" :key="criterionId"
             class="text-xs text-gray-600">

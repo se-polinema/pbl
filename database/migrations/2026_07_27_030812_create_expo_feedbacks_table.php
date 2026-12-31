@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('expo_feedbacks', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->nullable()->constrained()->nullOnDelete();
             $table->string('visitor_name')->nullable();
             $table->string('organization')->nullable();
             $table->enum('type', ['visitor', 'industry'])->default('visitor');

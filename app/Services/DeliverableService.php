@@ -10,49 +10,56 @@ use App\Models\Milestone;
 use App\Models\RevisionRequest;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class DeliverableService
 {
     public function submit(Team $team, Milestone $milestone, User $submitter, array $data, array $files = []): Deliverable
     {
-        $deliverable = Deliverable::withTrashed()
-            ->firstOrNew(['team_id' => $team->id, 'milestone_id' => $milestone->id]);
+        return DB::transaction(function () use ($team, $milestone, $submitter, $data, $files) {
+            // The team row also serialises first submissions, when there is no deliverable row to lock yet.
+            Team::whereKey($team->id)->lockForUpdate()->first();
 
-        if ($deliverable->exists && ! in_array($deliverable->status, [DeliverableStatus::Draft, DeliverableStatus::RevisionRequested])) {
-            throw new \DomainException('Deliverable already submitted and cannot be resubmitted in its current status.');
-        }
+            $deliverable = Deliverable::withTrashed()
+                ->lockForUpdate()
+                ->firstOrNew(['team_id' => $team->id, 'milestone_id' => $milestone->id]);
 
-        $newVersion = $deliverable->exists ? $deliverable->version + 1 : 1;
+            if ($deliverable->exists && ! in_array($deliverable->status, [DeliverableStatus::Draft, DeliverableStatus::RevisionRequested])) {
+                throw new \DomainException('Deliverable already submitted and cannot be resubmitted in its current status.');
+            }
 
-        if (! $deliverable->exists) {
+            $newVersion = $deliverable->exists ? $deliverable->version + 1 : 1;
+
+            if (! $deliverable->exists) {
+                $deliverable->fill([
+                    'team_id'     => $team->id,
+                    'milestone_id' => $milestone->id,
+                ]);
+            }
+
             $deliverable->fill([
-                'team_id'     => $team->id,
-                'milestone_id' => $milestone->id,
+                'title'        => $data['title'] ?? $deliverable->title ?? 'Deliverable',
+                'description'  => $data['description'] ?? $deliverable->description,
+                'status'       => DeliverableStatus::Submitted,
+                'submitted_at' => now(),
+                'version'      => $newVersion,
             ]);
-        }
 
-        $deliverable->fill([
-            'title'        => $data['title'] ?? $deliverable->title ?? 'Deliverable',
-            'description'  => $data['description'] ?? $deliverable->description,
-            'status'       => DeliverableStatus::Submitted,
-            'submitted_at' => now(),
-            'version'      => $newVersion,
-        ]);
+            $deliverable->save();
 
-        $deliverable->save();
+            $version = $deliverable->versions()->create([
+                'version'         => $newVersion,
+                'submitted_by_id' => $submitter->id,
+                'notes'           => $data['notes'] ?? null,
+                'status'          => DeliverableVersionStatus::Submitted,
+            ]);
 
-        $version = $deliverable->versions()->create([
-            'version'         => $newVersion,
-            'submitted_by_id' => $submitter->id,
-            'notes'           => $data['notes'] ?? null,
-            'status'          => DeliverableVersionStatus::Submitted,
-        ]);
+            foreach ($files as $file) {
+                $version->addMedia($file)->toMediaCollection('version_files');
+            }
 
-        foreach ($files as $file) {
-            $version->addMedia($file)->toMediaCollection('version_files');
-        }
-
-        return $deliverable->refresh();
+            return $deliverable->refresh();
+        });
     }
 
     public function requestRevision(Deliverable $deliverable, User $reviewer, string $reason): RevisionRequest

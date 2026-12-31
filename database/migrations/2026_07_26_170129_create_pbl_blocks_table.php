@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('pbl_blocks', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('study_program_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('academic_term_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('schedule_template_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('coordinator_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('study_program_id')->index()->constrained()->restrictOnDelete();
+            $table->foreignUuid('academic_term_id')->index()->constrained()->restrictOnDelete();
+            $table->foreignUuid('schedule_template_id')->index()->constrained()->restrictOnDelete();
+            $table->foreignUuid('coordinator_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->string('name');
             $table->text('description')->nullable();
             $table->enum('status', ['setup', 'proposal', 'active', 'grading', 'completed'])->default('setup');

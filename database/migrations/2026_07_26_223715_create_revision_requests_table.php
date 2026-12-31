@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('revision_requests', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('deliverable_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('requested_by_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignUuid('deliverable_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('requested_by_id')->index()->constrained('users')->cascadeOnDelete();
             $table->text('reason');
             $table->enum('status', ['open', 'addressed', 'closed'])->default('open');
             $table->timestamp('addressed_at')->nullable();

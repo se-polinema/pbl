@@ -144,7 +144,7 @@ function authorizationMatrix(): array
         'rubrics.update' => $row('PUT', fn ($w) => route('rubrics.update', $w->rubric), [...$coord, 'lecturer'], fn () => ['name' => 'n']),
 
         // Assessment
-        'assessments.store' => $post(fn ($w) => route('assessments.store', $w->team), ['lecturer'], fn ($w) => ['rubric_id' => $w->rubric->id, 'scores' => ['c1' => 3]]),
+        'assessments.store' => $post(fn ($w) => route('assessments.store', $w->team), ['lecturer'], fn ($w) => ['rubric_id' => $w->rubric->id, 'deliverable_id' => $w->deliverable->id, 'scores' => ['c1' => 3]]),
         'assessments.show' => $get(fn ($w) => route('assessments.show', $w->team), $reads),
         'assessments.show#released' => $get(fn ($w) => route('assessments.show', $w->team), [...$reads, ...$team], $released),
         'assessments.attainments' => $get(fn ($w) => route('assessments.attainments', $w->team), $reads),

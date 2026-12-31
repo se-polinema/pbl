@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('enrollments', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
             $table->string('class_name', 20)->nullable();
             $table->timestamp('enrolled_at')->nullable();
             $table->timestamps();

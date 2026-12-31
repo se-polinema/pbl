@@ -48,9 +48,15 @@ class RubricController extends Controller
         $block = $rubric->block;
 
         // Teams are listed for grading, so only the course lecturer gets them.
-        $teams = $block->teams()->with('project')->get()
+        $teams = $block->teams()->with('project', 'deliverables.milestone')->get()
             ->filter(fn ($team) => Gate::allows('create', [Assessment::class, $team, $rubric]))
             ->values();
+
+        // A grade belongs to a deliverable, offered in milestone order.
+        $teams->each(fn ($team) => $team->setRelation(
+            'deliverables',
+            $team->deliverables->sortBy('milestone.sort_order')->values(),
+        ));
 
         $can = ['update' => Gate::allows('update', $rubric), 'grade' => $teams->isNotEmpty()];
 

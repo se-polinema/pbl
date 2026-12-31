@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('obe_reports', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('generated_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('generated_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->json('cpmk_summary');
             $table->json('cpl_summary');
             $table->json('eval_summary');

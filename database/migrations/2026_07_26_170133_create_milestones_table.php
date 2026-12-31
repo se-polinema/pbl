@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('milestones', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('template_milestone_id')->nullable()->constrained('template_milestones')->nullOnDelete();
+            $table->foreignUuid('pbl_block_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('template_milestone_id')->index()->nullable()->constrained('template_milestones')->nullOnDelete();
             $table->string('label');
             $table->date('due_date');
             $table->unsignedTinyInteger('week_offset');

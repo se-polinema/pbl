@@ -10,9 +10,9 @@ return new class extends Migration
     {
         Schema::create('milestone_feedbacks', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('milestone_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('given_by_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignUuid('milestone_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('given_by_id')->index()->constrained('users')->cascadeOnDelete();
             $table->text('content');
             $table->enum('status', ['open', 'acknowledged', 'resolved'])->default('open');
             $table->timestamp('acknowledged_at')->nullable();

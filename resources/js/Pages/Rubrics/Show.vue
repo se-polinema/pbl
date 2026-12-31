@@ -27,7 +27,21 @@
     <!-- Per-Team Grading Forms -->
     <div v-for="team in (can.grade ? teams : [])" :key="team.id" class="mb-6 bg-white rounded-lg shadow p-4">
       <h2 class="font-semibold text-gray-800 mb-3">Nilai Tim: {{ team.name }}</h2>
-      <form @submit.prevent="submitGrade(team)">
+      <p v-if="!team.deliverables.length" class="text-sm text-gray-500">Belum ada luaran untuk dinilai.</p>
+      <form v-else @submit.prevent="submitGrade(team)">
+        <div class="mb-3">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Luaran</label>
+          <select v-model="gradeForm[team.id].deliverable_id" required
+            class="border rounded px-3 py-1.5 text-sm w-full max-w-md" @change="resetScores(team)">
+            <option value="" disabled>Pilih luaran...</option>
+            <option v-for="d in team.deliverables" :key="d.id" :value="d.id">
+              {{ d.milestone?.label }} — {{ d.title }}
+            </option>
+          </select>
+          <p v-if="$page.props.errors.deliverable_id" class="text-xs text-red-600 mt-1">
+            {{ $page.props.errors.deliverable_id }}
+          </p>
+        </div>
         <div v-for="c in criteria" :key="c.id" class="mb-3">
           <label class="block text-sm font-medium text-gray-700 mb-1">
             {{ c.name }} (bobot {{ c.weight }}%)
@@ -64,13 +78,19 @@ const criteria = computed(() => props.rubric.definition?.criteria || [])
 
 const gradeForm = reactive(
   Object.fromEntries(
-    props.teams.map(t => [t.id, { scores: {}, feedback: '' }])
+    props.teams.map(t => [t.id, { deliverable_id: '', scores: {}, feedback: '' }])
   )
 )
+
+// Scores chosen for one deliverable must not carry over to another.
+function resetScores(team) {
+  Object.assign(gradeForm[team.id], { scores: {}, feedback: '' })
+}
 
 function submitGrade(team) {
   router.post(route('assessments.store', team.id), {
     rubric_id: props.rubric.id,
+    deliverable_id: gradeForm[team.id].deliverable_id,
     scores:    gradeForm[team.id].scores,
     feedback:  gradeForm[team.id].feedback,
   })

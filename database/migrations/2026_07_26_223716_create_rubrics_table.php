@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('rubrics', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('course_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('pbl_block_id')->constrained('pbl_blocks')->cascadeOnDelete();
+            $table->foreignUuid('pbl_block_id')->index()->constrained('pbl_blocks')->cascadeOnDelete();
             $table->string('name');
             $table->jsonb('definition');
             $table->boolean('is_active')->default(true);

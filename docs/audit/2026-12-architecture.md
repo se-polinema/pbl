@@ -145,6 +145,17 @@ One flat `auth` group covers lines 55 to 220. No route uses role or permission m
 - Tests are organized by sprint (`Sprint0AuthTest` to `Sprint10Test`, plus `PaginationTest` and Breeze tests). Sprints 2 to 8 are mostly service-level; HTTP authorization is barely covered.
 - `phpunit.xml` uses in-memory SQLite. `ShowcaseService.php:168` uses `ilike`, which only PostgreSQL supports, so the showcase search cannot be covered on SQLite.
 
+## Data model limits recorded, not changed
+
+Found while tightening the database constraints (2026-12-31).
+
+| Location | Limit |
+|---|---|
+| `defenses.panel_user_ids` | Panelist ids are kept in a JSON array, so no foreign key checks them: a hard deleted user stays listed and a wrong id is accepted by the database. A `defense_panelists` table would fix it. |
+| Soft delete with table-wide unique keys | A soft deleted row keeps its key (`users.email`, `nim`, `nip`, `google_id`, project and team slugs, course and department codes, `cpls`, `cpmks`, `rubrics`, `enrollments`, `deliverables` and others), so a new row with the same value fails. Writers must restore the old row, or the key must become a partial index on `deleted_at IS NULL`. |
+| `deliverables` (team_id, milestone_id) | One deliverable per team and milestone, although `deliverable_templates` allows several templates per milestone. |
+| `team_members` | One team per student per block is enforced only in code; the unique key is (team_id, user_id) and the block is on `teams`. |
+
 ## Controllers that are not thin
 
 | Location | Issue |

@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('teams', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('pbl_block_id')->constrained('pbl_blocks')->cascadeOnDelete();
-            $table->foreignUuid('project_id')->nullable()->constrained('projects')->nullOnDelete();
+            $table->foreignUuid('pbl_block_id')->index()->constrained('pbl_blocks')->cascadeOnDelete();
+            $table->foreignUuid('project_id')->index()->nullable()->constrained('projects')->nullOnDelete();
             $table->string('name');
             $table->string('slug')->unique();
             $table->string('code', 10)->nullable();

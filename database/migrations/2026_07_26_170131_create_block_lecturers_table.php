@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('block_lecturers', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('course_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('course_id')->index()->constrained()->cascadeOnDelete();
             $table->boolean('is_coordinator')->default(false);
             $table->timestamps();
 

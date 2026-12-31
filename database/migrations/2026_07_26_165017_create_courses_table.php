@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('courses', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('study_program_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('study_program_id')->index()->constrained()->cascadeOnDelete();
             $table->string('code', 20)->unique();
             $table->string('name');
             $table->unsignedTinyInteger('credits')->default(3);         // SKS

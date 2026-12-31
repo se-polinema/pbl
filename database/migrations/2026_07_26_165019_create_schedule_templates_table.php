@@ -23,7 +23,7 @@ return new class extends Migration
         // PBL schedule milestones within a template
         Schema::create('template_milestones', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('schedule_template_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('schedule_template_id')->index()->constrained()->cascadeOnDelete();
             $table->string('label');                          // e.g. "Proposal", "Milestone 1", "Defense & Expo"
             $table->unsignedTinyInteger('week_offset');       // week number (1–16) when this milestone is due
             $table->unsignedTinyInteger('sort_order');

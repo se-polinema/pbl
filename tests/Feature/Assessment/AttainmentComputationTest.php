@@ -7,6 +7,7 @@ use App\Models\Cpl;
 use App\Models\CplAttainment;
 use App\Models\Cpmk;
 use App\Models\CpmkAttainment;
+use App\Models\Deliverable;
 use App\Models\PblBlock;
 use App\Models\Rubric;
 use App\Models\Team;
@@ -57,12 +58,14 @@ function attainmentWorld(array $criteria): object
         return $user;
     };
 
-    return (object) compact('block', 'team', 'rubric', 'cpl', 'cpmks', 'lecturer');
+    $deliverable = Deliverable::factory()->create(['team_id' => $team->id]);
+
+    return (object) compact('block', 'team', 'deliverable', 'rubric', 'cpl', 'cpmks', 'lecturer');
 }
 
 function gradeWorld(object $world, array $scores, ?User $evaluator = null): Assessment
 {
-    return app(GradingService::class)->grade($world->rubric, $world->team, $evaluator ?? ($world->lecturer)(), $scores);
+    return app(GradingService::class)->grade($world->rubric, $world->team, $evaluator ?? ($world->lecturer)(), $world->deliverable, $scores);
 }
 
 /** @return array<string, float> CPMK code => stored score */

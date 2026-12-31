@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('default_branch')->default('main');
             $table->text('token_encrypted')->nullable();
             $table->timestamps();
+            $table->unique(['team_id', 'provider', 'url']);
         });
     }
 

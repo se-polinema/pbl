@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('project_comments', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('project_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->nullable()->constrained()->nullOnDelete();
             $table->string('visitor_name')->nullable();
             $table->text('body');
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');

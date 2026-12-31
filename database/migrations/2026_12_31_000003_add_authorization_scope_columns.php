@@ -10,26 +10,33 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             // Scope of a program coordinator or kaprodi, and of a kajur (D5).
-            $table->foreignUuid('study_program_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignUuid('department_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('study_program_id')->index()->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('department_id')->index()->nullable()->constrained()->nullOnDelete();
         });
 
         Schema::table('consultations', function (Blueprint $table) {
-            $table->foreignUuid('requested_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('requested_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
         });
 
         Schema::table('expo_feedbacks', function (Blueprint $table) {
-            $table->foreignUuid('entered_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('entered_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
         });
     }
 
     public function down(): void
     {
-        Schema::table('expo_feedbacks', fn (Blueprint $table) => $table->dropConstrainedForeignId('entered_by_id'));
-        Schema::table('consultations', fn (Blueprint $table) => $table->dropConstrainedForeignId('requested_by_id'));
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('study_program_id');
-            $table->dropConstrainedForeignId('department_id');
-        });
+        // SQLite cannot drop a column that is still indexed.
+        $drop = function (string $table, string ...$columns) {
+            Schema::table($table, function (Blueprint $blueprint) use ($columns) {
+                foreach ($columns as $column) {
+                    $blueprint->dropIndex([$column]);
+                    $blueprint->dropConstrainedForeignId($column);
+                }
+            });
+        };
+
+        $drop('expo_feedbacks', 'entered_by_id');
+        $drop('consultations', 'requested_by_id');
+        $drop('users', 'study_program_id', 'department_id');
     }
 };

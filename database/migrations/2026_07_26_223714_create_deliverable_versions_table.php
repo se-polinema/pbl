@@ -15,13 +15,14 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('deliverable_id')->constrained()->cascadeOnDelete();
             $table->unsignedSmallInteger('version');
-            $table->foreignUuid('submitted_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('submitted_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->text('notes')->nullable();
             $table->enum('status', ['submitted', 'revision_requested', 'accepted', 'rejected'])->default('submitted');
-            $table->foreignUuid('reviewer_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('reviewer_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->text('reviewer_notes')->nullable();
             $table->timestamp('reviewed_at')->nullable();
             $table->timestamps();
+            $table->unique(['deliverable_id', 'version']);
         });
     }
 

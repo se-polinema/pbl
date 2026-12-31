@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('team_members', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('team_id')->constrained('teams')->cascadeOnDelete();
-            $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained('users')->cascadeOnDelete();
             $table->enum('role', ['leader', 'member'])->default('member');
             $table->timestamp('joined_at')->nullable();
             $table->timestamps();

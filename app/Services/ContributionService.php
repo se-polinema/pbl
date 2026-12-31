@@ -109,33 +109,24 @@ class ContributionService
 
             $factor = max(0.5, min(1.5, $factor));
 
-            // Use scope column to disambiguate overall vs per-milestone records
-            $existing = Contribution::where('team_id', $team->id)
-                ->where('user_id', $member->id)
-                ->where('scope', $scope)
-                ->where('milestone_id', $milestone?->id)
-                ->first();
-
-            $data = [
-                'logbook_hours'       => $logbookHours,
-                'verified_commits'    => $verifiedCommits,
-                'tasks_completed'     => $tasksCompleted,
-                'peer_score'          => $peerScore,
-                'self_score'          => $selfScore,
-                'contribution_factor' => $factor,
-                'computed_at'         => now(),
-            ];
-
-            if ($existing) {
-                $existing->update($data);
-            } else {
-                Contribution::create(array_merge($data, [
+            // updateOrCreate retries on the unique key when two recomputations run at once.
+            Contribution::updateOrCreate(
+                [
                     'team_id'      => $team->id,
                     'user_id'      => $member->id,
                     'milestone_id' => $milestone?->id,
                     'scope'        => $scope,
-                ]));
-            }
+                ],
+                [
+                    'logbook_hours'       => $logbookHours,
+                    'verified_commits'    => $verifiedCommits,
+                    'tasks_completed'     => $tasksCompleted,
+                    'peer_score'          => $peerScore,
+                    'self_score'          => $selfScore,
+                    'contribution_factor' => $factor,
+                    'computed_at'         => now(),
+                ]
+            );
         }
     }
 

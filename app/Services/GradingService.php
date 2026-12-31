@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Assessment;
 use App\Models\CplAttainment;
 use App\Models\CpmkAttainment;
+use App\Models\Deliverable;
 use App\Models\Rubric;
 use App\Models\Team;
 use App\Models\User;
@@ -37,14 +38,18 @@ class GradingService
         Rubric  $rubric,
         Team    $team,
         User    $evaluator,
+        Deliverable $deliverable,
         array   $scores,
-        ?string $feedback = null,
-        ?string $deliverableId = null
+        ?string $feedback = null
     ): Assessment {
         $scope = app(Scope::class);
 
         if ($rubric->pbl_block_id !== $team->pbl_block_id || ! $scope->teachesCourse($evaluator, $team->block, $rubric->course_id)) {
             throw new \DomainException('Only the lecturer of the rubric\'s course in this block can grade with it.');
+        }
+
+        if ($deliverable->team_id !== $team->id) {
+            throw new \DomainException('The deliverable does not belong to the graded team.');
         }
 
         $criteriaIds = collect($rubric->definition['criteria'] ?? [])->pluck('id')->all();
@@ -63,20 +68,26 @@ class GradingService
 
         $totalScore = $this->computeTotalScore($rubric, $scores);
 
-        $assessment = Assessment::updateOrCreate(
+        // A grade belongs to one deliverable. A soft deleted one still holds the unique key.
+        $assessment = Assessment::withTrashed()->updateOrCreate(
             [
-                'rubric_id'    => $rubric->id,
-                'team_id'      => $team->id,
-                'evaluator_id' => $evaluator->id,
+                'rubric_id'      => $rubric->id,
+                'deliverable_id' => $deliverable->id,
+                'evaluator_id'   => $evaluator->id,
             ],
             [
-                'deliverable_id' => $deliverableId,
-                'scores'         => $scores,
-                'total_score'    => $totalScore,
-                'feedback'       => $feedback,
-                'graded_at'      => now(),
+                'team_id'     => $team->id,
+                'scores'      => $scores,
+                'total_score' => $totalScore,
+                'feedback'    => $feedback,
+                'graded_at'   => now(),
             ]
         );
+
+        // deleted_at is not fillable, so restoring takes its own call.
+        if ($assessment->trashed()) {
+            $assessment->restore();
+        }
 
         $this->recomputeAttainments($team);
 

@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('cpl_attainments', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('cpl_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('cpl_id')->index()->constrained()->cascadeOnDelete();
             $table->decimal('score', 5, 2);
             $table->timestamp('computed_at');
             $table->timestamps();

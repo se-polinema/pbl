@@ -27,7 +27,7 @@ return new class extends Migration
         Schema::create('cpmk_cpl', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('cpmk_id')->constrained('cpmks')->cascadeOnDelete();
-            $table->foreignUuid('cpl_id')->constrained('cpls')->cascadeOnDelete();
+            $table->foreignUuid('cpl_id')->index()->constrained('cpls')->cascadeOnDelete();
             $table->timestamps();
 
             $table->unique(['cpmk_id', 'cpl_id']);

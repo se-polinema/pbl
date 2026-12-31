@@ -11,6 +11,8 @@ JSONB columns are annotated `"jsonb"`.
 - A model uses `HasUuids`. A many-to-many relation over a pivot table with its own `id` adds `->using(UuidPivot::class)`, because `attach()` cannot fill a UUID otherwise.
 - Validate an id as `bail|uuid|exists:…`, and pass any other id from a request through `App\Support\Uuid`: PostgreSQL raises an error when a `uuid` column is compared with something else.
 - Do not use `latestOfMany()` or `ofMany()`: they aggregate the key with `MAX`, which PostgreSQL has not for `uuid`.
+- Every foreign key column has an index that starts with it (PostgreSQL creates none); `SchemaConstraintTest` fails when one is missing.
+- Deleting an academic term, study program or schedule template that a PBL block uses is refused, and so is a hard delete of a user who has grades (assessments, defense scores), logbooks or peer or self assessments. Accounts are soft deleted.
 - Integer keys remain only where nothing domain-specific addresses them: `roles`, `permissions`, queue tables, `activity_log.id` and `media.id`. Files are stored and addressed by `media.uuid`.
 
 ---
@@ -390,7 +392,7 @@ erDiagram
     assessments {
         uuid id PK
         uuid rubric_id FK
-        uuid deliverable_id FK "nullable"
+        uuid deliverable_id FK
         uuid team_id FK
         uuid evaluator_id FK "→ users"
         jsonb scores "jsonb — {criterion_id: 1-4}"
@@ -426,6 +428,8 @@ erDiagram
     teams ||--o{ cpmk_attainments : "attains"
     teams ||--o{ cpl_attainments : "attains"
 ```
+
+Unique keys: `deliverables` (team_id, milestone_id); `deliverable_versions` (deliverable_id, version); `rubrics` (course_id, pbl_block_id); `assessments` (rubric_id, deliverable_id, evaluator_id), so a grade belongs to one deliverable and grading it again replaces it; `cpmk_attainments` (team_id, cpmk_id); `cpl_attainments` (team_id, cpl_id).
 
 ---
 
@@ -515,6 +519,8 @@ erDiagram
     logbooks ||--o{ logbook_evidences : "evidenced by"
 ```
 
+Unique keys: `repositories` (team_id, provider, url); `git_identities` (user_id, provider); `commits` (repository_id, hash).
+
 ---
 
 ## Domain 7 — Peer / Contribution / Analytics
@@ -577,6 +583,8 @@ erDiagram
     milestones ||--o{ self_assessments : "at"
     milestones ||--o{ reflections : "at"
 ```
+
+Unique keys: `peer_assessments` (milestone_id, evaluator_id, evaluatee_id); `self_assessments` and `reflections` (milestone_id, user_id, team_id); `contributions` has two partial keys, (team_id, user_id) where `milestone_id` is null and (team_id, user_id, milestone_id) where it is not.
 
 ---
 

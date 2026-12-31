@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('self_assessments', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('milestone_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->restrictOnDelete();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
             $table->jsonb('responses');
             $table->decimal('total_score', 5, 2)->nullable();
             $table->timestamp('submitted_at')->nullable();

@@ -26,9 +26,9 @@ class AssessmentController extends Controller
             $rubric,
             $team,
             $request->user(),
+            $team->deliverables()->findOrFail($data['deliverable_id']),
             array_map('intval', $data['scores']),
             $data['feedback'] ?? null,
-            $data['deliverable_id'] ?? null,
         );
 
         return back()->with('success', 'Assessment saved.');
@@ -38,7 +38,7 @@ class AssessmentController extends Controller
     {
         Gate::authorize('viewAny', [Assessment::class, $team]);
 
-        $assessments     = $team->assessments()->with('rubric.course', 'evaluator')->get();
+        $assessments     = $team->assessments()->with('rubric.course', 'evaluator', 'deliverable.milestone')->get();
         $integratedScore = $this->grading->integratedProjectScore($team);
 
         UserPresenter::for(auth()->user(), $team->block, $team)->on($assessments, 'evaluator');

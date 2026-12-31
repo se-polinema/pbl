@@ -25,7 +25,7 @@ class StoreAssessmentRequest extends FormRequest
             'scores'         => ['required', $criteria === [] ? 'array' : 'array:'.implode(',', $criteria)],
             'scores.*'       => ['integer', 'between:1,4'],
             'feedback'       => ['nullable', 'string', 'max:5000'],
-            'deliverable_id' => ['bail', 'nullable', 'uuid', Rule::exists('deliverables', 'id')->where('team_id', $this->route('team')->id)],
+            'deliverable_id' => ['bail', 'required', 'uuid', Rule::exists('deliverables', 'id')->where('team_id', $this->route('team')->id)->withoutTrashed()],
         ];
     }
 }
