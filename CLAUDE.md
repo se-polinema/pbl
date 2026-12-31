@@ -5,14 +5,14 @@ Laravel 13 + Inertia.js v2 + Vue 3 + Tailwind CSS v3 web app for managing PBL cy
 ## Stack
 - **Backend:** Laravel 13, PHP 8.4, PostgreSQL (SQLite for tests)
 - **Frontend:** Inertia.js v2, Vue 3, Vite 8, Tailwind CSS v3
-- **Auth:** Breeze (email), Google OAuth (lecturers), SKKM/SIAKAD (students)
+- **Auth:** SKKM/SIAKAD (students), Google OAuth to admin-created accounts (staff), email and password only for invited partners and one break-glass admin; no self-registration. Local stand-ins: `SIAKAD_DRIVER=demo`, `DEMO_STAFF_LOGIN`, `DEMO_GOOGLE_LOGIN` (see `README.md`)
 - **RBAC:** Spatie laravel-permission — roles: student, lecturer, program_coordinator, kaprodi, kajur, admin
-- **Testing:** Pest PHP (558 tests, 6160 assertions as of 2026-12-31; no `.env` needed; `composer test:pgsql` runs the PostgreSQL pass, required before merging migration or raw query changes)
+- **Testing:** Pest PHP (568 tests, 6228 assertions as of 2026-12-31; no `.env` needed; `composer test:pgsql` runs the PostgreSQL pass, required before merging migration or raw query changes)
 - **Dev env:** `nix-shell shell.nix`
 
 ## Key directories
 - `app/Models/` — 53 Eloquent models
-- `app/Services/` — 30 service files (23 top-level, 7 provider/client files in subfolders)
+- `app/Services/` — 31 service files (24 top-level, 7 provider/client files in subfolders)
 - `app/Http/Controllers/` — feature controllers (Admin/, Auth/, Showcase/ subgroups)
 - `app/Contracts/` — interfaces (GitProvider, OriginalityProvider, SiakadClient)
 - `app/Enums/` — backed enums for every status, type, role and mode value
@@ -52,6 +52,8 @@ php artisan migrate:fresh --seed  # reset DB
 ## Current state
 Sprints 0-11 are in the repository. Sprint 12 (upper OBE curriculum) is not: no code for it exists in this checkout or its history, and it is planned fresh in `docs/prd/PRD-10-curriculum-obe.md`.
 
-A December 2026 audit found that the app has no authorization layer (no Policies; any logged-in user can change grades and read all data), an account-takeover path through open `/register` plus Google linking, and password hashes written to the activity log. See `docs/audit/2026-12-security.md`. Do not deploy before `docs/prd/PRD-02` and `PRD-03` are implemented.
+A December 2026 audit found no authorization layer, an account-takeover path through open `/register` plus Google linking, and password hashes in the activity log (`docs/audit/2026-12-security.md`). Phases 0 and 1 of `docs/prd/` (PRD-00b, 01, 02, 03, 04, and PRD-12 for existing features) fix these and are implemented on branch `feat/phase-0-1`. Deployment settings are in `README.md` and `.env.production.example`.
 
-Planned direction (drafts in `docs/prd/`): authorization first, then a modular monolith under `app/Modules/<Context>`, then a UI rebuild on design tokens and Reka UI.
+Still open: deliverable upload limits (PRD-04 HARD-24, waits for the upload feature in PRD-11); real Google and SIAKAD sign-in have not been exercised.
+
+Planned direction (drafts, not committed work; see `docs/prd/DECISIONS.md`): a modular monolith under `app/Modules/<Context>`, a UI rebuild on design tokens and Reka UI, then the new process features (PRD-10, 11, 13, 14, 15).
