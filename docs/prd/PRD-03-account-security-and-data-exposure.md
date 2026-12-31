@@ -50,23 +50,25 @@ All users. Lecturers are most exposed (S1, S8). Students' personal data is expos
 
 ### Registration and account linking
 
-- SEC-1: The `/register` routes and `RegisteredUserController` are removed; accounts are created only by student import, by first Google sign-in subject to SEC-4, by an admin, or by partner invitation (PRD-11).
+- SEC-1: The `/register` routes and `RegisteredUserController` are removed; accounts are created only by student import, by an admin, or by partner invitation (PRD-11). Google sign-in never creates an account.
+- SEC-1a: Students authenticate only through SIAKAD and staff only through Google. Email and password login exists only for invited industry partners and one break-glass admin; forgot-password, reset and email-verification flows are available to partners only.
+- SEC-1b: The break-glass admin is created and has its password reset only by an artisan command (`php artisan admin:create`), never by a seeder outside the local environment and never by email.
 - SEC-2: The Google callback finds a user by `google_id` first.
-- SEC-3: When no `google_id` match exists, the callback links to an existing row by email only if that row has `email_verified_at` set and a null password; otherwise it refuses with an error telling the user to contact an admin.
+- SEC-3: When no `google_id` match exists, the callback links to an existing row by email only if that row was pre-created by an admin, holds a staff role and has a null password; otherwise it refuses with an error telling the user to contact an admin.
 - SEC-4: The Google callback accepts an account only if the ID token's `hd` claim equals the configured staff domain and `email_verified` is true.
-- SEC-5: A first-time Google sign-in creates the user with the `lecturer` role only if the email is on an admin-managed allow-list (or was pre-created by an admin); otherwise the user is created without a role and sees a "pending approval" page.
+- SEC-5: An admin pre-creates each staff user with email, role and study program or department; there is no allow-list table, no approval queue and no automatically assigned role.
 - SEC-6: Student-domain Google accounts (`@student.polinema.ac.id`) never receive a staff role.
 - SEC-7: Google sign-in does not set the remember-me cookie unless the user asked for it.
 - SEC-8: Google and SIAKAD login routes carry `guest` middleware.
-- SEC-9: A one-time migration finds existing users that have both a password and an `@polinema.ac.id` email with no `google_id` or with a `google_id` linked after the row was created, nulls their password and flags them for admin review.
-- SEC-10: `User` implements `MustVerifyEmail` for accounts that keep email and password login.
+- SEC-9: (Dropped: the application holds no production accounts.)
+- SEC-10: `User` implements `MustVerifyEmail`, enforced for partner accounts, the only ones with email and password login.
 
 ### Credential and audit data
 
 - SEC-11: `User` activity logging uses an explicit `logOnly([...])` list that excludes `password`, `remember_token` and `google_id`.
 - SEC-12: A migration removes `password` keys from the stored change data of every existing `activity_log` row (both the `properties` and `attribute_changes` columns).
 - SEC-13: A test iterates every model that logs activity and fails if a logged attribute is named `password`, `token`, `token_encrypted`, `secret` or `remember_token`.
-- SEC-14: Because hashes were readable by any user, all local-password users are forced to reset their password at next login after SEC-12 is deployed.
+- SEC-14: (Dropped: no production accounts exist. Any environment that was ever exposed is reseeded instead.)
 
 ### Personal data
 
@@ -81,7 +83,7 @@ All users. Lecturers are most exposed (S1, S8). Students' personal data is expos
 
 - SEC-21: SIAKAD login is limited per NIM plus IP (5 attempts per minute) and per IP (20 attempts per minute); a per-NIM-only lockout no longer exists.
 - SEC-22: Google redirect and callback, SIAKAD login, showcase clap and showcase comment routes carry `throttle` middleware with named limiters.
-- SEC-23: Showcase comments from guests are rejected unless a honeypot field is empty and the per-IP limit is respected; comments stay in moderation before display (existing behavior).
+- SEC-23: Showcase comments require a logged-in user of any role and stay in moderation before display; claps stay anonymous and throttled per IP.
 
 ### Logging and tooling
 
@@ -98,7 +100,9 @@ All users. Lecturers are most exposed (S1, S8). Students' personal data is expos
 - `GET /register` and `POST /register` return 404 (SEC-1).
 - Test: a pre-existing unverified row with a password and a lecturer's email is not linked on Google callback; the response is an error and the row is unchanged (SEC-2, SEC-3).
 - Test: a callback whose token lacks the staff `hd` claim or has `email_verified=false` is rejected (SEC-4).
-- Test: a first-time Google user not on the allow-list has no role and is redirected to the pending page (SEC-5).
+- Test: a Google sign-in for an email with no pre-created staff row is refused and creates no user (SEC-1, SEC-5).
+- Test: a student or staff account cannot log in with email and password; a partner can (SEC-1a).
+- Test: an anonymous comment request is rejected; an anonymous clap is accepted (SEC-23).
 - Test (confirms the fix for the run-confirmed finding): after `User::create([... 'password' => ...])`, the JSON of the newest `activity_log` row contains neither `password` nor `$2y$` (SEC-11).
 - Migration test: rows seeded with a `password` key lose it; other keys remain (SEC-12).
 - The sensitive-attribute test passes for all models (SEC-13).
@@ -115,11 +119,11 @@ All users. Lecturers are most exposed (S1, S8). Students' personal data is expos
 1. **Order of deployment:** SEC-11 and SEC-12 first (stop and purge the hash leak), then SEC-1 to SEC-9 (takeover), then personal data, then throttling and logging.
 2. **Activity log purge.** The table has both `properties` and `attribute_changes` JSON columns (confirmed by run). The migration iterates rows where `subject_type` is the user alias and unsets `password` under `attributes` and `old` in both columns. It is irreversible by design; `down()` is a no-op with a comment.
 3. **Google callback.** Use Socialite's user object raw claims (`$googleUser->user['hd']`, `['email_verified']`). Extract provisioning into `GoogleAccountLinker` service (Identity module later) with the decision table of SEC-2 to SEC-6 unit-tested.
-4. **Allow-list.** A `staff_allowlist` table (email, role, added_by) managed from the admin settings area; alternatively admins pre-create staff users. Chosen in Open questions.
+4. **Staff provisioning.** An admin screen to create staff users (email, role, program or department); bulk creation from a spreadsheet reuses the import pipeline.
 5. **Resources.** `app/Http/Resources/User/*Resource.php`. Controllers stop passing Eloquent models with loaded `users` relations straight to Inertia; a test helper asserts no Inertia prop anywhere in the test suite contains the keys `google_id` or `remember_token`.
 6. **Ziggy.** Define route groups in `config/ziggy.php` (`public`, `app`, `staff`, `admin`) and emit the groups that match the user in `app.blade.php`.
 7. **Rate limiters.** Named limiters in a service provider: `siakad-login`, `oauth`, `showcase-clap`, `showcase-comment`. They rely on a correct client IP, which depends on the trusted-proxy fix in PRD-04.
-8. **Forced reset.** Add `password_reset_required_at` to users; middleware redirects flagged users to the reset form.
+8. **Password login scope.** The email login form is shown only on the partner and admin login path; `LoginRequest` rejects users whose role is not `industry_partner` or `admin`.
 
 ## Affected files
 
@@ -127,7 +131,8 @@ All users. Lecturers are most exposed (S1, S8). Students' personal data is expos
 - `app/Http/Controllers/Auth/GoogleController.php`, `RegisteredUserController.php` (deleted), `SiakadLoginController.php`
 - `resources/js/Pages/Auth/Register.vue` (deleted), `Login.vue`
 - `app/Models/User.php`
-- New migrations: purge activity log passwords; password reset flag; staff allow-list; legacy account review
+- New migrations: purge activity log passwords
+- New: `app/Console/Commands/CreateAdminCommand.php`, staff user management screen
 - `app/Http/Controllers/Showcase/ShowcaseController.php`, `BlockController.php`, `TeamController.php`, `ProjectController.php`, and other controllers returning users
 - New `app/Http/Resources/User/*`
 - `app/Http/Middleware/HandleInertiaRequests.php`, `resources/views/app.blade.php`, `config/ziggy.php`
@@ -152,13 +157,23 @@ All users. Lecturers are most exposed (S1, S8). Students' personal data is expos
 - PRD-02 restricts who can open the audit log and run the import.
 - PRD-04 fixes trusted proxies, on which IP-based limits depend.
 
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- Not in production: the forced password reset and the legacy-account migration are dropped.
+- Students log in only through SIAKAD, staff only through Google; password login is kept for invited partners and one break-glass admin created by artisan command.
+- Staff accounts are pre-created by an admin; Google sign-in links to them and never creates accounts.
+- Showcase comments require login; claps stay anonymous.
+- Teammates see each other's name, avatar and NIM only.
+
 ## Open questions
 
-1. Staff provisioning: allow-list table, admin pre-creation, or admin approval queue after first sign-in?
-2. Is email and password login still needed for anyone once Google (staff), SIAKAD (students) and invitations (partners) exist? If not, password reset and confirmation routes can go too.
+1. (Decided: admin pre-creation.)
+2. (Decided: password login only for partners and one break-glass admin.)
 3. Do students have Google accounts on `@polinema.ac.id` or on a student subdomain?
-4. Which personal fields may teammates see about each other (NIM, phone)?
-5. Should guests be able to comment on the showcase at all, or only logged-in users?
+4. (Decided: name, avatar and NIM; no phone or email.)
+5. (Decided: logged-in users only.)
 
 ## Out of scope
 

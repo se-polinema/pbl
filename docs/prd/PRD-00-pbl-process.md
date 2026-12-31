@@ -80,14 +80,15 @@ An industry partner is in one of two modes:
 ### Stage 5: Review
 
 - PROC-19: Logbooks are verified or rejected by a lecturer of the block.
-- PROC-20: Deliverables are reviewed (accept, reject, request revision) by a lecturer of the block who teaches a course the deliverable belongs to.
-- PROC-21: Milestone gates are decided by a lecturer of the block; milestones are opened and closed by the program coordinator.
+- PROC-20: Deliverables are reviewed (accept, reject, request revision) by any lecturer of the block; a deliverable belongs to a milestone, not to a course. Grading it is separate (PROC-26).
+- PROC-21: Milestone gates are decided by a lecturer of the block; milestones are opened and closed by a coordinator. "Coordinator" means the `program_coordinator` of the block's study program or the lecturer flagged as coordinator of that block; both have the same powers for that block.
+- PROC-21a: Kaprodi approves projects, creates and configures blocks and finalizes OBE reports, and otherwise only reads within the study program; kajur only reads within the department; admin manages the platform and reads everything but takes no academic decision (no verifying, accepting, gate decision, grading, scoring or verdict).
 - PROC-22: All reviewer permissions are scoped to the block; a lecturer has no reviewer permission in a block they are not assigned to.
 
 ### Stage 5b: Between milestones
 
 - PROC-23: When a milestone closes, each student of the block receives two obligations (a milestone survey and a 360 assessment of every other team member plus self) and each lecturer of the block receives one (a milestone survey).
-- PROC-24: A participant with a pending obligation for milestone N cannot perform write actions for milestone N+1 in that block until the obligation is completed or waived. The gate is per person, not per team. Details are in PRD-13.
+- PROC-24: A participant with a pending obligation for milestone N cannot perform write actions for milestone N+1 in that block until the obligation is completed or waived. The gate is per person, with one team-level exception: a team cannot submit a deliverable while any active member has a pending obligation. Details are in PRD-13.
 
 ### Stage 6: Assessment
 
@@ -98,7 +99,8 @@ An industry partner is in one of two modes:
 ### Stage 7: Closing
 
 - PROC-28: A block's closing consists of a defense with a panel, an expo, or both, as configured for the block.
-- PROC-29: An active partner can be a defense panelist or expo assessor; a passive partner's scores are entered by the coordinator.
+- PROC-29: An active partner can give feedback and scores at a defense or expo; a passive partner's are entered by the coordinator. Partner and expo scores are feedback only and never change a grade.
+- PROC-29a: Defense panelists score; the verdict is set by a coordinator. Students see the verdict and their total after release, never panelist names or per-panelist scores.
 - PROC-30: Reflection and teaching evaluation are available but do not block grade release.
 - PROC-31: A student's final grades are released only after the student's obligations for the last milestone are complete or waived.
 
@@ -178,19 +180,31 @@ None directly. Downstream: `app/Models/PblBlock.php`, `app/Services/PblBlockServ
 
 None. This PRD is the root of the set.
 
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- Coordinator is one concept with two scopes: the `program_coordinator` role for all blocks of a study program, and a block's coordinator lecturer for that block.
+- Kaprodi, kajur and program coordinator each hold exactly one study program or department.
+- Any block lecturer verifies logbooks, decides gates and accepts or rejects deliverables; grading is by the lecturer of the rubric's course.
+- Kaprodi and kajur are read-only on team work; admin takes no academic decision.
+- The contribution formula stays: 0.5 peer + 0.2 self + 0.3 activity, activity = logbook hours + 2 x verified commits + 3 x tasks done, clamped to 0.5 to 1.5; the numbers move to configuration.
+- Expo and partner scores are feedback only.
+- The progress gate is hard for lecturers as well as students, and a team cannot submit a deliverable while any member has a pending survey or 360.
+
 ## Open questions
 
-1. What are the weights of peer assessment, self assessment, logbook, task and commit signals in the contribution factor?
-2. Do expo scores count in the grade, or are they feedback only?
+1. (Decided: the current contribution formula is kept; see Decisions.)
+2. (Decided: expo scores are feedback only.)
 3. How many missing logbook weeks are tolerated before the contribution factor is reduced, and by how much?
-4. May a course lecturer review a deliverable or verify a logbook that belongs to another course of the same block? (PRD-02 assumes logbooks: any block lecturer; deliverables and rubrics: the course's lecturer only.)
+4. (Decided: any block lecturer verifies logbooks, decides gates and reviews deliverables; only the course's lecturer grades with that course's rubric.)
 5. How is an active partner account created? (Assumed: invitation by the coordinator.)
-6. Should the domain acronyms `Cpl`, `Cpmk`, `Rps`, `Kaprodi`, `Kajur`, `Siakad`, `Skkm` stay as identifiers? (PRD-00b assumes yes.)
+6. (Decided: the acronyms stay.)
 7. Is the weekly logbook required in weeks with no scheduled activity (holidays, exam weeks)?
 8. Who decides a milestone gate when several lecturers of the block disagree?
-9. The schema has a per-block coordinator (`pbl_blocks.coordinator_id`, `block_lecturers.is_coordinator`) besides the `program_coordinator` role. Which of the two approves projects, opens milestones and grants waivers? (PRD-02 assumes: the `program_coordinator` of the study program, and the block's coordinator lecturer for that block.)
-10. `projects.mentor_id` exists although the agreed process has no per-team mentor. Is it the industry mentor's account, a supervising lecturer, or unused? (Assumed: partner contact; no lecturer mentor.)
-11. No column links a user to a study program or department, so the scope of kaprodi, kajur and program_coordinator cannot be derived today. Confirm that each of these holds exactly one program or department.
+9. (Decided, see PROC-21.) The schema has a per-block coordinator (`pbl_blocks.coordinator_id`, `block_lecturers.is_coordinator`) besides the `program_coordinator` role. Which of the two approves projects, opens milestones and grants waivers? (PRD-02 assumes: the `program_coordinator` of the study program, and the block's coordinator lecturer for that block.)
+10. (Decided: unused legacy, dropped in PRD-11.) `projects.mentor_id` exists although the agreed process has no per-team mentor. Is it the industry mentor's account, a supervising lecturer, or unused? (Assumed: partner contact; no lecturer mentor.)
+11. (Decided: exactly one each; columns on `users`.) No column links a user to a study program or department, so the scope of kaprodi, kajur and program_coordinator cannot be derived today. Confirm that each of these holds exactly one program or department.
 
 ## Out of scope
 

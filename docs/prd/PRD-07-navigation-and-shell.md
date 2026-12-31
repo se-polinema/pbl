@@ -126,7 +126,7 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 | Lecturer | Pending obligations (survey); logbooks awaiting verification; deliverables awaiting review for my courses; milestone gates awaiting decision; assessments to grade for my courses; consultations today and upcoming; defense panels I sit on |
 | Coordinator | Proposals awaiting approval; blocks in setup with missing configuration; students not yet in a team; milestones due to open or close; obligation completion and waiver requests; partner data to enter; OBE reports to finalize |
 | Kaprodi, kajur | Program or department overview by block (progress, attainment); lecturer activity outliers; OBE reports awaiting finalization; survey trend summary |
-| Admin | Pending lecturer account approvals (PRD-03); system settings status; failed jobs and import errors; recent audit-log events |
+| Admin | Staff accounts to create or complete (missing program or department, PRD-03); system settings status; failed jobs and import errors; recent audit-log events |
 | Partner (active) | Briefs awaiting coordinator decision; deliverables awaiting my feedback; scoring sessions (defense, expo) assigned to me |
 
 ### Feedback

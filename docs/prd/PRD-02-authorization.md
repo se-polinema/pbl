@@ -55,13 +55,13 @@ All seven actors of PRD-00: student, lecturer, program_coordinator, kaprodi, kaj
 - AUTH-12: "Enrolled" means an `Enrollment` row links the student to the block.
 - AUTH-13: A program coordinator's and kaprodi's scope is the blocks of their own study program; a kajur's scope is the blocks of study programs in their own department. A lecturer who is the block's coordinator (`pbl_blocks.coordinator_id` or `block_lecturers.is_coordinator`) has the coordinator column's permissions for that block only.
 - AUTH-14: A partner's scope is the projects that name them as partner and the teams working on those projects.
-- AUTH-15: Admin passes every policy through `Gate::before`, except actions that are personal by nature (submitting a logbook, a peer assessment, a survey).
+- AUTH-15: Admin has no `Gate::before` bypass. Admin may read everything and may perform platform and reference-data actions (accounts, settings, audit log, student import, academic reference data, showcase curation), and is denied every academic decision: verifying or rejecting logbooks, accepting or rejecting deliverables, deciding gates, opening or closing milestones, creating or editing rubrics, grading, defense scoring and verdicts, approving proposals, finalizing OBE reports, waiving obligations, and all personal submissions.
 - AUTH-16: When a coordinator enters data on behalf of a passive partner, the record stores `entered_by` and the action is authorized as a coordinator action on the block.
 - AUTH-17: Every policy method for a write action in a block consults the obligation gate of PRD-13 once that module exists.
 
 ### Matrix
 
-Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. Scopes: **T** own team, **TL** leader of own team, **E** enrolled in block, **BL** block lecturer, **CL** course lecturer of the block, **P** own study program, **D** own department, **PR** partner's own projects. Admin is `Y` everywhere unless marked.
+Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. Scopes: **T** own team, **TL** leader of own team, **E** enrolled in block, **BL** block lecturer, **CL** course lecturer of the block, **P** own study program, **D** own department, **PR** partner's own projects. The admin column is read with AUTH-15: `Y` stands for read and platform actions only, and every academic decision row is `-` for admin whatever the cell shows. "P" in the program_coordinator column also applies to the lecturer flagged as coordinator of that block (AUTH-13).
 
 | Aggregate | Action (controller) | student | lecturer | program_coordinator | kaprodi | kajur | admin | partner |
 |---|---|---|---|---|---|---|---|---|
@@ -102,7 +102,7 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 | | Register own git identity | own | - | - | - | - | - | - |
 | **Deliverable** | List, view (`DeliverableController@index`, `@show`) | T | BL | P | P | D | Y | PR |
 | | Submit, upload version (`@store`) | T | - | - | - | - | - | - |
-| | Request revision, accept, reject (`@requestRevision`, `@accept`, `@reject`) | - | CL | - | - | - | Y | - |
+| | Request revision, accept, reject (`@requestRevision`, `@accept`, `@reject`) | - | BL | P | - | - | - | - |
 | | Download file | T | BL | P | P | D | Y | PR |
 | **Originality** | View (`OriginalityController@show`) | T | BL | P | P | D | Y | - |
 | | Submit, poll (`@submit`, `@poll`) | T | BL | P | - | - | Y | - |
@@ -121,7 +121,7 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 | | Schedule, set panel (`@schedule`) | - | - | P | - | - | Y | - |
 | | Score (`@score`) | - | panelist only | panelist only | panelist only | - | Y | panelist only |
 | | Enter score for passive partner | - | - | P | - | - | Y | - |
-| | Set verdict (`@verdict`) | - | panel chair | P | - | - | Y | - |
+| | Set verdict (`@verdict`) | - | - | P | - | - | - | - |
 | **Expo** | View (`ExpoController@show`) | T | BL | P | P | D | Y | PR |
 | | Visitor feedback (`@feedback`) | E, not own team | BL | P | P | D | Y | - |
 | | Industry feedback (`@industryFeedback`) | - | - | P (on behalf) | - | - | Y | PR |
@@ -137,18 +137,19 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 | | Lecturer activity report | - | own | P | P | D | Y | - |
 | **OBE report** | View (`ObeReportController@show`) | - | BL | P | P | D | Y | - |
 | | Generate (`@generate`) | - | - | P | P | - | Y | - |
-| | Finalize (`@finalize`) | - | - | - | P | - | Y | - |
+| | Finalize (`@finalize`) | - | - | - | P | - | - | - |
 | **Reports** | Index, grades export, OBE PDF (`ReportController@index`, `@grades`, `@obePdf`) | - | BL | P | P | D | Y | - |
 | | Logbook export (`@logbook`) | - | BL | P | P | D | Y | - |
 | **Showcase curation** | Publish, feature, unfeature (`ShowcaseCurationController@publish`, `@feature`, `@unfeature`) | - | - | P | P | - | Y | - |
 | | Moderation queue, approve or reject comment (`@pending`, `@approveComment`, `@rejectComment`) | - | - | P | P | - | Y | - |
 | **Public showcase** | View home, browse, project | public | public | public | public | public | public | public |
-| | Clap, comment (`ClapController@store`, `CommentController@store`) | public, throttled (PRD-03) | | | | | | |
+| | Clap (`ClapController@store`) | public, throttled (PRD-03) | | | | | | |
+| | Comment (`CommentController@store`) | any logged-in user, moderated | Y | Y | Y | Y | Y | Y |
 | **Audit log** | View (`AuditLogController@index`) | - | - | - | - | - | Y | - |
 | **Settings** | View, update (`Admin/SettingsController`) | - | - | - | - | - | Y | - |
 | **Self-scoped** | Profile, notifications, semester switch, dashboard | own | own | own | own | own | own | own |
 
-Conservative choices made where the owner has not decided (see Open questions): logbook verification by any block lecturer but deliverable review and grading by the course lecturer only; kaprodi and kajur are read-only on day-to-day team work; only kaprodi finalizes an OBE report; only the coordinator opens and closes milestones; partners never grade outside a panel or expo.
+Confirmed by the owner: logbook verification, gate decisions and deliverable review by any block lecturer; grading by the course lecturer only; kaprodi and kajur read-only on team work; only kaprodi finalizes an OBE report; only a coordinator opens and closes milestones and sets a defense verdict; partner and expo scores never affect grades. What a student sees of others in the block: own team in full; teammates' name, avatar and NIM (no phone or email); other teams' names and project titles only.
 
 ## Acceptance criteria
 
@@ -166,7 +167,7 @@ Conservative choices made where the owner has not decided (see Open questions): 
 1. **Scope helpers.** One class, `App\Support\Access\Scope` (moves to `Platform` in PRD-05), with `isBlockLecturer(User, PblBlock)`, `isCourseLecturer(User, BlockCourse)`, `isTeamMember(User, Team)`, `isTeamLeader(User, Team)`, `isEnrolled(User, PblBlock)`, `coordinates(User, PblBlock)`, `oversees(User, PblBlock)` (kaprodi and kajur), `partnerOf(User, Project)`. Results are memoized per request.
 2. **User scope data.** Coordinator, kaprodi and kajur need a link to a study program or department. The `users` table has neither (verified in the migration), so a migration adds nullable `study_program_id` and `department_id`, set in the seeder and editable by an admin. Block-level coordination already has data: `pbl_blocks.coordinator_id` and `block_lecturers.is_coordinator`.
 3. **Policies.** One class per aggregate, methods named after the matrix actions. Registered by auto-discovery now; by module providers after PRD-05.
-4. **`Gate::before`** for admin (AUTH-15) with an explicit exclusion list of personal abilities.
+4. **Admin.** No `Gate::before`. A shared `isAcademicDecision` list of abilities is denied for admin in a policy base class; read and platform abilities are granted explicitly.
 5. **Controllers.** Add `Gate::authorize()` as the first line of each action. Replace role checks in the four FormRequests with `$this->user()->can(...)`.
 6. **Routes.** Split `routes/web.php` into groups: public, authenticated (all roles), staff, admin. Add `scopeBindings()` on nested routes. Rename `{pblBlock}` to `{block}` (PRD-00b).
 7. **`can` props.** A small helper `abilities($model, [...])` used by controllers; shared layout abilities (menu visibility) go through `HandleInertiaRequests`.
@@ -184,7 +185,6 @@ Order of work inside this PRD, by severity: Defense, Deliverable, Logbook, Rubri
 - `app/Services/GradingService.php`, `TeamService.php`, `MilestoneService.php`, `LogbookService.php`, `PeerAssessmentService.php`
 - `app/Models/User.php` (role helpers; `isStaff()` and `isApprover()` reviewed)
 - `app/Http/Middleware/HandleInertiaRequests.php`
-- `app/Providers/AppServiceProvider.php` (`Gate::before`)
 - A migration for `users.study_program_id` and `users.department_id`
 - Vue pages that render action buttons (consume `can`)
 
@@ -204,17 +204,29 @@ Order of work inside this PRD, by severity: Defense, Deliverable, Logbook, Rubri
 - PRD-01 for a green baseline.
 - PRD-11 for partner data; PRD-13 for the obligation hook.
 
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- Admin manages the platform and reads everything, with no academic decision powers and no global bypass.
+- A block's coordinator lecturer has program-coordinator powers for that block only.
+- `users.study_program_id` (kaprodi, program coordinator) and `users.department_id` (kajur) are added; one value each.
+- Deliverable accept, reject and revision: any block lecturer. Grading: lecturer of the rubric's course in that block (`block_lecturers.course_id`).
+- Defense verdict by a coordinator; no panel chair.
+- Showcase comments require login; claps stay anonymous and throttled.
+- After a team is active, only a block lecturer or coordinator changes membership, with a logged reason.
+
 ## Open questions
 
-1. May any block lecturer review deliverables and grade, or only the lecturer of the owning course? (Assumed: course lecturer only.)
-2. May kaprodi and kajur act (approve gates, verify logbooks), or only read? (Assumed: read only, except the items marked for kaprodi.)
-3. Who finalizes the OBE report: coordinator or kaprodi? (Assumed: kaprodi.)
-4. Should admin be able to perform academic actions such as grading? (Assumed: yes through `Gate::before`, except personal submissions.)
-5. May students see other teams of their block and their projects? (Assumed: team list only in self-formed mode while forming; approved projects are visible.)
-6. May a team leader remove a member after the team is active? (Assumed: no; lecturer or coordinator only.)
-7. May students see panelist names and individual panel scores? (Assumed: no.)
-8. Coordinator, kaprodi and kajur are not linked to a program or department today (verified). Does each hold exactly one, or can a person head several? (Assumed: one; columns on `users`.)
-9. Who is "panel chair" for the verdict? (Assumed: the first listed panelist or the coordinator.)
+1. (Decided: any block lecturer reviews deliverables; only the course lecturer grades.)
+2. (Decided: read only, except kaprodi's project approval, block setup and OBE finalization.)
+3. (Decided: kaprodi.)
+4. (Decided: no. Admin takes no academic decision.)
+5. (Decided: other teams' names and project titles only.)
+6. (Decided: no; lecturer or coordinator only, with a logged reason.)
+7. (Decided: no.)
+8. (Decided: exactly one each.) Coordinator, kaprodi and kajur are not linked to a program or department today (verified). Does each hold exactly one, or can a person head several? (Assumed: one; columns on `users`.)
+9. (Decided: no panel chair; a coordinator sets the verdict.)
 
 ## Out of scope
 

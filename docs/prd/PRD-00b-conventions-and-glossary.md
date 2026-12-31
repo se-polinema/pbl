@@ -175,10 +175,18 @@ Developers and reviewers. No end-user impact.
 
 None. PRD-05, PRD-08 and PRD-10 depend on this.
 
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- Domain acronyms and the role names `kaprodi` and `kajur` stay as identifiers.
+- `semester_type` values become `odd` and `even`.
+- Sprint 12 entities are named `GraduateProfile` and `StudyMaterial`.
+
 ## Open questions
 
-1. Confirm that `Cpl`, `Cpmk`, `Rps`, `Kaprodi`, `Kajur`, `Siakad`, `Skkm` stay untranslated in identifiers.
-2. Confirm `StudyMaterial` for Bahan Kajian (alternative: `BodyOfKnowledge`).
+1. (Decided: `Cpl`, `Cpmk`, `Rps`, `Kaprodi`, `Kajur`, `Siakad`, `Skkm` stay.)
+2. (Decided: `StudyMaterial` and `GraduateProfile`.)
 3. `CONV-7b` renames local variables only; should it also cover the few abbreviated method names, if any are found during extraction? (Assumed: yes.)
 4. Should the `kaprodi` and `kajur` role names become `program_head` and `department_head`? (Assumed: no, they stay.)
 

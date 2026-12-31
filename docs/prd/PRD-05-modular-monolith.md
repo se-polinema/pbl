@@ -131,7 +131,7 @@ Developers only. End users must notice nothing.
 | 7 | Assessment | Heaviest reader; consumes the read contracts from step 6; `RubricService`, `rubric_criteria`. |
 | 8 | Reporting and the dashboard | Pure readers; consume every `*Stats` contract. |
 
-The Survey module is new code (PRD-13) and is created directly in module form after step 7.
+Timing (owner decision, 2026-12-31): the extraction of existing code does not start until the domain changes of PRD-11 and PRD-13 are designed, and it is re-decided after phases 0 and 1 ship. New modules come first and prove the pattern: Survey (PRD-13) and the Curriculum additions (PRD-10) are written in module form from their first commit, alongside the flat `app/` code, with the module provider, routes file, contracts and architecture tests in place for them. The eight steps above then move the existing code.
 
 ### Per-module checklist
 
@@ -191,6 +191,14 @@ Every file under `app/` moves. Representative paths:
 - PRD-00b (names), PRD-01 (morph map, baseline), PRD-02 (policies and tests).
 - PRD-09 moves Vue pages to matching folders afterwards.
 - PRD-10, PRD-11 and PRD-13 add code in module form.
+
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- The restructure is still wanted, but it follows phases 0 and 1 and the design of PRD-11 and PRD-13; it is not committed work yet.
+- New modules (Survey, Curriculum additions) are built in module form first.
+- `Partner` is owned by Teams; partner accounts and invitations by Identity.
 
 ## Open questions
 

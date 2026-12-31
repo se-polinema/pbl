@@ -87,7 +87,12 @@ Obligation state machine:
 - SURV-16: A student with pending obligations in a block receives a refusal for every write action in that block listed in the student table below, and is not refused any read action.
 - SURV-17: A lecturer with pending obligations in a block receives a refusal for every write action in that block listed in the lecturer table below, and is not refused any read action.
 - SURV-18: Actions needed to clear obligations are never blocked: saving and submitting the survey, saving and submitting peer and self assessments for closed milestones.
-- SURV-19: The gate is per person: a user's pending obligation never blocks another user, and a team action attempted by a non-pending member succeeds even when other members are pending.
+- SURV-19: The gate is per person, with one team-level exception (SURV-19a): a user's pending obligation otherwise never blocks another user.
+- SURV-19a: A team cannot submit a deliverable, submit a new version or respond to a revision request while any active member of the team holds a `pending` survey or 360 obligation for any closed milestone of that block; `waived` and `cancelled` obligations and members who left the team do not count, and a lecturer's pending survey never blocks a team.
+- SURV-19b: While SURV-19a applies, the team can still create the deliverable as a draft and attach files; only the submit action is refused.
+- SURV-19c: A refused submission shows the team the names of the pending members and which form each is missing (never any answers), and notifies those members and the team leader.
+- SURV-19d: Every refused submission is recorded with timestamp, acting member and the pending members' names, and is visible to lecturers of the block on the deliverable; the deliverable's due date does not move automatically.
+- SURV-19e: A coordinator's waiver of the pending member's obligation unblocks the team immediately.
 - SURV-20: The gate is scoped per block: a pending obligation in one block does not block the same user's actions in another block.
 - SURV-21: A blocked request made through the UI redirects to the pending-obligations page with a message naming the forms to fill; a blocked non-Inertia request receives HTTP 403 with a machine-readable reason `pending_obligations`.
 - SURV-22: The gate is enforced on the server by route middleware on block-scoped and team-scoped write routes and by the corresponding policies, so that a service invoked from any controller is equally protected.
@@ -131,7 +136,7 @@ Because obligations exist only for closed milestones, work inside a milestone is
 - SURV-28: A student cannot rate a user who is not an active member of their team for that milestone, cannot rate the same teammate twice for a milestone, and cannot submit a peer rating for themself.
 - SURV-29: Peer-assessment routes scope `{milestone}` to the team's block.
 - SURV-30: Completed 360 data feeds `ContributionService` exactly as peer and self assessments do today.
-- SURV-31: A waived `peer_360` obligation means the missing ratings are excluded from averages rather than counted as zero.
+- SURV-31: Ratings missing because the rater was waived or left the team are excluded from averages, never counted as zero; a student with no peer rating at all receives the team's mean peer score for the peer part of the contribution factor.
 
 ### Anonymity and visibility
 
@@ -171,7 +176,10 @@ Because obligations exist only for closed milestones, work inside a milestone is
 - Closing a milestone in a feature test creates exactly the obligations of SURV-7 for the seeded block, none for a late-joining student (SURV-12).
 - A student with a pending survey: `GET` requests to logbook, deliverables and tasks return 200; each write action in the student table is refused and redirects to the obligations page; after submitting the survey and the 360, the same writes succeed (SURV-16, SURV-18, SURV-21).
 - A lecturer with a pending survey is refused each write action in the lecturer table and succeeds after submitting (SURV-17).
-- Two members of one team, one pending and one not: the non-pending member submits the team deliverable successfully; the pending member is refused (SURV-19).
+- Two members of one team, one pending and one not: the non-pending member can write their own logbook and move tasks, and can save a deliverable draft with files, but submitting the deliverable is refused and names the pending member; after that member completes the forms or is waived, submission succeeds (SURV-19 to SURV-19e).
+- A refused submission appears in the deliverable's record for block lecturers with the pending members' names (SURV-19d).
+- A lecturer's pending survey does not prevent any team from submitting (SURV-19a).
+- After the last milestone, a student whose own obligations are complete sees their final grade although a teammate is still pending (SURV-23).
 - A user pending in block A can write in block B (SURV-20).
 - A JSON request blocked by the gate returns 403 with `reason: pending_obligations` (SURV-21).
 - Calling the guarded services through a second route without the middleware is still refused by policy (SURV-22).
@@ -256,6 +264,8 @@ Aggregations are computed by SQL grouped by question with the minimum-count rule
 | Retaliation or collusion in peer ratings | Rater identity hidden from students (SURV-32, SURV-33); results released only when the team's 360 is complete; lecturers see the matrix |
 | Small teams make ratings identifiable | Distribution hidden under three raters; comments shared only if enabled |
 | Survey answers linked to identity in the database | Access only through aggregate queries; no endpoint returns identified answers; consider storing a response-to-user link in a separate table purged after block archival (open question 7) |
+| A team misses a due date because one member ignored the forms | Refused attempts are recorded with names (SURV-19d) so the cause is provable; reminders go to the member and leader; coordinator waiver unblocks at once; drafts with files can be prepared beforehand (SURV-19b) |
+| Naming pending members exposes them to teammates | Intended pressure; only the missing form type is shown, never answers |
 | Gate has holes because a write route was missed | Middleware applied at route-group level to all block-scoped and team-scoped writes with an explicit exempt list; a test enumerates routes and fails on any ungated non-exempt write route; policies are a second layer |
 | Membership changes leave obligations impossible to complete | SURV-13 re-evaluation; waiver |
 | Performance of gate check on every write | Indexed lookup (`user_id`, `pbl_block_id`, `state`); per-request cache |
@@ -268,6 +278,18 @@ Aggregations are computed by SQL grouped by question with the minimum-count rule
 - PRD-11 lecturer activity events (SURV-52) and block settings (comment sharing flag).
 - PRD-12 seed scenario.
 - A queue worker and scheduler for notifications and reminders.
+
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- The gate is hard for lecturers too, per person, with coordinator waiver.
+- Team-level rule: no deliverable submission while any active member has a pending survey or 360; drafts allowed; pending members are named to the team; refused attempts are recorded; due dates do not move.
+- The team-level rule covers deliverable submission only; logbook, tasks, checklist and consultations stay per person; final grade visibility stays per person.
+- Survey answers are stored with the user for completion tracking but are never shown with identity to any role, admin included; aggregates are suppressed under five responses. The 360 matrix is visible to block lecturers; students see only their own aggregate.
+- Missing 360 ratings are excluded from averages; zero ratings fall back to the team mean.
+- Teaching evaluation stays separate, optional and outside the gate.
+- This PRD is not committed work; it is re-decided after phases 0 and 1.
 
 ## Open questions
 

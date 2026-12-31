@@ -70,6 +70,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 
 - FEAT-19: A `Partner` organization record has name, sector, contact person, contact email, contact phone and a mode of `active` or `passive`.
 - FEAT-19a: A migration creates passive `Partner` records from the existing free-text columns `project_proposals.industry_partner`, `mentor_name` and `mentor_contact`, links them to their projects, and keeps the old columns until the new screens are verified.
+- FEAT-19b: `projects.mentor_id` is dropped; the process has no lecturer mentor.
 - FEAT-20: A coordinator can create and edit partners and convert a passive partner to active by sending an invitation.
 - FEAT-21: An active partner contact has a user account with the role `industry_partner`, created only by coordinator invitation (signed, expiring link; the invitee sets a password or signs in with Google).
 - FEAT-22: A project can be linked to at most one partner.
@@ -79,7 +80,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 - FEAT-26: An active partner can read, for projects linked to their organization only: team name, member display names, milestone status and accepted deliverables with their files.
 - FEAT-27: A partner cannot see grades, logbooks, peer assessments, contribution factors, survey responses, or contact details of students.
 - FEAT-28: An active partner can give feedback on accepted deliverables of their projects; partner feedback is shown to the team and lecturers and has no effect on gates or grades.
-- FEAT-29: When a block enables partner scoring, a partner assigned to a defense panel or expo can submit scores with the partner rubric; the weight of partner scores is a block setting with a default of 0 (feedback only).
+- FEAT-29: A partner assigned to a defense or expo can submit scores with the partner rubric; partner scores are shown as feedback and never enter any grade calculation.
 
 ### E. Team self-formation
 
@@ -93,7 +94,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 
 ### F. Block configuration
 
-- FEAT-37: A block has the settings: `formation_mode` (`assigned`, `self`), `team_min_size`, `team_max_size`, `formation_deadline`, `auto_confirm_teams`, `min_consultations`, `require_git_evidence`, `closing_events` (`defense`, `expo`, or both), `partner_scoring_enabled`, `partner_score_weight`, `expo_counts_in_grade`.
+- FEAT-37: A block has the settings: `formation_mode` (`assigned`, `self`), `team_min_size`, `team_max_size`, `formation_deadline`, `auto_confirm_teams`, `min_consultations`, `require_git_evidence`, `closing_events` (`defense`, `expo`, or both), `partner_scoring_enabled`. Expo ratings and partner scores are feedback only, so no weight settings exist.
 - FEAT-37a: The block settings replace today's scattered values: `teams.join_mode` (`open`, `lecturer_assign`) and `teams.max_members` are derived from the block and removed from team-level editing; `projects.max_team_size` may only narrow the block limit; a migration sets each block's `formation_mode` from its teams' current `join_mode`.
 - FEAT-38: Settings are edited by the block's coordinator on the block hub Overview; `formation_mode` and size limits lock once any team is `active`, and `closing_events` locks once a defense or expo record exists.
 - FEAT-39: When `closing_events` excludes defense or expo, the corresponding routes return 404 for that block and the tab is hidden.
@@ -110,7 +111,7 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin and the new indust
 
 ### H. Admin dashboard
 
-- FEAT-47: An admin sees a dashboard with pending lecturer account approvals, settings status (SIAKAD login, originality provider, mail), failed queued jobs, last student import result and recent audit-log events.
+- FEAT-47: An admin sees a dashboard with staff accounts that are incomplete (no program or department) or have never signed in, settings status (SIAKAD login, originality provider, mail), failed queued jobs, last student import result and recent audit-log events.
 - FEAT-48: An admin-only user never sees the "No role assigned" message.
 
 ## Acceptance criteria
@@ -174,16 +175,25 @@ Current locations (they move with PRD-05):
 - PRD-05 module boundaries and events.
 - A queue worker and scheduler in every environment.
 
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- Expo and partner scores are feedback only; the weight settings are removed.
+- `projects.mentor_id` is unused legacy and is dropped; free-text mentor fields on proposals become the partner contact.
+- Partners are the only users with email and password login (PRD-03).
+- This PRD is not committed work; it is re-decided after phases 0 and 1.
+
 ## Open questions
 
 1. Which originality service will Polinema use (Turnitin, iThenticate, Copyleaks, other, or none)?
 2. Repository access: per-team personal access token, or one organization-level GitHub App installed by the department?
 3. May a team link more than one repository (for example frontend and backend)? This PRD assumes one.
-4. Does partner feedback ever block a gate, or is it always advisory? Assumed advisory.
+4. (Decided: partner feedback and scores are always advisory.)
 5. Default team size limits and whether auto-confirmation is allowed.
 6. Does the consultation minimum block the final gate or only raise a warning? This PRD shows it as an unmet requirement that a lecturer can override with a reason.
 7. Should expo visitor feedback remain open to any logged-in user, or be limited to invited assessors?
-8. From PRD-00: whether a course lecturer may act on another course's deliverable in the same block, and how many missing logbook weeks are tolerated.
+8. From PRD-00: how many missing logbook weeks are tolerated. (Deliverable review is decided: any block lecturer.)
 
 ## Out of scope
 

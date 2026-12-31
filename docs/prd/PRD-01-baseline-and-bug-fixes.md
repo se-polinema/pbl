@@ -63,7 +63,7 @@ Before any restructuring, the project needs a trustworthy starting point. The au
 - BASE-11: A morph map is enforced (`Relation::enforceMorphMap`) with a stable alias for every model that appears in a polymorphic column.
 - BASE-12: A data migration rewrites existing class names in `activity_log.subject_type`, `activity_log.causer_type`, `media.model_type`, `model_has_roles.model_type`, `model_has_permissions.model_type` and `notifications.notifiable_type` to the aliases, and has a working `down()`.
 - BASE-13: Notification class names stored in `notifications.type` keep resolving after notification classes move, through a stable type alias.
-- BASE-14: The CI or local test command also runs the suite against PostgreSQL.
+- BASE-14: A GitHub Actions workflow runs the suite on SQLite and on PostgreSQL for every pull request; locally SQLite stays the fast default and a `composer test:pgsql` script runs the PostgreSQL pass, which is required before merging anything that touches migrations or raw queries.
 - BASE-15: `CLAUDE.md` and `docs/prd/README.md` state current counts and no longer claim Sprint 12 files exist; `docs/GAP-ANALYSIS.md` and `docs/architecture.md` are marked as superseded by `docs/audit/`.
 
 ## Acceptance criteria
@@ -122,9 +122,16 @@ Before any restructuring, the project needs a trustworthy starting point. The au
 - PRD-00b for naming of new tests and files.
 - Must be complete before PRD-05 (the morph map is a hard prerequisite for moving models).
 
+## Decisions
+
+Taken by the owner on 2026-12-31 (see `DECISIONS.md` for the full list).
+
+- The application is not in production and holds only development and demo data, so data migrations need to be correct for seed data, not for live rows.
+- SQLite remains the default test database; a PostgreSQL run is added in a new GitHub Actions workflow.
+
 ## Open questions
 
-1. Should the PostgreSQL run be required locally or only in CI? No CI configuration exists in the repository today.
+1. (Decided: CI workflow runs both databases; see BASE-14.)
 2. Preferred label format for CPMK and CPL in reports: code only, or code plus description?
 
 ## Out of scope

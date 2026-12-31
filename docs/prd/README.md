@@ -34,9 +34,15 @@ Change plans for PBL Polinema, written December 2026 after the audit in `docs/au
 |---|---|---|
 | 0. Safety net | 00b, 01, 12 (existing features) | A reliable test baseline, fixed bugs, a morph map and demo data come before any move |
 | 1. Close the holes | 02, 03, 04 | Any logged-in user can currently change grades and read everything; this cannot wait for the restructure |
-| 2. Restructure | 05 | Policies and authorization tests from phase 1 are the safety net for moving code |
+| 2. Restructure | 05 | Policies and authorization tests from phase 1 are the safety net for moving code. Starts only after PRD-11 and PRD-13 are designed; new modules are built in module form first |
 | 3. Interface | 06, 07, 08, then 09 | Foundation can start alongside phase 2; page migration follows module names |
 | 4. New capability | 10, 11, 13 | Built inside the new modules with the new components |
+
+## Commitment
+
+Decided 2026-12-31: only phases 0 and 1 are committed work (PRD-00b, 01, 02, 03, 04, and PRD-12 for existing features). Every other PRD stays a draft and is re-decided after phase 1 ships. The application is not in production, so no incident response is needed, but it must not be exposed publicly before phase 1 is done.
+
+All decisions from the review session are listed in [DECISIONS.md](DECISIONS.md).
 
 ## Decisions already taken by the owner
 
