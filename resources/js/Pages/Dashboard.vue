@@ -5,10 +5,11 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatCard from '@/Components/StatCard.vue';
 import DashboardSection from '@/Components/DashboardSection.vue';
 import ActionItem from '@/Components/ActionItem.vue';
+import OversightOverview from '@/Components/OversightOverview.vue';
 import {
     Users, Boxes, ClipboardCheck, BookOpen, FileCheck, Bell,
     AlertCircle, Calendar, CheckCircle2, Clock, TrendingUp,
-    FolderKanban, ShieldCheck, BarChart2, MessageSquare, Layers,
+    FolderKanban, ShieldCheck, MessageSquare, Layers,
 } from '@lucide/vue';
 
 const props = defineProps({
@@ -17,6 +18,7 @@ const props = defineProps({
     student:             { type: Object, default: null },
     approver:            { type: Object, default: null },
     staff:               { type: Object, default: null },
+    oversight:           { type: Object, default: null },
 });
 
 const page = usePage();
@@ -52,7 +54,6 @@ const totalPendingActions = computed(() => {
 
 // ── Staff helpers ─────────────────────────────────────────────────────────
 const blockStats = computed(() => props.staff?.blockSummary ?? null);
-const programStats = computed(() => props.staff?.programSummary ?? null);
 </script>
 
 <template>
@@ -349,59 +350,34 @@ const programStats = computed(() => props.staff?.programSummary ?? null);
                 </DashboardSection>
             </div>
 
-            <!-- Staff analytics panel -->
-            <div v-if="isStaff && staff" class="mt-6">
-                <DashboardSection title="Program Overview">
-                    <div v-if="staff.blockSummary || staff.programSummary">
-                        <div class="grid gap-4 sm:grid-cols-3">
-                            <div class="rounded-xl bg-indigo-50 p-4 text-center dark:bg-indigo-500/10">
-                                <p class="text-2xl font-bold text-indigo-700 dark:text-indigo-300">
-                                    {{ staff.programSummary?.total_students ?? staff.blockSummary?.total_students ?? '–' }}
-                                </p>
-                                <p class="mt-0.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">Students</p>
-                            </div>
-                            <div class="rounded-xl bg-green-50 p-4 text-center dark:bg-green-500/10">
-                                <p class="text-2xl font-bold text-green-700 dark:text-green-300">
-                                    {{ staff.blockSummary?.total_teams ?? '–' }}
-                                </p>
-                                <p class="mt-0.5 text-xs font-medium text-green-600 dark:text-green-400">Teams</p>
-                            </div>
-                            <div class="rounded-xl bg-amber-50 p-4 text-center dark:bg-amber-500/10">
-                                <p class="text-2xl font-bold text-amber-700 dark:text-amber-300">
-                                    {{ staff.programSummary?.total_blocks ?? '–' }}
-                                </p>
-                                <p class="mt-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">Blocks</p>
-                            </div>
+            <OversightOverview v-if="oversight" class="mt-6" :oversight="oversight" />
+
+            <!-- Attainment of the coordinated block -->
+            <div v-if="isStaff && blockStats" class="mt-6">
+                <DashboardSection title="Block Attainment">
+                    <div v-if="blockStats.avg_cpl_score != null">
+                        <div class="mb-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
+                            <span>Avg CPL Score</span>
+                            <span>{{ Math.round(blockStats.avg_cpl_score) }}%</span>
                         </div>
-                        <!-- CPL attainment bars -->
-                        <div v-if="staff.blockSummary?.avg_cpl_score != null" class="mt-4">
-                            <div class="mb-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                                <span>Avg CPL Score</span>
-                                <span>{{ Math.round(staff.blockSummary.avg_cpl_score) }}%</span>
-                            </div>
-                            <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-                                <div
-                                    class="h-full rounded-full bg-indigo-500 transition-all duration-700"
-                                    :style="{ width: Math.min(staff.blockSummary.avg_cpl_score, 100) + '%' }"
-                                />
-                            </div>
-                        </div>
-                        <div v-if="staff.blockSummary?.avg_cpmk_score != null" class="mt-3">
-                            <div class="mb-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                                <span>Avg CPMK Score</span>
-                                <span>{{ Math.round(staff.blockSummary.avg_cpmk_score) }}%</span>
-                            </div>
-                            <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-                                <div
-                                    class="h-full rounded-full bg-green-500 transition-all duration-700"
-                                    :style="{ width: Math.min(staff.blockSummary.avg_cpmk_score, 100) + '%' }"
-                                />
-                            </div>
+                        <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                            <div
+                                class="h-full rounded-full bg-indigo-500 transition-all duration-700"
+                                :style="{ width: Math.min(blockStats.avg_cpl_score, 100) + '%' }"
+                            />
                         </div>
                     </div>
-                    <div v-else class="flex flex-col items-center py-6 text-center">
-                        <BarChart2 :size="32" class="mb-2 text-gray-300 dark:text-gray-600" />
-                        <p class="text-sm text-gray-500 dark:text-gray-400">No block data linked to your account yet.</p>
+                    <div v-if="blockStats.avg_cpmk_score != null" class="mt-3">
+                        <div class="mb-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
+                            <span>Avg CPMK Score</span>
+                            <span>{{ Math.round(blockStats.avg_cpmk_score) }}%</span>
+                        </div>
+                        <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                            <div
+                                class="h-full rounded-full bg-green-500 transition-all duration-700"
+                                :style="{ width: Math.min(blockStats.avg_cpmk_score, 100) + '%' }"
+                            />
+                        </div>
                     </div>
                 </DashboardSection>
             </div>

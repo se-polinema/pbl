@@ -214,6 +214,25 @@ class Scope
         });
     }
 
+    /**
+     * Restricts a study_programs query to those whose overview the user reads:
+     * their own for program coordinator and kaprodi, their department's for
+     * kajur (PRD-16, OVS-7).
+     */
+    public function overseenPrograms(Builder $query, User $user): Builder
+    {
+        return $query->where(function (Builder $scope) use ($user) {
+            $scope->whereRaw('1 = 0');
+
+            if ($user->hasAnyRole(['program_coordinator', 'kaprodi']) && $user->study_program_id) {
+                $scope->orWhere('study_programs.id', $user->study_program_id);
+            }
+            if ($user->hasRole('kajur') && $user->department_id) {
+                $scope->orWhere('study_programs.department_id', $user->department_id);
+            }
+        });
+    }
+
     private function orManagedBlocks(Builder $scope, User $user): void
     {
         if ($user->isLecturer()) {

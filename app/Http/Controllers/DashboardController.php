@@ -168,6 +168,9 @@ class DashboardController extends Controller
 
         // ─── Staff analytics (coordinator / kaprodi / kajur) ─────────────
         if ($user->isStaff()) {
+            $payload['oversight'] = app(\App\Services\OversightStats::class)
+                ->forUser($user, app(\App\Services\TermContext::class)->currentId());
+
             try {
                 $analytics = app(\App\Services\AnalyticsService::class);
 
