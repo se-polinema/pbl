@@ -233,7 +233,7 @@ class ApprovalQueue
             ->map(fn ($row) => $this->item(
                 ApprovalType::Students,
                 "{$row->pbl_block_id}:{$row->user_id}",
-                $row->name ?? $row->nim ?? '(no name yet)',
+                $row->name ?: $row->nim ?: '(no name yet)',
                 $blocks[$row->pbl_block_id],
                 $row->class_group_id,
                 $data,

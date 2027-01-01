@@ -14,10 +14,11 @@ const toggled = reactive(new Set());
 const rows = computed(() => oversightRows(props.oversight, toggled));
 const toggle = (id) => (toggled.has(id) ? toggled.delete(id) : toggled.add(id));
 
-const columns = [
-    { key: 'name', label: 'Program, level, class and team', class: 'min-w-40 max-w-40 sm:min-w-52 sm:max-w-72 border-r border-border break-words' },
+// The first column names the levels shown, which start at the viewer's scope.
+const columns = computed(() => [
+    { key: 'name', label: props.oversight.scope === 'department' ? 'Department, program, level, class and team' : 'Program, level, class and team', class: 'min-w-40 max-w-40 sm:min-w-52 sm:max-w-72 border-r border-border break-words' },
     ...FIGURES.map((f) => ({ key: f.key, label: f.label, numeric: !f.text, class: f.text ? 'min-w-36' : 'min-w-[4.5rem]' })),
-];
+]);
 
 // Departments, programs and levels head the classes below them.
 const heading = (row) => ['department', 'program', 'level'].includes(row.kind);

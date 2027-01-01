@@ -208,6 +208,8 @@ it('gives the menu and the dashboard the counts of the list', function () {
 
     expect($list['auth']['approvalCount'])->toBe($list['counts']['total'])
         ->and($props['auth']['can']['approvals'])->toBeTrue()
+        // Without its name in the browser's route list the menu cannot be drawn.
+        ->and(array_keys($props['ziggy']['routes']))->toContain('approvals.index', 'proposals.revision')
         ->and($props['approver']['approvals'])->toBe($list['counts'])
         ->and($props['approver']['pendingActions'])->toBe($list['counts']['total'])
         ->and($props['approver']['proposalsToReview'])->toBe($list['counts']['proposals']);
@@ -238,4 +240,11 @@ it('does not run more queries for more items', function () {
     }
 
     expect($count())->toBe($before);
+});
+
+it('names a student who has no name yet by their NIM', function () {
+    $w = approvalWorld();
+    $w->freeStudent->forceFill(['name' => '', 'nim' => '2241720001'])->save();
+
+    expect(approvalRows(approvals($this, $w->coordinator, ['type' => 'students'])))->toBe(['students 2241720001']);
 });

@@ -15,7 +15,7 @@ beforeEach(function () {
     config(['inertia.ssr.enabled' => false]);
 });
 
-function pageProps($test, Models\User $user, string $url): array
+function headPageProps($test, Models\User $user, string $url): array
 {
     app()->forgetScopedInstances();
 
@@ -25,10 +25,10 @@ function pageProps($test, Models\User $user, string $url): array
 it('offers the kaprodi none of the removed actions', function () {
     $w = authWorld();
 
-    expect(pageProps($this, $w->kaprodi, route('blocks.index'))['can']['create'])->toBeFalse()
-        ->and(pageProps($this, $w->kaprodi, route('blocks.show', $w->block))['can'])
+    expect(headPageProps($this, $w->kaprodi, route('blocks.index'))['can']['create'])->toBeFalse()
+        ->and(headPageProps($this, $w->kaprodi, route('blocks.show', $w->block))['can'])
         ->toMatchArray(['enroll' => false, 'assignClasses' => false, 'import' => false, 'clone' => false])
-        ->and(pageProps($this, $w->kaprodi, route('projects.show', $w->ownProposal))['can']['review'])->toBeFalse();
+        ->and(headPageProps($this, $w->kaprodi, route('projects.show', $w->ownProposal))['can']['review'])->toBeFalse();
 });
 
 it('leaves a proposal undecided when a head posts a decision', function (string $actor, string $route) {
@@ -42,5 +42,5 @@ it('leaves a proposal undecided when a head posts a decision', function (string 
 it('asks only those who decide proposals to review them', function (string $actor, int $count) {
     $w = authWorld();
 
-    expect(pageProps($this, $w->{$actor}, route('dashboard'))['approver']['proposalsToReview'])->toBe($count);
+    expect(headPageProps($this, $w->{$actor}, route('dashboard'))['approver']['proposalsToReview'])->toBe($count);
 })->with([['coordinator', 1], ['blockCoordinator', 1], ['kaprodi', 0], ['kajur', 0], ['lecturer', 0]]);

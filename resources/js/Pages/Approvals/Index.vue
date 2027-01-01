@@ -38,7 +38,19 @@ const groups = computed(() => APPROVAL_TYPES
     .map((t) => ({ ...t, items: props.items.filter((item) => item.type === t.key) }))
     .filter((group) => group.items.length));
 
-const where = (item) => [item.class && item.type !== 'classes' ? item.class.name : null, item.block.name].filter(Boolean).join(', ');
+const EXTRA = {
+    proposals: (item) => [`Proposed by ${item.proposer}`, item.date].filter(Boolean).join(', '),
+    students: (item) => item.nim && `NIM ${item.nim}`,
+    milestones: (item) => `Due ${item.date}`,
+    defenses: (item) => item.milestone,
+    verdicts: (item) => `Held ${item.date}`,
+};
+// The line under a title: where the item is, then what tells it apart.
+const meta = (item) => {
+    const where = [item.type === 'classes' ? null : item.class?.name, item.block.name].filter(Boolean).join(', ');
+
+    return [where, EXTRA[item.type]?.(item)].filter(Boolean).join('. ');
+};
 
 const busy = ref(null);
 const send = (key, address, data = {}) => {
@@ -90,14 +102,7 @@ const errors = computed(() => Object.values(page.props.errors ?? {}));
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                             <div class="min-w-0 flex-1 basis-56 break-words">
                                 <p class="text-sm font-semibold text-text">{{ item.title }}</p>
-                                <p class="text-xs text-muted">
-                                    {{ where(item) }}
-                                    <template v-if="item.type === 'proposals'">. Proposed by {{ item.proposer }}<template v-if="item.date">, {{ item.date }}</template></template>
-                                    <template v-else-if="item.type === 'students'"><template v-if="item.nim">. NIM {{ item.nim }}</template></template>
-                                    <template v-else-if="item.type === 'milestones'">. Due {{ item.date }}</template>
-                                    <template v-else-if="item.type === 'defenses'">. {{ item.milestone }}</template>
-                                    <template v-else-if="item.type === 'verdicts'">. Held {{ item.date }}</template>
-                                </p>
+                                <p class="text-xs text-muted">{{ meta(item) }}</p>
                             </div>
 
                             <template v-if="item.type === 'proposals'">
@@ -121,9 +126,9 @@ const errors = computed(() => Object.values(page.props.errors ?? {}));
                             <template v-else-if="item.type === 'milestones'">
                                 <p v-if="item.unapproved" class="text-sm text-muted">
                                     {{ item.unapproved }} {{ item.unapproved === 1 ? 'team is' : 'teams are' }} not approved yet.
-                                    <Link :href="item.href" :class="linkClass" :aria-label="`Open milestone ${item.title} of ${item.block.name}`">Open milestone</Link>
+                                    <Link :href="item.href" :class="linkClass" :aria-label="`Open milestone: ${item.title}, ${item.block.name}`">Open milestone</Link>
                                 </p>
-                                <Button v-else variant="primary" :loading="busy === item.key" :aria-label="`${item.action === 'open' ? 'Open' : 'Close'} ${item.title} of ${item.block.name}`" @click="send(item.key, route(`milestones.${item.action}`, item.milestoneId))">
+                                <Button v-else variant="primary" :loading="busy === item.key" :aria-label="`${item.action === 'open' ? 'Open' : 'Close'} milestone: ${item.title}, ${item.block.name}`" @click="send(item.key, route(`milestones.${item.action}`, item.milestoneId))">
                                     {{ item.action === 'open' ? 'Open milestone' : 'Close milestone' }}
                                 </Button>
                             </template>
