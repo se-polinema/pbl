@@ -141,7 +141,9 @@ class OversightStats
     }
 
     /**
-     * Everything below the blocks, one query per table.
+     * Everything below the blocks, one query per table, as plain rows: building
+     * and casting thousands of models took longer than the queries. Statuses are
+     * therefore the stored strings.
      *
      * @param  list<string>  $blockIds
      * @return array<string, Collection>
@@ -155,33 +157,33 @@ class OversightStats
                 ->join('users', 'users.id', '=', 'enrollments.user_id')
                 ->whereNull('users.deleted_at')
                 ->whereIn('enrollments.pbl_block_id', $blockIds)
-                ->get(['enrollments.pbl_block_id', 'enrollments.user_id', 'enrollments.class_group_id', 'users.name'])
                 ->toBase()
+                ->get(['enrollments.pbl_block_id', 'enrollments.user_id', 'enrollments.class_group_id', 'users.name'])
                 ->groupBy('pbl_block_id'),
             'teams' => Team::query()
                 ->whereIn('pbl_block_id', $blockIds)
                 ->orderBy('name')
-                ->get(['id', 'pbl_block_id', 'class_group_id', 'name'])
                 ->toBase()
+                ->get(['id', 'pbl_block_id', 'class_group_id', 'name'])
                 ->groupBy('pbl_block_id'),
-            'members' => TeamMember::query()->whereIn('team_id', $teamIds())->get(['team_id', 'user_id'])->toBase()->groupBy('team_id'),
-            'milestones' => Milestone::query()->whereIn('pbl_block_id', $blockIds)->get(['id', 'pbl_block_id', 'is_gate'])->toBase()->groupBy('pbl_block_id'),
+            'members' => TeamMember::query()->whereIn('team_id', $teamIds())->toBase()->get(['team_id', 'user_id'])->groupBy('team_id'),
+            'milestones' => Milestone::query()->whereIn('pbl_block_id', $blockIds)->toBase()->get(['id', 'pbl_block_id', 'is_gate'])->groupBy('pbl_block_id'),
             'logbooks' => Logbook::query()
                 ->whereIn('team_id', $teamIds())
                 ->whereIn('status', [LogbookStatus::Submitted, LogbookStatus::Verified])
                 ->distinct()
-                ->get(['team_id', 'user_id', 'week', 'status'])
                 ->toBase()
+                ->get(['team_id', 'user_id', 'week', 'status'])
                 ->groupBy('team_id'),
-            'deliverables' => Deliverable::query()->whereIn('team_id', $teamIds())->get(['team_id', 'milestone_id', 'status'])->toBase()->groupBy('team_id'),
-            'gates' => MilestoneGate::query()->whereIn('team_id', $teamIds())->get(['team_id', 'milestone_id', 'status'])->toBase()->groupBy('team_id'),
+            'deliverables' => Deliverable::query()->whereIn('team_id', $teamIds())->toBase()->get(['team_id', 'milestone_id', 'status'])->groupBy('team_id'),
+            'gates' => MilestoneGate::query()->whereIn('team_id', $teamIds())->toBase()->get(['team_id', 'milestone_id', 'status'])->groupBy('team_id'),
             'proposals' => ProjectProposal::query()
                 ->join('projects', 'projects.id', '=', 'project_proposals.project_id')
                 ->whereNull('projects.deleted_at')
                 ->whereIn('projects.pbl_block_id', $blockIds)
                 ->whereIn('project_proposals.status', self::WAITING_PROPOSALS)
-                ->get(['projects.pbl_block_id', 'project_proposals.proposer_id'])
                 ->toBase()
+                ->get(['projects.pbl_block_id', 'project_proposals.proposer_id'])
                 ->groupBy('pbl_block_id'),
         ];
     }
@@ -198,7 +200,7 @@ class OversightStats
         return max(0, min((int) $block->total_weeks, intdiv((int) $days, 7)));
     }
 
-    private function teamRow(Team $team, Collection $members, int $weeks, Collection $milestones, Collection $proposers, array $rows): array
+    private function teamRow(object $team, Collection $members, int $weeks, Collection $milestones, Collection $proposers, array $rows): array
     {
         $ids = $members->pluck('user_id')->all();
         $logbooks = $rows['logbooks']->get($team->id, collect())->whereIn('user_id', $ids);
@@ -207,8 +209,8 @@ class OversightStats
 
         $deliverables = $rows['deliverables']->get($team->id, collect());
         $gates = $rows['gates']->get($team->id, collect());
-        $approved = $gates->where('status', GateStatus::Approved)->pluck('milestone_id')->flip();
-        $accepted = $deliverables->where('status', DeliverableStatus::Accepted)->pluck('milestone_id')->flip();
+        $approved = $gates->where('status', GateStatus::Approved->value)->pluck('milestone_id')->flip();
+        $accepted = $deliverables->where('status', DeliverableStatus::Accepted->value)->pluck('milestone_id')->flip();
 
         return [
             'id' => $team->id,
@@ -217,13 +219,13 @@ class OversightStats
                 'students' => count($ids),
                 'logbookSubmitted' => $handedIn->count(),
                 'logbookExpected' => count($ids) * $weeks,
-                'weeksWithoutReview' => $logbooks->where('status', LogbookStatus::Submitted)
+                'weeksWithoutReview' => $logbooks->where('status', LogbookStatus::Submitted->value)
                     ->unique(fn ($l) => "{$l->user_id}:{$l->week}")
                     ->count(),
-                'deliverables' => $deliverables->countBy(fn ($d) => $d->status->value)->all(),
+                'deliverables' => $deliverables->countBy('status')->all(),
                 'milestonesDone' => $milestones->filter(fn ($m) => $m->is_gate ? $approved->has($m->id) : $accepted->has($m->id))->count(),
                 'milestonesTotal' => $milestones->count(),
-                'gatesPending' => $gates->where('status', GateStatus::Pending)->count(),
+                'gatesPending' => $gates->where('status', GateStatus::Pending->value)->count(),
                 'proposalsWaiting' => $proposers->only($ids)->sum(),
             ]),
             'behind' => $weeks === 0 ? [] : $members
