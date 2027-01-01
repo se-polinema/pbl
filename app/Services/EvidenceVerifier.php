@@ -17,7 +17,6 @@ class EvidenceVerifier
     {
         $team      = $logbook->team;
         $repo      = $team->repositories()->first();
-        $milestone = $logbook->milestone;
 
         $checks = [
             'commit_exists' => false,
@@ -44,8 +43,9 @@ class EvidenceVerifier
         $checks['author_match'] = in_array($commitData['author_email'], $identityEmails);
 
         $committedAt             = Carbon::parse($commitData['committed_at']);
-        $windowStart             = Carbon::parse($milestone->due_date)->subDays(6)->startOfDay();
-        $windowEnd               = Carbon::parse($milestone->due_date)->endOfDay();
+        // The commit belongs to the week that was worked on.
+        $windowStart             = Carbon::parse($logbook->week_start)->startOfDay();
+        $windowEnd               = $windowStart->copy()->addDays(6)->endOfDay();
         $checks['in_window']     = $committedAt->between($windowStart, $windowEnd);
 
         $checks['duplicate'] = LogbookEvidence::where('commit_hash', $evidence->commit_hash)

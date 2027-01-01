@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\DegreeLevel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class StudyProgram extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasUuids, HasFactory, SoftDeletes;
 
     protected $fillable = ['department_id', 'code', 'name', 'short_name', 'level', 'vision', 'mission'];
 

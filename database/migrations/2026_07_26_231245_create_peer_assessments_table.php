@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('peer_assessments', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('milestone_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('evaluator_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('evaluatee_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('milestone_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('evaluator_id')->index()->constrained('users')->restrictOnDelete();
+            $table->foreignUuid('evaluatee_id')->index()->constrained('users')->restrictOnDelete();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
             $table->jsonb('responses');
             $table->decimal('total_score', 5, 2)->nullable();
             $table->timestamp('submitted_at')->nullable();

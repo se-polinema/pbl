@@ -33,7 +33,7 @@ class TeamFactory extends Factory
         return $this->state(['join_mode' => 'lecturer_assign']);
     }
 
-    public function forBlock(int $blockId): static
+    public function forBlock(string $blockId): static
     {
         return $this->state(['pbl_block_id' => $blockId]);
     }

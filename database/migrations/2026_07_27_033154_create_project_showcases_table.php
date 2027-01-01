@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('project_showcases', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('project_id')->unique()->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('project_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('tagline')->nullable();
             $table->json('story')->nullable();
             $table->string('cover_image_url')->nullable();

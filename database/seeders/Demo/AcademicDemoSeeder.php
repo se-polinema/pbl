@@ -20,6 +20,12 @@ class AcademicDemoSeeder extends Seeder
         'SIB' => ['SIB601' => 'Sistem Informasi Manajemen', 'SIB602' => 'Analisis Proses Bisnis', 'SIB603' => 'E-Commerce'],
     ];
 
+    /** Of the second-year blocks, which only the bulk data has. */
+    private const LEVEL_2_COURSES = [
+        'TI'  => ['TI301' => 'Pemrograman Berorientasi Objek', 'TI302' => 'Basis Data', 'TI303' => 'Desain Antarmuka'],
+        'SIB' => ['SIB301' => 'Pemrograman Web Dasar', 'SIB302' => 'Analisis Sistem Informasi', 'SIB303' => 'Basis Data Bisnis'],
+    ];
+
     public function run(DemoWorld $world): void
     {
         $this->guardEnvironment();
@@ -39,31 +45,42 @@ class AcademicDemoSeeder extends Seeder
         $world->sib = $program('SIB', 'Sistem Informasi Bisnis');
 
         // Program and department scope of the demo heads (PRD-02).
-        foreach (['coordinator' => ['study_program_id' => $world->ti->id], 'kaprodi' => ['study_program_id' => $world->ti->id], 'kajur' => ['department_id' => $world->department->id]] as $key => $scope) {
+        $scopes = [
+            'coordinator'     => ['study_program_id' => $world->ti->id],
+            'kaprodi'         => ['study_program_id' => $world->ti->id],
+            'coordinator.sib' => ['study_program_id' => $world->sib->id],
+            'kaprodi.sib'     => ['study_program_id' => $world->sib->id],
+            'kajur'           => ['department_id' => $world->department->id],
+        ];
+
+        foreach ($scopes as $key => $scope) {
             $world->user($key)->forceFill($scope)->saveQuietly();
         }
 
-        foreach (self::COURSES as $code => $courses) {
-            $programId = $code === 'TI' ? $world->ti->id : $world->sib->id;
+        foreach ([[self::COURSES, '', 5], [self::LEVEL_2_COURSES, '2', 3]] as [$list, $suffix, $semester]) {
+            foreach ($list as $code => $courses) {
+                $programId = $code === 'TI' ? $world->ti->id : $world->sib->id;
 
-            foreach ($courses as $courseCode => $name) {
-                $world->courses[$code][] = Course::create([
-                    'study_program_id' => $programId,
-                    'code'             => $courseCode,
-                    'name'             => $name,
-                    'credits'          => 3,
-                    'semester'         => 5,
-                    'is_pbl'           => true,
-                ]);
+                foreach ($courses as $courseCode => $name) {
+                    $world->courses[$code.$suffix][] = Course::create([
+                        'study_program_id' => $programId,
+                        'code'             => $courseCode,
+                        'name'             => $name,
+                        'credits'          => 3,
+                        'semester'         => $semester,
+                        'is_pbl'           => true,
+                    ]);
+                }
             }
         }
 
-        // The previous term is always the other half of the academic year, whatever today is.
+        // The previous term is the semester before, whatever today is. An academic
+        // year starts with the odd semester, so only an odd term reaches back a year.
         $start = $world->startOf('running');
         $odd   = $start->month >= 7;
         $year  = $odd ? $start->year : $start->year - 1;
 
-        $world->previousTerm = $this->term($odd ? $year : $year - 1, ! $odd, $world->startOf('finished'), false);
+        $world->previousTerm = $this->term($odd ? $year - 1 : $year, ! $odd, $world->startOf('finished'), false);
         $world->currentTerm  = $this->term($year, $odd, $start, true);
     }
 

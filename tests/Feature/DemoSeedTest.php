@@ -5,6 +5,7 @@ use App\Enums\CommentStatus;
 use App\Enums\ConsultationStatus;
 use App\Enums\DefenseStatus;
 use App\Enums\DefenseVerdict;
+use App\Enums\DemoCondition;
 use App\Enums\DeliverableStatus;
 use App\Enums\DeliverableVersionStatus;
 use App\Enums\EvidenceVerificationStatus;
@@ -107,7 +108,19 @@ it('seeds the whole scenario', function () {
         ->and(Models\User::role('student')->where('nim', 'not like', '99%')->count())->toBe(0);
     expect(Illuminate\Support\Facades\Hash::check(config('demo.password'), demoUser('admin')->password))->toBeTrue();
 
+    // Except those who have never signed in, so that the states without notifications exist.
+    $unsigned = [
+        DemoWorld::nim(DemoCondition::NeverSignedIn->student()),
+        DemoWorld::nim(DemoCondition::NameEmpty->student()),
+    ];
+
     foreach (Models\User::all() as $user) {
+        if (in_array($user->nim, $unsigned, true)) {
+            expect($user->notifications()->count())->toBe(0, $user->email);
+
+            continue;
+        }
+
         expect($user->unreadNotifications()->count())->toBeGreaterThan(0, $user->email)
             ->and($user->readNotifications()->count())->toBeGreaterThan(0, $user->email);
     }
@@ -187,7 +200,7 @@ it('seeds the whole scenario', function () {
         [route('teams.show', $team), 'members'],
         [route('tasks.index', $team), 'tasks'],
         [route('deliverables.index', $team), 'milestones'],
-        [route('logbooks.index', $team), 'logbooks.data'],
+        [route('logbooks.index', $team), 'strip'],
         [route('consultations.index', $team), 'consultations'],
         [route('originality.show', $team), 'checks'],
     ];
@@ -229,7 +242,8 @@ it('seeds the whole scenario', function () {
 
     assertPagesHaveData($this, demoUser('coordinator'), [
         ...$common,
-        [route('dashboard'), 'approver.logbooksToVerify'],
+        [route('dashboard'), 'approver.gatesToApprove'],
+        [route('dashboard'), 'approver.proposalsToReview'],
         [route('dashboard'), 'staff.blockSummary'],
         [route('analytics.block', $block), 'summary.cpmk_attainments'],
         [route('reports.index', $finished), 'obeReport'],
@@ -244,12 +258,10 @@ it('seeds the whole scenario', function () {
 
     assertPagesHaveData($this, demoUser('kaprodi'), [
         ...$common,
-        [route('dashboard'), 'approver.proposalsToReview'],
         [route('analytics.program', $program), 'summary.cpl_attainments'],
     ]);
     assertPagesHaveData($this, demoUser('kajur'), [
         ...$common,
-        [route('dashboard'), 'approver.proposalsToReview'],
         [route('analytics.department', $program->department), 'summary.programs'],
     ]);
     assertPagesHaveData($this, demoUser('admin'), [
@@ -260,7 +272,7 @@ it('seeds the whole scenario', function () {
     $this->actingAs(demoUser('admin'))->get(route('admin.settings'))->assertOk();
 
     // The finished block can be cloned into the current term.
-    $this->actingAs(demoUser('kaprodi'))
+    $this->actingAs(demoUser('coordinator'))
         ->post(route('blocks.clone', $finished), ['academic_term_id' => $block->academic_term_id])
         ->assertSessionHasNoErrors()
         ->assertRedirect();
@@ -274,4 +286,19 @@ it('lets a demo student sign in through SIAKAD with the local demo driver', func
     $this->post(route('login.siakad.post'), ['nim' => DemoWorld::nim(1), 'password' => config('demo.password')])
         ->assertRedirect(route('dashboard'));
     $this->assertAuthenticatedAs(demoUser('student1'));
+});
+
+it('seeds two classes in the running block and keeps every team within one class', function () {
+    $this->seed();
+
+    expect(runningTeam()->block->enrollments()->distinct()->count('class_group_id'))->toBe(2);
+
+    foreach (Models\Team::with('members.user')->get() as $team) {
+        $students = $team->members->filter(fn ($member) => $member->user->isStudent())->pluck('user_id');
+        $classes = Models\Enrollment::where('pbl_block_id', $team->pbl_block_id)
+            ->whereIn('user_id', $students)
+            ->pluck('class_group_id')->unique()->values()->all();
+
+        expect($classes)->toBe([$team->class_group_id], $team->name);
+    }
 });

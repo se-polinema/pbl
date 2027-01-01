@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\RevisionRequestStatus;
 use App\Enums\DeliverableStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Deliverable extends Model implements HasMedia
 {
-    use HasFactory, SoftDeletes, InteractsWithMedia;
+    use HasUuids, HasFactory, SoftDeletes, InteractsWithMedia;
 
     protected $fillable = [
         'team_id', 'milestone_id', 'title', 'description',
@@ -50,7 +51,8 @@ class Deliverable extends Model implements HasMedia
 
     public function latestVersion(): HasOne
     {
-        return $this->hasOne(DeliverableVersion::class)->ofMany('version', 'max');
+        // Not ofMany(): it takes MAX(id), which PostgreSQL has not for uuid.
+        return $this->hasOne(DeliverableVersion::class)->orderByDesc('version');
     }
 
     public function revisionRequests(): HasMany

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Requests\VisitorFeedbackRequest;
 use App\Http\Requests\IndustryFeedbackRequest;
 use App\Models\ExpoFeedback;
@@ -20,6 +21,7 @@ class ExpoController extends Controller
         Gate::authorize('viewAny', [ExpoFeedback::class, $team]);
 
         return Inertia::render('Expo/Show', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'milestones'),
             'team'          => $team->load('project'),
             'feedbacks'     => $team->expoFeedbacks()->latest()->get(),
             'averageRating' => $this->service->averageRating($team),

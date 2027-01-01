@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\UuidPivot;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\TeamStatus;
 use App\Enums\AuthProvider;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -19,7 +21,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes, HasRoles, LogsActivity;
+    use HasUuids, HasFactory, Notifiable, SoftDeletes, HasRoles, LogsActivity;
 
     protected $fillable = [
         'name', 'email', 'password',
@@ -120,7 +122,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function teams(): BelongsToMany
     {
-        return $this->belongsToMany(Team::class, 'team_members')
+        return $this->belongsToMany(Team::class, 'team_members')->using(UuidPivot::class)
             ->withPivot(['role', 'joined_at'])
             ->withTimestamps();
     }

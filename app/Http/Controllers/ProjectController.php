@@ -6,10 +6,13 @@ use App\Http\Resources\User\UserPresenter;
 use App\Enums\BlockStatus;
 use App\Enums\ProposalStatus;
 use App\Http\Requests\ApproveProposalRequest;
+use App\Http\Requests\ResubmitProposalRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\PblBlock;
 use App\Models\Project;
 use App\Models\ProjectProposal;
+use App\Models\User;
+use Carbon\Carbon;
 use App\Services\ProposalService;
 use App\Support\Access\Abilities;
 use App\Support\Access\Scope;
@@ -17,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\Uuid;
 
 class ProjectController extends Controller
 {
@@ -35,6 +39,7 @@ class ProjectController extends Controller
             ->paginate(15);
 
         foreach ($projects as $project) {
+            $project->setAttribute('can', ['revise' => $this->mayRevise($request->user(), $project)]);
             UserPresenter::for($request->user(), $project->pblBlock)->on($project, 'proposedBy');
         }
 
@@ -46,7 +51,7 @@ class ProjectController extends Controller
 
     public function create(Request $request): Response
     {
-        $blockId = $request->query('block_id');
+        $blockId = Uuid::orFail($request->query('block_id'));
         $block = $blockId ? PblBlock::with('blockCourses.course')->findOrFail($blockId) : null;
 
         $block ? Gate::authorize('propose', [Project::class, $block]) : Gate::authorize('create', Project::class);
@@ -84,7 +89,19 @@ class ProjectController extends Controller
             'latestProposal',
         ]);
 
-        $can = ['review' => $project->latestProposal !== null && Gate::allows('review', $project->latestProposal)];
+        $can = [
+            'review' => $project->latestProposal !== null && Gate::allows('review', $project->latestProposal),
+            'revise' => $this->mayRevise(auth()->user(), $project),
+        ];
+
+        // What was asked before, for the reviewer and the proposer.
+        $proposal = $project->latestProposal;
+        $revisions = $proposal !== null && Gate::allows('readRevisions', $proposal)
+            ? array_map(fn (array $revision) => [
+                'notes' => $revision['notes'],
+                'date'  => $revision['requested_at'] ? Carbon::parse($revision['requested_at'])->format('d M Y') : null,
+            ], $proposal->metadata['revisions'] ?? [])
+            : [];
 
         UserPresenter::for(auth()->user(), $project->pblBlock)
             ->on($project, 'proposedBy', 'mentor', 'proposals.proposer', 'proposals.reviewer');
@@ -92,20 +109,68 @@ class ProjectController extends Controller
         return Inertia::render('Projects/Show', [
             'project' => $project,
             'can'     => $can,
+            'revisions' => $revisions,
         ]);
+    }
+
+    public function revise(Project $project): Response
+    {
+        $proposal = $project->latestProposal;
+        abort_if($proposal === null, 403);
+        Gate::authorize('revise', $proposal);
+
+        return Inertia::render('Projects/Revise', [
+            'project' => $project->only(['id', 'title']),
+            'block'   => $project->pblBlock->only(['id', 'name']),
+            'note'    => $proposal->reviewer_notes,
+            'values'  => $proposal->only(['title', 'description', 'problem_statement', 'expected_outcome', 'industry_partner', 'mentor_name', 'mentor_contact'])
+                + $project->only(['type', 'sharing_mode', 'max_team_size', 'max_teams']),
+        ]);
+    }
+
+    public function resubmit(ResubmitProposalRequest $request, Project $project): \Illuminate\Http\RedirectResponse
+    {
+        $this->proposalService->resubmit($project->latestProposal, $request->validated());
+
+        return redirect()->route('projects.show', $project)->with('success', 'Proposal submitted again.');
+    }
+
+    private function mayRevise(User $user, Project $project): bool
+    {
+        $proposal = $project->latestProposal;
+
+        // Checked here first, so that a list asks the policy only for the rows it could allow.
+        return $proposal !== null && $proposal->proposer_id === $user->id
+            && $proposal->status === ProposalStatus::RevisionRequested
+            && $user->can('revise', $proposal);
     }
 
     public function approve(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
     {
-        $this->proposalService->approve($proposal, $request->user(), $request->input('reviewer_notes'));
-
-        return back()->with('success', 'Proposal approved.');
+        return $this->decide($proposal, $request->user(), ProposalStatus::Approved, $request->input('reviewer_notes'), 'Proposal approved.');
     }
 
     public function reject(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
     {
-        $this->proposalService->review($proposal, $request->user(), ProposalStatus::Rejected, $request->input('reviewer_notes'));
+        return $this->decide($proposal, $request->user(), ProposalStatus::Rejected, $request->input('reviewer_notes'), 'Proposal rejected.');
+    }
 
-        return back()->with('success', 'Proposal rejected.');
+    public function requestRevision(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
+    {
+        // The proposer has to be told what to change.
+        $notes = $request->validate(['reviewer_notes' => 'required|string'])['reviewer_notes'];
+
+        return $this->decide($proposal, $request->user(), ProposalStatus::RevisionRequested, $notes, 'Revision requested.');
+    }
+
+    private function decide(ProjectProposal $proposal, User $reviewer, ProposalStatus $status, ?string $notes, string $done): \Illuminate\Http\RedirectResponse
+    {
+        try {
+            $this->proposalService->review($proposal, $reviewer, $status, $notes);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['proposal' => $e->getMessage()]);
+        }
+
+        return back()->with('success', $done);
     }
 }

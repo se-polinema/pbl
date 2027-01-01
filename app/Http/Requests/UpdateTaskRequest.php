@@ -20,7 +20,7 @@ class UpdateTaskRequest extends FormRequest
             'description'    => ['nullable', 'string'],
             'due_date'       => ['nullable', 'date'],
             'priority'       => ['nullable', Rule::enum(TaskPriority::class)],
-            'assigned_to_id' => ['nullable', Rule::exists('team_members', 'user_id')->where('team_id', $this->route('task')->team_id)],
+            'assigned_to_id' => ['bail', 'nullable', 'uuid', Rule::exists('team_members', 'user_id')->where('team_id', $this->route('task')->team_id)],
         ];
     }
 

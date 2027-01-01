@@ -96,6 +96,101 @@ Added 2026-12-31, after the review session.
 
 D54 to D57 were taken on the author's recommendation at the owner's instruction. D42 to D53 settle what were the author's unconfirmed readings in the first versions of PRD-07, PRD-14 and PRD-15; D43 and D44 replace the earlier assumption that one approval verifies a week and that only verified hours count.
 
+## Keys, classes and oversight
+
+Added 2026-12-31.
+
+| # | Decision | PRD |
+|---|---|---|
+| D58 | Primary keys of users and domain tables are UUIDv7. ULID was rejected: it has no native PostgreSQL type. | 05 |
+| D59 | A grade belongs to each deliverable. | 02 |
+| D60 | A class is a record per study program and term; an enrollment refers to one. | 16 |
+| D61 | A team belongs to exactly one class. | 16 |
+| D62 | Logbook text is read only by its author and the block's lecturers. Program coordinator, kaprodi, kajur and admin see statistics only. | 16 |
+| D63 | Program coordinator, kaprodi and kajur get an overview grouped by class, down to team statistics with names; no logbook text, 360 answers or individual scores. | 16 |
+| D64 | The program coordinator keeps management actions only; deliverable and logbook review stay with block lecturers. | 16 |
+| D65 | The defense verdict is set by the block coordinator lecturer. | 16 |
+| D66 | Program coordinator and heads export final grades only after the block is completed. | 16 |
+| D67 | Below 1024px a bottom bar and a bottom sheet replace the drawer opened from the top bar. | 07 |
+
+D62, D64 and D65 narrow D4, D8 and D18.
+
+## Lecturers per class
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D68 | A lecturer's course assignment in a block may be limited to chosen classes. With none chosen it covers every class of the block. | 16 |
+
+D68 narrows D6 and D62: "lecturers of the block" means the lecturers whose assignment covers the team's class.
+
+## Hierarchy and coordinator work
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D69 | The application follows department, study program, level (Tingkat), class and team, and the overview groups its figures that way. A class stores its level (1 to 4), taken from its name and correctable by the program coordinator. | 16 |
+| D70 | Creating, configuring, cloning and enrolling blocks, assigning classes and approving or rejecting project proposals belong to the coordinator (and, for their block, the coordinator lecturer). Kaprodi no longer does any of them. | 02, 16 |
+| D71 | The coordinator works from one Approvals list of what needs a decision. | 16, 07 |
+| D72 | Kaprodi and kajur need to see, first, who is behind, then lecturer activity and attainment (CPL, CPMK). | 16 |
+
+D70 narrows D7: kaprodi keeps reading, analytics, reports, finalizing OBE reports, showcase curation and defense panel seats.
+
+## Acting on decisions
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D73 | The proposer of a proposal with a revision requested, and no one else, edits it and submits it again, under the rules for proposing. What was asked for stays in the proposal's history for the reviewer and the proposer. The proposer is notified of every decision. | 16, 02 |
+| D74 | Whoever coordinates the block may also add a student to an active team, with a reason that is logged. The class, one team per student per block and size rules still apply; completed teams and blocks stay closed. Block lecturers, admin and students add only as before. | 16, 02 |
+
+## Roster management
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D75 | New classes come both from rolling a class up a level and from an uploaded list, always reviewed before saving. | 17 |
+| D76 | Every block forms new teams; the application keeps and shows who worked together before. | 17 |
+| D77 | Academic leave is a status per term, set by the program coordinator. | 17 |
+| D78 | A student who goes on leave during a block leaves the team; their work stays. | 17 |
+| D79 | A student is on one class list per term. The list, not the block enrollment, is what is rolled up. | 17 |
+| D80 | Class lists and student status are changed by the program coordinator only, not by admin or heads. | 17 |
+
+D80 narrows CLS-5 for lists and status: admin still manages the classes themselves, and enrolls and imports into blocks.
+
+## Academic terms
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D81 | The admin creates and edits academic terms; a term is shared by all study programs. Its name follows the semester and academic year, there is one term per semester and year, and dates of two terms do not overlap. A term is deleted only while nothing refers to it, and its start date is fixed once it has logbooks. | 10 |
+| D82 | Exactly one term is active. The admin activates it by hand after seeing what is unfinished in the current one, and may go on anyway; the choice is logged. | 10 |
+| D83 | A term that is not active can be closed, and reopened with a reason; both are logged. Nothing of a closed term's blocks changes. Reading and exporting stay. | 10, 02 |
+| D84 | Rolling classes up and cloning blocks out of a closed term stay possible, including recording who graduated; nothing is copied or rolled into a closed term. | 10, 17 |
+
+To confirm: publishing and featuring on the public showcase, and moderating its comments, were left possible for projects of a closed term, as they go on after the semester.
+
+## Daily logbook as built
+
+Added 2027-01-01 while implementing PRD-14. Choices the PRD left open; each can be changed.
+
+| # | Decision | PRD |
+|---|---|---|
+| D85 | A week verified before the change stays verified although one lecturer approved it. The mark that says so is cleared when the student resubmits. | 14 |
+| D86 | The old logbook columns stay, nullable and unread, until the converted data has been checked on a real installation. Rows merged into one week are soft-deleted with their old values. The old rows had no activity date, so it is the day the row was made when that falls in its week, else that Friday; converted entries are not flagged late and nobody is recorded as having missed an old week. | 14 |
+| D87 | Evidence is no longer required to submit a week. | 14 |
+| D88 | A revision request holds the week in `needs_revision` until the student resubmits. It stays open until its author approves or closes it, and while one is open the week cannot be verified. A coordinator closes only a request the student has answered and its author has left for the threshold, with a reason. | 14 |
+| D89 | Once a block is in grading, writing needs a reopened week, also for a week in `needs_revision`. | 14 |
+| D90 | Only the lecturers assigned to the team's class are expected to review (D68). A change of assignment does not re-derive the status of weeks until something else happens to them. | 14 |
+| D91 | The Review queue lists weeks in `submitted` that the lecturer has not reviewed at their current version. A week another lecturer sent back is not listed until it is resubmitted, so a lecturer who had not read it by then can be recorded as having missed it. | 14 |
+| D92 | Coordinators see status, coverage, reviewer names and dates; no activity text, marks or review comments (D62). | 14, 16 |
+| D93 | Week 1 of a block is the Monday-to-Sunday week holding the term's start date, and the block has as many weeks as its schedule template. A commit used as evidence must fall in the week it is attached to. | 14 |
+
 ## Still open
 
 Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.

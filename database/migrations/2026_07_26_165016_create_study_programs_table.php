@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('study_programs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('department_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('department_id')->index()->constrained()->cascadeOnDelete();
             $table->string('code', 20)->unique();
             $table->string('name');
             $table->string('short_name', 20)->nullable();

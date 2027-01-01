@@ -1,6 +1,230 @@
 /* Bundled with the build, so no third-party font origin is needed (HARD-14). */
-@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/source-sans-3';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Design tokens (PRD-06). Space-separated RGB channels, so Tailwind opacity
+ * modifiers work. Official branding replaces the values here and nowhere else.
+ * resources/js/lib/tokens.test.js checks the contrast of the pairs.
+ */
+@layer base {
+    :root {
+        color-scheme: light;
+
+        --color-canvas: 244 245 247;
+        --color-surface: 255 255 255;
+        --color-surface-raised: 255 255 255;
+        --color-surface-sunken: 236 238 242;
+        --color-border: 215 219 226;
+        --color-border-strong: 123 132 147;
+        --color-text: 23 28 37;
+        --color-text-muted: 72 81 96;
+        --color-text-subtle: 101 110 125;
+
+        --color-accent: 30 58 95;
+        --color-accent-hover: 21 42 71;
+        --color-accent-contrast: 255 255 255;
+        --color-accent-subtle: 229 235 244;
+        --color-focus: 47 98 165;
+
+        --color-success: 29 111 66;
+        --color-success-subtle: 227 242 233;
+        --color-success-text: 21 87 51;
+        --color-warning: 150 90 0;
+        --color-warning-subtle: 253 240 209;
+        --color-warning-text: 122 72 0;
+        --color-danger: 176 40 40;
+        --color-danger-contrast: 255 255 255;
+        --color-danger-subtle: 251 232 232;
+        --color-danger-text: 142 29 29;
+        --color-info: 74 98 128;
+        --color-info-subtle: 231 236 243;
+        --color-info-text: 52 73 100;
+    }
+
+    .dark {
+        color-scheme: dark;
+
+        --color-canvas: 14 18 24;
+        --color-surface: 22 27 35;
+        --color-surface-raised: 31 38 48;
+        --color-surface-sunken: 17 22 29;
+        --color-border: 46 54 67;
+        --color-border-strong: 110 122 140;
+        --color-text: 237 240 244;
+        --color-text-muted: 184 192 204;
+        --color-text-subtle: 141 151 166;
+
+        --color-accent: 157 187 228;
+        --color-accent-hover: 187 210 240;
+        --color-accent-contrast: 12 20 33;
+        --color-accent-subtle: 33 48 72;
+        --color-focus: 143 180 232;
+
+        --color-success: 110 196 146;
+        --color-success-subtle: 24 52 39;
+        --color-success-text: 157 219 184;
+        --color-warning: 224 171 82;
+        --color-warning-subtle: 61 46 17;
+        --color-warning-text: 242 201 127;
+        --color-danger: 240 141 141;
+        --color-danger-contrast: 38 10 10;
+        --color-danger-subtle: 66 29 32;
+        --color-danger-text: 250 180 180;
+        --color-info: 147 170 201;
+        --color-info-subtle: 33 44 61;
+        --color-info-text: 190 207 231;
+    }
+}
+
+/*
+ * Text size chosen by the reader (resources/js/lib/textSize.js). Only text
+ * scales; spacing and control sizes stay. The default body text is 14px.
+ */
+@layer base {
+    html[data-text-size='small'] {
+        --text-scale: 0.9286; /* 13px */
+    }
+
+    html[data-text-size='large'] {
+        --text-scale: 1.1429; /* 16px */
+    }
+
+    html[data-text-size='larger'] {
+        --text-scale: 1.2857; /* 18px */
+    }
+
+    body {
+        font-size: calc(1rem * var(--text-scale, 1));
+    }
+}
+
+/*
+ * Plain form controls follow the theme. @tailwindcss/forms gives them a white
+ * fill; these are its selectors, so its state rules still win.
+ */
+@layer base {
+    [type='text'],
+    input:where(:not([type])),
+    [type='email'],
+    [type='url'],
+    [type='password'],
+    [type='number'],
+    [type='date'],
+    [type='datetime-local'],
+    [type='month'],
+    [type='search'],
+    [type='tel'],
+    [type='time'],
+    [type='week'],
+    [multiple],
+    textarea,
+    select,
+    [type='checkbox'],
+    [type='radio'] {
+        background-color: rgb(var(--color-surface));
+        border-color: rgb(var(--color-border-strong));
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: rgb(var(--color-text-subtle));
+    }
+
+    /* The plugin's check mark and dot are white, which the light dark-theme accent hides. */
+    .dark [type='checkbox']:checked {
+        background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%230c1421' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+    }
+
+    .dark [type='radio']:checked {
+        background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%230c1421' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='8' cy='8' r='3'/%3e%3c/svg%3e");
+    }
+}
+
+@layer components {
+    /* The one focus ring (DS-18). */
+    .focus-ring:focus-visible {
+        outline: 2px solid rgb(var(--color-focus));
+        outline-offset: 2px;
+    }
+
+    /* Text inputs, textareas and select triggers. Overrides @tailwindcss/forms. */
+    .ui-control {
+        @apply block w-full rounded border border-border-strong bg-surface px-2.5 py-1 text-sm text-text;
+        min-height: 2rem;
+    }
+
+    .ui-control::placeholder,
+    .ui-control[data-placeholder] {
+        color: rgb(var(--color-text-subtle));
+    }
+
+    .ui-control:focus {
+        border-color: rgb(var(--color-accent));
+        box-shadow: none;
+    }
+
+    /* Date inputs put the focus on a part inside them, so match that too. */
+    .ui-control:focus-visible,
+    .ui-control[type^='date']:focus-within {
+        outline: 2px solid rgb(var(--color-focus));
+        outline-offset: 1px;
+    }
+
+    .ui-control[aria-invalid='true'] {
+        border-color: rgb(var(--color-danger));
+    }
+
+    .ui-control:disabled,
+    .ui-control[data-disabled] {
+        @apply cursor-not-allowed bg-surface-sunken text-subtle;
+    }
+
+    .ui-control[readonly] {
+        @apply bg-surface-sunken;
+    }
+
+    /* Menus, select lists, popovers: the only layers with a shadow (DS-10). */
+    .ui-popup {
+        @apply z-50 rounded-md border border-border bg-surface-raised p-1 text-sm text-text shadow-lg;
+    }
+
+    /* The bottom sheet slides up when it opens. */
+    .ui-sheet[data-state='open'] {
+        animation: ui-sheet-up 180ms ease-out;
+    }
+
+    @keyframes ui-sheet-up {
+        from {
+            transform: translateY(100%);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ui-sheet[data-state='open'] {
+            animation: none;
+        }
+    }
+
+    .ui-option {
+        @apply relative flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 outline-none;
+    }
+
+    .ui-option[data-highlighted] {
+        @apply bg-accent-subtle;
+    }
+
+    .ui-option[data-disabled] {
+        @apply cursor-not-allowed text-subtle;
+    }
+
+    @media (pointer: coarse), (max-width: 639px) {
+        .ui-control,
+        .ui-option {
+            min-height: 2.75rem;
+        }
+    }
+}

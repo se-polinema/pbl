@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('originality_checks', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('deliverable_id')->nullable()->constrained()->nullOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('deliverable_id')->index()->nullable()->constrained()->nullOnDelete();
             $table->string('provider')->default('manual');
             $table->enum('status', ['pending', 'processing', 'completed', 'failed'])->default('pending');
             $table->decimal('score', 5, 2)->nullable();

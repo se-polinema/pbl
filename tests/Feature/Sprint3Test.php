@@ -70,7 +70,7 @@ function seedEnv3(): array
         'course_ids'           => [$course->id],
     ]);
 
-    Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $student->id, 'enrolled_at' => now()]);
+    enroll($block, $student);
 
     $team = Team::factory()->forBlock($block->id)->create(['status' => TeamStatus::Active]);
     TeamMember::create(['team_id' => $team->id, 'user_id' => $student->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);

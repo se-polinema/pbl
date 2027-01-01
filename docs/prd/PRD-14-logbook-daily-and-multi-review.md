@@ -1,6 +1,6 @@
 # PRD-14: Daily logbook with weekly review by several lecturers
 
-Status: Draft (not committed work; re-decided after phase 1, see README)
+Status: Implemented on branch `feat/uuid-classes-oversight` (2027-01-01), except LOG-36 (progress gate, PRD-13), the lecturer activity report of LOG-35 (its data is recorded) and the reminders (PRD-15). It was built in the current structure, without the modules of PRD-05. Newer decisions win over this text: D62/D64, D68, PRD-17 and the closed terms; see D85 to D93.
 Date: 2026-12-31
 Depends on: PRD-00-pbl-process.md, PRD-02-authorization.md, PRD-05-modular-monolith.md
 Related: PRD-07-navigation-and-shell.md, PRD-09-page-migration.md, PRD-11-feature-completion.md, PRD-12-demo-seed-data.md, PRD-13-milestone-surveys-and-360.md, PRD-15-reminders.md, docs/audit/2026-12-architecture.md
@@ -76,7 +76,7 @@ The logbook is the main evidence of individual work (PRD-00), and the current im
 
 ### Review by several lecturers
 
-- LOG-22: Every lecturer of the block is expected to review each submitted weekly logbook, and each week shows its review coverage (for example "2 of 3 lecturers reviewed") to the student, the lecturers and the coordinator.
+- LOG-22: Every lecturer of the block is expected to review each submitted weekly logbook, and each week shows its review coverage (for example "2 of 3 lecturers reviewed") to the student, the lecturers and the coordinator. "Lecturer of the block" means one whose assignment covers the team's class (D68, PRD-16 CLS-6); only those lecturers are expected to review, and the coverage counts only them.
 - LOG-23: A review consists of the reviewer, a comment, an optional decision (`approve` or `request_revision`), optional remarks on single activity entries, the version reviewed and a timestamp.
 - LOG-24: A review without a decision (comment only) is allowed.
 - LOG-25: All reviews are kept and shown, with reviewer names, to the student and to the lecturers and coordinators of the block.

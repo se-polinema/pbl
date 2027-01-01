@@ -49,9 +49,19 @@ class PblCycleDemoSeeder extends Seeder
             $world->blocks[$key] = $this->block($world, $blocks, $key);
         }
 
+        // The second year has no scenario of its own; ClassDemoSeeder fills it.
+        if (config('demo.bulk')) {
+            foreach (['ti2', 'ti2int', 'sib2'] as $key) {
+                $world->blocks[$key] = $this->block($world, $blocks, $key);
+                $world->blocks[$key]->update(['status' => BlockStatus::Active]);
+            }
+        }
+
         foreach (self::PROJECTS as $key => $projects) {
             foreach ($projects as [$title, $problem]) {
                 $block = $world->blocks[$key];
+
+                $coordinator = $this->coordinatorOf($world, $block);
 
                 $proposal = $world->at($world->startOf($key)->addWeek(), $world->lecturerFor($key), fn () => $proposals->propose(
                     $block,
@@ -59,9 +69,9 @@ class PblCycleDemoSeeder extends Seeder
                     $this->proposalData($title, $problem),
                 ));
 
-                $world->at($world->startOf($key)->addWeeks(2), $world->user('kaprodi'), fn () => $proposals->approve(
+                $world->at($world->startOf($key)->addWeeks(2), $coordinator, fn () => $proposals->approve(
                     $proposal,
-                    $world->user('kaprodi'),
+                    $coordinator,
                     'Disetujui, silakan dikerjakan.',
                 ));
             }
@@ -95,50 +105,71 @@ class PblCycleDemoSeeder extends Seeder
         return $template;
     }
 
+    private function coordinatorOf(DemoWorld $world, PblBlock $block): User
+    {
+        return $world->user($block->study_program_id === $world->sib->id ? 'coordinator.sib' : 'coordinator');
+    }
+
     private function block(DemoWorld $world, PblBlockService $service, string $key): PblBlock
     {
-        $sib     = in_array($key, ['minimal', 'setup'], true);
-        $courses = $world->courses[$sib ? 'SIB' : 'TI'];
+        $sib     = in_array($key, ['minimal', 'setup', 'sib2'], true);
+        $level2  = in_array($key, ['ti2', 'ti2int', 'sib2'], true);
+        $courses = $world->courses[($sib ? 'SIB' : 'TI').($level2 ? '2' : '')];
         $term    = $key === 'finished' ? $world->previousTerm : $world->currentTerm;
 
         $assignments = [];
         foreach ($courses as $index => $course) {
             $assignments[] = [
-                'user_id'        => $world->lecturerFor($key, $index)->id,
+                'user_id'        => ($sib ? $world->user('lecturer5') : $world->user('lecturer'.($index + 1)))->id,
                 'course_id'      => $course->id,
                 'is_coordinator' => $index === 0,
             ];
+
+            // lecturer1 to lecturer4 also teach in the other program.
+            if ($sib && $key !== 'setup') {
+                $assignments[] = ['user_id' => $world->user('lecturer'.($index + 1))->id, 'course_id' => $course->id, 'is_coordinator' => false];
+            }
         }
 
         // A second lecturer on the first course grades the final milestone.
-        if (! $sib) {
+        if ($key !== 'setup') {
             $assignments[] = ['user_id' => $world->user('lecturer4')->id, 'course_id' => $courses[0]->id, 'is_coordinator' => false];
         }
 
-        $block = $world->at($world->startOf($key)->subWeek(), $world->user('kaprodi'), fn () => $service->createWithTimeline([
+        $coordinator = $world->user($sib ? 'coordinator.sib' : 'coordinator');
+        $block = $world->at($world->startOf($key)->subWeek(), $coordinator, fn () => $service->createWithTimeline([
             'study_program_id'      => $sib ? $world->sib->id : $world->ti->id,
             'academic_term_id'      => $term->id,
             'schedule_template_id'  => $world->template->id,
-            // The SIB blocks are outside the demo coordinator's program, so their lecturer coordinates them.
-            'coordinator_id'        => $world->user(match (true) {
-                $key === 'new' => 'kaprodi',
-                $sib           => 'lecturer5',
-                default        => 'coordinator',
-            })->id,
+            'coordinator_id'        => $coordinator->id,
             'name'                  => match ($key) {
                 'finished', 'running' => 'PBL TI '.$term->name,
                 'new'      => 'PBL TI Kelas Internasional '.$term->name,
                 'minimal'  => 'PBL SIB '.$term->name,
                 'setup'    => 'PBL SIB Kelas Lanjutan '.$term->name,
+                'ti2'      => 'PBL TI Tingkat 2 '.$term->name,
+                'ti2int'   => 'PBL TI Tingkat 2 Kelas Internasional '.$term->name,
+                'sib2'     => 'PBL SIB Tingkat 2 '.$term->name,
             },
-            'description'           => 'Blok PBL terpadu untuk mata kuliah semester 5.',
+            'description'           => 'Blok PBL terpadu untuk mata kuliah semester '.($level2 ? 3 : 5).'.',
             'max_teams_per_project' => 3,
             'course_ids'            => array_map(fn ($course) => $course->id, $courses),
             'lecturer_assignments'  => $assignments,
         ]));
 
         if (isset(DemoWorld::COHORTS[$key])) {
-            $service->enrollStudents($block, array_map(fn (User $user) => $user->id, $world->cohort($key)), $sib ? '3A-SIB' : '3B-TI');
+            // The running block holds two classes. Each is half the cohort, so no team of five spans both.
+            $classes = match ($key) {
+                'running' => ['TI-3A', 'TI-3B'],
+                'new'     => ['TI-3I'],
+                'minimal' => ['SIB-3A'],
+                default   => ['TI-3B'],
+            };
+            $ids = array_map(fn (User $user) => $user->id, $world->cohort($key));
+
+            foreach (array_chunk($ids, intdiv(count($ids), count($classes))) as $index => $members) {
+                $service->enrollStudents($block, $members, $service->classNamed($block, $classes[$index]));
+            }
         }
 
         return $block;
@@ -158,12 +189,12 @@ class PblCycleDemoSeeder extends Seeder
         ];
     }
 
-    /** One proposal for every proposal status, from a lecturer, student teams and an industry contact. */
+    /** One proposal for every proposal status, from a lecturer and students; one is with an industry partner. */
     private function newBlockProposals(DemoWorld $world, ProposalService $service): void
     {
         $block    = $world->blocks['new'];
         $lecturer = $world->user('lecturer2');
-        $reviewer = $world->user('kaprodi');
+        $reviewer = $world->user('coordinator');
         $students = $world->cohort('new');
         $industry = [
             'type'             => ProjectType::Industry,
@@ -175,7 +206,7 @@ class PblCycleDemoSeeder extends Seeder
         $rows = [
             // title, problem, proposer, status, project status, review note, extra
             ['Aplikasi Jadwal Laboratorium', 'Jadwal praktikum sulit dicek di luar lab.', $lecturer, ProposalStatus::Approved, null, 'Disetujui.', []],
-            ['Sistem Pelacakan Pengiriman Sampel', 'Status sampel uji tidak bisa dipantau pelanggan.', $lecturer, ProposalStatus::UnderReview, ProjectStatus::Reviewing, 'Sedang dibahas dengan mitra.', $industry],
+            ['Sistem Pelacakan Pengiriman Sampel', 'Status sampel uji tidak bisa dipantau pelanggan.', $students[12], ProposalStatus::UnderReview, ProjectStatus::Reviewing, 'Sedang dibahas dengan mitra.', $industry],
             ['Chatbot Informasi PKL', 'Pertanyaan yang sama soal PKL dijawab berulang kali.', $students[0], ProposalStatus::Submitted, null, null, []],
             ['Game Edukasi Keamanan Siber', 'Materi keamanan terasa abstrak bagi mahasiswa baru.', $students[3], ProposalStatus::Rejected, null, 'Ruang lingkup terlalu luas untuk satu semester.', []],
             ['Marketplace Jasa Mahasiswa', 'Jasa mahasiswa dipromosikan lewat grup tanpa rekam jejak.', $students[5], ProposalStatus::RevisionRequested, ProjectStatus::Proposed, 'Perjelas pengguna sasaran dan batasan transaksi.', []],

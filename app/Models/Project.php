@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\ProjectSharingMode;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
@@ -17,7 +18,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Project extends Model
 {
-    use HasFactory, SoftDeletes, LogsActivity;
+    use HasUuids, HasFactory, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'pbl_block_id', 'title', 'slug', 'description', 'type', 'sharing_mode',
@@ -76,7 +77,8 @@ class Project extends Model
 
     public function latestProposal(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(ProjectProposal::class)->latestOfMany();
+        // Not latestOfMany(): it takes MAX(id), which PostgreSQL has not for uuid.
+        return $this->hasOne(ProjectProposal::class)->orderByDesc('created_at')->orderByDesc('id');
     }
 
     public function teams(): HasMany
@@ -97,7 +99,7 @@ class Project extends Model
     /**
      * Filter projects to those belonging to blocks in a specific academic term.
      */
-    public function scopeForTerm($query, int $termId): void
+    public function scopeForTerm($query, string $termId): void
     {
         $query->whereHas('pblBlock', fn ($b) => $b->where('academic_term_id', $termId));
     }

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -12,10 +13,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('contributions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('milestone_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('milestone_id')->index()->nullable()->constrained()->cascadeOnDelete();
             $table->string('scope')->default('overall'); // 'overall' or 'per_milestone'
             $table->decimal('logbook_hours', 6, 2)->default(0);
             $table->unsignedSmallInteger('verified_commits')->default(0);
@@ -26,6 +27,10 @@ return new class extends Migration
             $table->timestamp('computed_at')->nullable();
             $table->timestamps();
         });
+
+        // milestone_id is null for the overall row and NULLs never collide, so each case has its own key.
+        DB::statement('CREATE UNIQUE INDEX contributions_overall_unique ON contributions (team_id, user_id) WHERE milestone_id IS NULL');
+        DB::statement('CREATE UNIQUE INDEX contributions_milestone_unique ON contributions (team_id, user_id, milestone_id) WHERE milestone_id IS NOT NULL');
     }
 
     /**

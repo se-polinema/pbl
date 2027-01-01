@@ -23,7 +23,7 @@ class RubricPolicy extends Policy
             || ($rubric->is_active && $user->isStudent() && $this->scope->isEnrolled($user, $block)));
     }
 
-    public function create(User $user, PblBlock $block, ?int $courseId = null): bool
+    public function create(User $user, PblBlock $block, ?string $courseId = null): bool
     {
         return $this->scope->coordinates($user, $block)
             || ($courseId !== null && $this->scope->teachesCourse($user, $block, $courseId));

@@ -12,9 +12,9 @@ class IdentityDemoSeeder extends Seeder
 {
     use GuardsEnvironment;
 
-    private const FIRST_NAMES = ['Andi', 'Bunga', 'Cahya', 'Dimas', 'Eka', 'Fajar', 'Gita', 'Hendra', 'Intan', 'Joko', 'Kartika', 'Lukman', 'Mega', 'Nanda', 'Oki', 'Putri', 'Rizky', 'Sari', 'Taufik', 'Wulan'];
+    public const FIRST_NAMES = ['Andi', 'Bunga', 'Cahya', 'Dimas', 'Eka', 'Fajar', 'Gita', 'Hendra', 'Intan', 'Joko', 'Kartika', 'Lukman', 'Mega', 'Nanda', 'Oki', 'Putri', 'Rizky', 'Sari', 'Taufik', 'Wulan'];
 
-    private const LAST_NAMES = ['Pratama', 'Lestari', 'Nugraha', 'Permata', 'Saputra', 'Maharani', 'Wibowo', 'Anggraini'];
+    public const LAST_NAMES = ['Pratama', 'Lestari', 'Nugraha', 'Permata', 'Saputra', 'Maharani', 'Wibowo', 'Anggraini'];
 
     public function run(DemoWorld $world): void
     {
@@ -32,11 +32,13 @@ class IdentityDemoSeeder extends Seeder
             'lecturer3'   => ['Dosen Web Demo', 'lecturer'],
             'lecturer4'   => ['Dosen Pendamping Demo', 'lecturer'],
             'lecturer5'   => ['Dosen Sistem Informasi Demo', 'lecturer'],
+            'kaprodi.sib'     => ['Ketua Prodi SIB Demo', 'kaprodi'],
+            'coordinator.sib' => ['Koordinator PBL SIB Demo', 'program_coordinator'],
         ];
 
         $number = 0;
         foreach ($staff as $key => [$name, $role]) {
-            $this->account($world, $hash, $key, $role, [
+            self::account($world, $hash, $key, $role, [
                 'name'          => $name,
                 'nip'           => sprintf('99%016d', ++$number),
                 'auth_provider' => AuthProvider::Local,
@@ -44,9 +46,8 @@ class IdentityDemoSeeder extends Seeder
         }
 
         for ($i = 1; $i <= DemoWorld::STUDENTS; $i++) {
-            $this->account($world, $hash, 'student'.$i, 'student', [
-                'name'          => self::FIRST_NAMES[($i - 1) % count(self::FIRST_NAMES)].' '
-                    .self::LAST_NAMES[($i - 1) % count(self::LAST_NAMES)],
+            self::account($world, $hash, 'student'.$i, 'student', [
+                'name'          => self::studentName($i),
                 'nim'           => DemoWorld::nim($i),
                 'auth_provider' => AuthProvider::Siakad,
             ]);
@@ -55,7 +56,13 @@ class IdentityDemoSeeder extends Seeder
         Setting::set('siakad_login_enabled', '1');
     }
 
-    private function account(DemoWorld $world, string $hash, string $key, string $role, array $attributes): void
+    public static function studentName(int $number): string
+    {
+        return self::FIRST_NAMES[($number - 1) % count(self::FIRST_NAMES)].' '
+            .self::LAST_NAMES[($number - 1) % count(self::LAST_NAMES)];
+    }
+
+    public static function account(DemoWorld $world, string $hash, string $key, string $role, array $attributes): User
     {
         // Seeding is not something the audit log needs to tell.
         $user = activity()->withoutLogging(fn () => User::create($attributes + [
@@ -66,6 +73,6 @@ class IdentityDemoSeeder extends Seeder
         $user->forceFill(['email_verified_at' => now()])->saveQuietly();
         $user->assignRole($role);
 
-        $world->users[$key] = $user;
+        return $world->users[$key] = $user;
     }
 }

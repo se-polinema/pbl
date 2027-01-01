@@ -6,6 +6,7 @@ use App\Enums\AuthProvider;
 use App\Contracts\SiakadClient;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\DemoSiakadSignIn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -14,11 +15,22 @@ class SiakadLoginController extends Controller
 {
     public function __construct(private SiakadClient $siakad) {}
 
-    public function show()
+    public function show(DemoSiakadSignIn $demo)
     {
         abort_unless(SiakadLogin::enabled(), 404);
 
-        return Inertia::render('Auth/SiakadLogin');
+        // The prop is absent, not empty, wherever the simulation is not on.
+        return Inertia::render('Auth/SiakadLogin', $demo->enabled() ? ['demoStudents' => $demo->students()] : []);
+    }
+
+    /** One click in the chooser of the simulated SIAKAD: no password, demo students only. */
+    public function demo(Request $request, DemoSiakadSignIn $demo)
+    {
+        abort_unless($demo->enabled(), 404);
+
+        $nim = $request->validate(['nim' => 'required|string|max:20'])['nim'];
+
+        return $this->signIn($nim, $demo->profile($nim) ?? abort(404));
     }
 
     public function login(Request $request)
@@ -45,6 +57,12 @@ class SiakadLoginController extends Controller
             ])->onlyInput('nim');
         }
 
+        return $this->signIn($nim, $studentData);
+    }
+
+    /** @param array{name?: ?string} $studentData what SIAKAD returned for a NIM it vouches for */
+    private function signIn(string $nim, array $studentData)
+    {
         // Only students sign in this way (D9).
         $user = User::where('nim', $nim)->first();
 

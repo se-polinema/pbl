@@ -4,7 +4,6 @@ use App\Enums\ProjectStatus;
 use App\Enums\ProjectVisibility;
 use App\Models\BlockLecturer;
 use App\Models\Course;
-use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\PblBlock;
 use App\Models\Project;
@@ -13,7 +12,7 @@ use App\Models\ProjectShowcase;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
-use App\Notifications\LogbookVerified;
+use App\Notifications\LogbookReviewed;
 use App\Notifications\NotificationTypes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -116,35 +115,6 @@ it('teams index page 2 respects block_id filter', function () {
         );
 });
 
-// ── 5. Logbooks index (page size 20) ──────────────────────────────────────
-
-it('logbook index returns page 2 when team has more than 20 logbooks', function () {
-    $user = User::factory()->create();
-    $user->assignRole('student');
-
-    $block     = PblBlock::factory()->create();
-    $team      = Team::factory()->create(['pbl_block_id' => $block->id]);
-    $milestone = Milestone::factory()->create(['pbl_block_id' => $block->id]);
-
-    TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id]);
-
-    Logbook::factory()->count(22)->create([
-        'team_id'      => $team->id,
-        'user_id'      => $user->id,
-        'milestone_id' => $milestone->id,
-    ]);
-
-    $this->actingAs($user)
-        ->get(route('logbooks.index', ['team' => $team->id, 'page' => 2]))
-        ->assertOk()
-        ->assertInertia(fn ($p) => $p
-            ->component('Logbook/Index')
-            ->where('logbooks.current_page', 2)
-            ->where('logbooks.last_page', fn ($v) => $v >= 2)
-            ->has('logbooks.data')
-        );
-});
-
 // ── 6. Notifications index (page size 20) ─────────────────────────────────
 
 it('notifications index returns page 2 when user has more than 20 notifications', function () {
@@ -155,7 +125,7 @@ it('notifications index returns page 2 when user has more than 20 notifications'
     for ($i = 0; $i < 25; $i++) {
         $rows[] = [
             'id'              => (string) Str::uuid(),
-            'type'            => NotificationTypes::aliasFor(LogbookVerified::class),
+            'type'            => NotificationTypes::aliasFor(LogbookReviewed::class),
             'notifiable_type' => $user->getMorphClass(),
             'notifiable_id'   => $user->id,
             'data'            => json_encode(['message' => 'Logbook #' . ($i + 1) . ' diverifikasi.']),

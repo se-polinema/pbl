@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DefenseController;
 use App\Http\Controllers\ExpoController;
@@ -10,22 +11,30 @@ use App\Http\Controllers\BlockCloneController;
 use App\Http\Controllers\ObeReportController;
 use App\Http\Controllers\TeachingEvaluationController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\ClassGroupController;
+use App\Http\Controllers\ClassRosterController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\PeerAssessmentController;
 use App\Http\Controllers\DeliverableController;
 use App\Http\Controllers\DeliverableFileController;
 use App\Http\Controllers\LogbookController;
+use App\Http\Controllers\LogbookWeekController;
 use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\MyHistoryController;
+use App\Http\Controllers\MyTeamController;
+use App\Http\Controllers\NewTermRosterController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectFollowController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReviewQueueController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\Admin\AcademicTermController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffUserController;
 use App\Http\Controllers\Auth\DemoGoogleController;
@@ -51,6 +60,8 @@ Route::middleware(['guest', 'throttle:oauth'])->group(function () {
 // SIAKAD Student Login
 Route::get('login/siakad', [SiakadLoginController::class, 'show'])->name('login.siakad')->middleware('guest');
 Route::post('login/siakad', [SiakadLoginController::class, 'login'])->name('login.siakad.post')->middleware(['guest', 'throttle:siakad-login']);
+// 404 unless the demo driver is on, which is possible only in local and testing.
+Route::post('login/siakad/demo', [SiakadLoginController::class, 'demo'])->name('login.siakad.demo')->middleware(['guest', 'throttle:oauth']);
 
 // Public Showcase (no auth required)
 Route::get('/', [ShowcaseController::class, 'home'])->name('showcase.home');
@@ -62,17 +73,48 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
+// The living reference of Components/ui (PRD-06, DS-20). Unnamed, so no browser is told about it.
+Route::get('/_ui', function () {
+    abort_unless(app()->environment('local'), 404);
+
+    return Inertia\Inertia::render('Dev/Ui');
+});
+
 // Signed-in users of every role. Each action authorizes itself through a policy
 // (PRD-02); role middleware below is only the second line of defense.
 // `verified` only ever holds back partners, the one group that confirms by mail.
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     // Staff-only areas. Registered first so /blocks/create precedes /blocks/{block}.
     Route::middleware('role:lecturer|program_coordinator|kaprodi|kajur|admin')->group(function () {
+        Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+        Route::get('/review', [ReviewQueueController::class, 'index'])->name('review.index');
+        Route::get('/classes', [ClassGroupController::class, 'index'])->name('classes.index');
+        Route::post('/classes', [ClassGroupController::class, 'store'])->name('classes.store');
+        Route::get('/classes/roll-up', [NewTermRosterController::class, 'rollUp'])->name('classes.rollup');
+        Route::post('/classes/roll-up', [NewTermRosterController::class, 'storeRollUp'])->name('classes.rollup.store');
+        Route::get('/classes/upload', [NewTermRosterController::class, 'upload'])->name('classes.upload');
+        Route::post('/classes/upload', [NewTermRosterController::class, 'preview'])->name('classes.upload.preview');
+        Route::post('/classes/upload/confirm', [NewTermRosterController::class, 'storeUpload'])->name('classes.upload.store');
+        Route::get('/classes/{classGroup}', [ClassRosterController::class, 'show'])->name('classes.show');
+        Route::post('/classes/{classGroup}/students', [ClassRosterController::class, 'store'])->name('classes.students.store');
+        // A user is not nested under a class by a relation, so no scoped binding.
+        Route::delete('/classes/{classGroup}/students/{user}', [ClassRosterController::class, 'destroy'])
+            ->withoutScopedBindings()->name('classes.students.destroy');
+        Route::put('/classes/{classGroup}/students/{user}/status', [ClassRosterController::class, 'status'])
+            ->withoutScopedBindings()->name('classes.students.status');
+        Route::patch('/classes/{classGroup}', [ClassGroupController::class, 'update'])->name('classes.update');
+        Route::delete('/classes/{classGroup}', [ClassGroupController::class, 'destroy'])->name('classes.destroy');
         Route::get('/blocks/create', [BlockController::class, 'create'])->name('blocks.create');
         Route::post('/blocks', [BlockController::class, 'store'])->name('blocks.store');
         Route::post('/blocks/{block}/enroll', [BlockController::class, 'enroll'])->name('blocks.enroll');
+        Route::post('/blocks/{block}/enroll-class', [BlockController::class, 'enrollClass'])->name('blocks.enroll-class');
+        Route::put('/blocks/{block}/lecturers/{blockLecturer}/classes', [BlockController::class, 'assignClasses'])
+            ->name('blocks.lecturers.classes');
+        Route::patch('/blocks/{block}/enrollments/{enrollment}/class', [BlockController::class, 'moveClass'])
+            ->scopeBindings()->name('blocks.enrollments.class');
         Route::post('/proposals/{proposal}/approve', [ProjectController::class, 'approve'])->name('proposals.approve');
         Route::post('/proposals/{proposal}/reject', [ProjectController::class, 'reject'])->name('proposals.reject');
+        Route::post('/proposals/{proposal}/revision', [ProjectController::class, 'requestRevision'])->name('proposals.revision');
         Route::post('/teams/{team}/members', [TeamController::class, 'assignMember'])->name('teams.members.assign');
         Route::post('/milestones/{milestone}/open', [MilestoneController::class, 'open'])->name('milestones.open');
         Route::post('/milestones/{milestone}/close', [MilestoneController::class, 'close'])->name('milestones.close');
@@ -85,8 +127,14 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::post('/blocks/{block}/rubrics', [RubricController::class, 'store'])->name('rubrics.store');
         Route::put('/rubrics/{rubric}', [RubricController::class, 'update'])->name('rubrics.update');
         Route::post('/teams/{team}/assessments', [AssessmentController::class, 'store'])->name('assessments.store');
-        Route::post('/logbooks/{logbook}/verify', [LogbookController::class, 'verify'])->name('logbooks.verify');
-        Route::post('/logbooks/{logbook}/reject', [LogbookController::class, 'reject'])->name('logbooks.reject');
+        Route::post('/logbooks/{logbook}/reviews', [LogbookController::class, 'storeReview'])->name('logbooks.reviews.store');
+        Route::patch('/logbooks/{logbook}/reviews/{review}', [LogbookController::class, 'updateReview'])->name('logbooks.reviews.update');
+        Route::post('/logbooks/{logbook}/reviews/{review}/resolve', [LogbookController::class, 'resolveRevision'])->name('logbooks.reviews.resolve');
+        Route::post('/teams/{team}/logbooks/reopen', [LogbookController::class, 'reopen'])->name('logbooks.reopen');
+        Route::get('/blocks/{pblBlock}/logbook-weeks', [LogbookWeekController::class, 'show'])->name('logbook-weeks.show');
+        Route::put('/blocks/{pblBlock}/logbook-weeks/settings', [LogbookWeekController::class, 'updateSettings'])->name('logbook-weeks.settings');
+        Route::post('/blocks/{pblBlock}/logbook-weeks/exceptions', [LogbookWeekController::class, 'storeException'])->name('logbook-weeks.exceptions.store');
+        Route::delete('/blocks/{pblBlock}/logbook-weeks/exceptions/{exception}', [LogbookWeekController::class, 'destroyException'])->name('logbook-weeks.exceptions.destroy')->withoutScopedBindings();
         Route::post('/consultations/{consultation}/hold', [ConsultationController::class, 'markHeld'])->name('consultations.hold');
         Route::post('/teams/{team}/contributions/recalculate', [ContributionController::class, 'recalculate'])->name('contributions.recalculate');
         Route::get('/analytics/blocks/{pblBlock}', [AnalyticsController::class, 'block'])->name('analytics.block');
@@ -122,6 +170,14 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
             Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
             Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
 
+            Route::get('/terms', [AcademicTermController::class, 'index'])->name('admin.terms.index');
+            Route::post('/terms', [AcademicTermController::class, 'store'])->name('admin.terms.store');
+            Route::patch('/terms/{academicTerm}', [AcademicTermController::class, 'update'])->name('admin.terms.update');
+            Route::delete('/terms/{academicTerm}', [AcademicTermController::class, 'destroy'])->name('admin.terms.destroy');
+            Route::post('/terms/{academicTerm}/activate', [AcademicTermController::class, 'activate'])->name('admin.terms.activate');
+            Route::post('/terms/{academicTerm}/close', [AcademicTermController::class, 'close'])->name('admin.terms.close');
+            Route::post('/terms/{academicTerm}/reopen', [AcademicTermController::class, 'reopen'])->name('admin.terms.reopen');
+
             Route::get('/staff', [StaffUserController::class, 'index'])->name('admin.staff.index');
             Route::post('/staff', [StaffUserController::class, 'store'])->name('admin.staff.store');
             Route::post('/staff/import', [StaffUserController::class, 'import'])->name('admin.staff.import');
@@ -136,6 +192,12 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // The student's own team
+    Route::get('/my/team', [MyTeamController::class, 'team'])->name('my.team');
+    Route::get('/my/logbook', [MyTeamController::class, 'logbook'])->name('my.logbook');
+    Route::get('/my/tasks', [MyTeamController::class, 'tasks'])->name('my.tasks');
+    Route::get('/my/history', MyHistoryController::class)->name('my.history');
+
     // PBL Blocks
     Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');
     Route::get('/blocks/{block}', [BlockController::class, 'show'])->name('blocks.show');
@@ -145,6 +207,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::get('/projects/{project}/revise', [ProjectController::class, 'revise'])->name('projects.revise');
+    Route::put('/projects/{project}/proposal', [ProjectController::class, 'resubmit'])->name('projects.resubmit');
 
     // Teams
     Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
@@ -171,12 +235,14 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('/milestone-feedbacks/{feedback}/acknowledge', [MilestoneController::class, 'acknowledgeFeedback'])->name('milestone-feedbacks.acknowledge');
     Route::post('/milestone-feedbacks/{feedback}/resolve', [MilestoneController::class, 'resolveFeedback'])->name('milestone-feedbacks.resolve');
 
+    Route::get('/teams/{team}/milestones', [MilestoneController::class, 'index'])->name('milestones.index');
+
     // Deliverables
     Route::get('/teams/{team}/deliverables', [DeliverableController::class, 'index'])->name('deliverables.index');
     Route::post('/teams/{team}/deliverables', [DeliverableController::class, 'store'])->name('deliverables.store');
     Route::get('/deliverables/{deliverable}', [DeliverableController::class, 'show'])->name('deliverables.show');
     Route::get('/deliverables/{deliverable}/files/{file}', [DeliverableFileController::class, 'show'])
-        ->whereNumber('file')->name('deliverables.files.show');
+        ->whereUuid('file')->name('deliverables.files.show');
 
     // Rubrics
     Route::get('/blocks/{block}/rubrics', [RubricController::class, 'index'])->name('rubrics.index');
@@ -188,8 +254,13 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     // Logbook
     Route::get('/teams/{team}/logbooks', [LogbookController::class, 'index'])->name('logbooks.index');
-    Route::post('/teams/{team}/logbooks', [LogbookController::class, 'store'])->name('logbooks.store');
-    Route::post('/logbooks/{logbook}/evidence', [LogbookController::class, 'addEvidence'])->name('logbooks.evidence');
+    Route::post('/teams/{team}/logbooks/activities', [LogbookController::class, 'storeActivity'])->name('logbooks.activities.store');
+    Route::patch('/logbooks/{logbook}/activities/{activity}', [LogbookController::class, 'updateActivity'])->name('logbooks.activities.update');
+    Route::delete('/logbooks/{logbook}/activities/{activity}', [LogbookController::class, 'destroyActivity'])->name('logbooks.activities.destroy');
+    Route::post('/logbooks/{logbook}/activities/{activity}/evidence', [LogbookController::class, 'storeEvidence'])->name('logbooks.evidence.store');
+    Route::delete('/logbooks/{logbook}/evidence/{evidence}', [LogbookController::class, 'destroyEvidence'])->name('logbooks.evidence.destroy')->withoutScopedBindings();
+    Route::post('/teams/{team}/logbooks/marks', [LogbookController::class, 'storeMark'])->name('logbooks.marks.store');
+    Route::delete('/logbooks/{logbook}/marks/{mark}', [LogbookController::class, 'destroyMark'])->name('logbooks.marks.destroy');
     Route::post('/logbooks/{logbook}/submit', [LogbookController::class, 'submit'])->name('logbooks.submit');
 
     // Consultations
@@ -199,7 +270,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereUuid('id')->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     // Peer / Self / Reflection

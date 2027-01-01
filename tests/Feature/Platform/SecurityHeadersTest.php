@@ -76,5 +76,5 @@ it('allows the Vite dev server and its websocket while it runs in development', 
 
 it('loads no font or other asset from a third party', function () {
     expect($this->get('/login')->getContent())->not->toContain('fonts.bunny.net')
-        ->and(file_get_contents(resource_path('css/app.css')))->toContain('figtree');
+        ->and(file_get_contents(resource_path('css/app.css')))->toContain('source-sans-3');
 });

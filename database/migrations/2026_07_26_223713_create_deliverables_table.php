@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('deliverables', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('milestone_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('milestone_id')->index()->constrained()->cascadeOnDelete();
             $table->string('title');
             $table->text('description')->nullable();
             $table->enum('status', ['draft', 'submitted', 'under_review', 'revision_requested', 'accepted', 'rejected'])->default('draft');

@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('teaching_evaluations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('lecturer_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('lecturer_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->json('responses');
             $table->decimal('score', 5, 2)->nullable();
             $table->timestamp('submitted_at')->nullable();

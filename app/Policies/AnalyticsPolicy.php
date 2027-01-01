@@ -9,6 +9,9 @@ use App\Models\User;
 
 class AnalyticsPolicy extends Policy
 {
+    /** Figures only. */
+    protected array $openWhenClosed = ['*'];
+
     public function block(User $user, PblBlock $block): bool
     {
         return $this->scope->readsBlock($user, $block);

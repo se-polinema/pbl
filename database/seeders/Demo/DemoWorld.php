@@ -74,7 +74,7 @@ class DemoWorld
 
     public static function nim(int $number): string
     {
-        return DemoSiakadClient::NIM_PREFIX.str_pad((string) $number, 8, '0', STR_PAD_LEFT);
+        return DemoSiakadClient::nim($number);
     }
 
     public function user(string $key): User
@@ -101,6 +101,28 @@ class DemoWorld
     public function weakStudent(): User
     {
         return $this->student(5);
+    }
+
+    /**
+     * The classes each lecturer reviews in the current term. lecturer5, and
+     * lecturer1 in TI, coordinate their blocks and so have every class there.
+     * lecturer2 and lecturer3 share TI-3A and TI-3B, where the scenario has them
+     * both grade and consult.
+     */
+    public const LECTURER_CLASSES = [
+        'lecturer1' => ['SIB-3A', 'SIB-2A'],
+        'lecturer2' => ['TI-3A', 'TI-3B', 'TI-3C', 'TI-3D', 'TI-2A', 'TI-2B', 'TI-2C', 'SIB-3B', 'SIB-2B'],
+        'lecturer3' => ['TI-3A', 'TI-3B', 'TI-3E', 'TI-3F', 'TI-2D', 'TI-2E', 'TI-2F', 'SIB-3C', 'SIB-2C'],
+        'lecturer4' => ['TI-3G', 'TI-3H', 'TI-3I', 'TI-2G', 'TI-2H', 'TI-2I', 'SIB-3A', 'SIB-2A'],
+    ];
+
+    /** @return list<User> the lecturers who chose the class */
+    public function reviewersOf(string $class): array
+    {
+        return array_map(
+            $this->user(...),
+            array_keys(array_filter(self::LECTURER_CLASSES, fn (array $classes) => in_array($class, $classes, true))),
+        );
     }
 
     /** Lecturer of the nth course of a block; the SIB blocks have a single lecturer. */

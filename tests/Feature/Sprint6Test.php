@@ -72,8 +72,8 @@ function makeBlock6(): array
     $u2->assignRole('student');
     TeamMember::create(['team_id' => $team->id, 'user_id' => $u1->id, 'role' => TeamRole::Leader, 'joined_at' => now()]);
     TeamMember::create(['team_id' => $team->id, 'user_id' => $u2->id, 'role' => TeamRole::Member, 'joined_at' => now()]);
-    Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $u1->id, 'class_name' => '3B', 'enrolled_at' => now()]);
-    Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $u2->id, 'class_name' => '3B', 'enrolled_at' => now()]);
+    enroll($block, $u1, '3B');
+    enroll($block, $u2, '3B');
 
     return compact('block', 'team', 'milestone', 'u1', 'u2', 'program', 'dept');
 }
@@ -182,14 +182,13 @@ it('recomputes contribution with logbook hours and tasks', function () {
         'team_id'      => $team->id,
         'user_id'      => $u1->id,
         'milestone_id' => $m->id,
-        'week'         => 1,
-        'activity'     => 'test',
-        'hours'        => 4.0,
+        'week_start'   => '2025-09-01',
         'status'       => LogbookStatus::Verified,
         'submitted_at' => now(),
         'locked_at'    => now(),
         'verified_at'  => now(),
     ]);
+    $logbook->activities()->create(['activity_date' => '2025-09-01', 'description' => 'test', 'hours' => 4]);
     LogbookEvidence::create([
         'logbook_id'          => $logbook->id,
         'type'                => EvidenceType::Url,
@@ -267,7 +266,7 @@ it('peer score averages across multiple raters', function () {
     $u3 = User::factory()->create();
     $u3->assignRole('student');
     TeamMember::create(['team_id' => $team->id, 'user_id' => $u3->id, 'role' => TeamRole::Member, 'joined_at' => now()]);
-    Enrollment::create(['pbl_block_id' => $block->id, 'user_id' => $u3->id, 'class_name' => '3B', 'enrolled_at' => now()]);
+    enroll($block, $u3, '3B');
 
     $svc = app(PeerAssessmentService::class);
     $svc->submitPeer($m, $u1, $u2, $team, ['contribution' => 4, 'communication' => 4, 'quality' => 4]);

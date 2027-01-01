@@ -11,13 +11,14 @@ const unreadCount = computed(() => page.props.auth?.unreadCount ?? 0);
 <template>
     <Link
         :href="route('notifications.index')"
-        class="relative inline-flex items-center rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-        :title="`${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}`"
+        class="focus-ring relative inline-flex h-9 w-9 items-center justify-center rounded text-muted hover:bg-surface-sunken hover:text-text touch:h-11 touch:w-11"
+        :aria-label="`${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}`"
     >
-        <Bell :size="20" />
+        <Bell :size="20" aria-hidden="true" />
         <span
             v-if="unreadCount > 0"
-            class="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold leading-none text-white"
+            aria-hidden="true"
+            class="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-xs font-semibold leading-none text-danger-contrast"
         >
             {{ unreadCount > 99 ? '99+' : unreadCount }}
         </span>

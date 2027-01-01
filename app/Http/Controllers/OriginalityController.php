@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Models\OriginalityCheck;
 use App\Models\Team;
 use App\Services\OriginalityService;
@@ -9,6 +10,7 @@ use App\Support\Access\Abilities;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use App\Support\Uuid;
 
 class OriginalityController extends Controller
 {
@@ -19,6 +21,7 @@ class OriginalityController extends Controller
         Gate::authorize('viewAny', [OriginalityCheck::class, $team]);
 
         return Inertia::render('Originality/Show', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'deliverables'),
             'team'   => $team->load('project'),
             'checks' => $team->originalityChecks()->latest()->get(),
             'latest' => $this->service->latestCheck($team),
@@ -31,8 +34,8 @@ class OriginalityController extends Controller
         Gate::authorize('create', [OriginalityCheck::class, $team]);
 
         $deliverable = null;
-        if ($request->deliverable_id) {
-            $deliverable = $team->deliverables()->findOrFail($request->deliverable_id);
+        if ($deliverableId = Uuid::orFail($request->input('deliverable_id'))) {
+            $deliverable = $team->deliverables()->findOrFail($deliverableId);
         }
 
         $check = $this->service->submitCheck($team, $deliverable);

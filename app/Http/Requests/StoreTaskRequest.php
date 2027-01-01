@@ -18,13 +18,13 @@ class StoreTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'milestone_id'   => ['required', 'exists:milestones,id'],
+            'milestone_id'   => ['bail', 'required', 'uuid', 'exists:milestones,id'],
             'title'          => ['required', 'string', 'max:255'],
             'description'    => ['nullable', 'string'],
             'column'         => ['nullable', Rule::enum(TaskColumn::class)],
             'priority'       => ['nullable', Rule::enum(TaskPriority::class)],
             'due_date'       => ['nullable', 'date'],
-            'assigned_to_id' => ['nullable', Rule::exists('team_members', 'user_id')->where('team_id', $this->route('team')->id)],
+            'assigned_to_id' => ['bail', 'nullable', 'uuid', Rule::exists('team_members', 'user_id')->where('team_id', $this->route('team')->id)],
         ];
     }
 

@@ -1,36 +1,33 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { isCurrent } from '@/menu.js';
 
 const props = defineProps({
-    label:     { type: String, required: true },
-    routeName: { type: String, required: true },
-    icon:      { type: [Object, Function], required: true },
+    item: { type: Object, required: true }, // from menu.js
 });
 
-const isActive = computed(() => route().current(props.routeName));
+const page = usePage();
+// page.url is read so that the state follows Inertia visits.
+const isActive = computed(() => page.url && isCurrent(props.item));
+const count = computed(() => (props.item.badge ? page.props.auth?.[props.item.badge] : 0));
 </script>
 
 <template>
     <Link
-        :href="route(routeName)"
+        :href="route(item.routeName)"
+        :aria-current="isActive ? 'page' : undefined"
         :class="[
-            'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150',
+            'focus-ring flex h-9 items-center gap-2.5 rounded px-2.5 text-sm touch:h-11',
             isActive
-                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-gray-100',
+                ? 'bg-accent-subtle font-semibold text-accent'
+                : 'text-muted hover:bg-surface-sunken hover:text-text',
         ]"
     >
-        <component
-            :is="icon"
-            :size="18"
-            :class="[
-                'shrink-0 transition-colors',
-                isActive
-                    ? 'text-indigo-600 dark:text-indigo-400'
-                    : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300',
-            ]"
-        />
-        <span>{{ label }}</span>
+        <component :is="item.icon" :size="18" class="shrink-0" aria-hidden="true" />
+        <span class="min-w-0 truncate">{{ item.label }}</span>
+        <span v-if="count" class="ml-auto rounded-sm bg-warning-subtle px-1.5 text-xs font-bold tabular-nums text-warning-text">
+            {{ count }}<span class="sr-only"> waiting</span>
+        </span>
     </Link>
 </template>

@@ -44,7 +44,11 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** Enrolls the user in the block, in the class of that name. */
+function enroll(App\Models\PblBlock $block, App\Models\User $user, string $class = '3A'): App\Models\Enrollment
 {
-    // ..
+    $blocks = app(App\Services\PblBlockService::class);
+    $blocks->enrollStudents($block, [$user->id], $blocks->classNamed($block, $class));
+
+    return App\Models\Enrollment::where('pbl_block_id', $block->id)->where('user_id', $user->id)->firstOrFail();
 }

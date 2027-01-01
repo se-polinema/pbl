@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('project_claps', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('project_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
             $table->string('ip_hash', 64);
             $table->unsignedSmallInteger('clap_count')->default(1);
             $table->timestamp('last_clapped_at')->useCurrent();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Requests\ScheduleDefenseRequest;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\DefenseVerdict;
@@ -51,6 +52,7 @@ class DefenseController extends Controller
         $presenter->on($defense?->scores, 'panelist');
 
         return Inertia::render('Defense/Show', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'milestones'),
             'team'         => $team->load('project'),
             'milestone'    => $milestone,
             'defense'      => $defense,

@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('reflections', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('milestone_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('milestone_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
             $table->jsonb('responses');
             $table->timestamp('submitted_at')->nullable();
             $table->timestamps();

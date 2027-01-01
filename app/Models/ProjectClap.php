@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ProjectClap extends Model
 {
-    use HasFactory;
+    use HasUuids, HasFactory;
 
     protected $fillable = ['project_id', 'ip_hash', 'clap_count', 'last_clapped_at'];
 

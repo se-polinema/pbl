@@ -8,6 +8,8 @@ use App\Models\User;
 
 class DeliverablePolicy extends Policy
 {
+    protected array $openWhenClosed = ['view', 'viewAny', 'download'];
+
     public function viewAny(User $user, Team $team): bool
     {
         return $this->teamOrReader($user, $team);
@@ -30,8 +32,6 @@ class DeliverablePolicy extends Policy
 
     public function review(User $user, Deliverable $deliverable): bool
     {
-        $block = $deliverable->team?->block;
-
-        return $block !== null && $this->scope->manages($user, $block);
+        return $deliverable->team !== null && $this->scope->teachesTeam($user, $deliverable->team);
     }
 }

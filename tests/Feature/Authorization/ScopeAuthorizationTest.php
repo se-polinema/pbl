@@ -91,14 +91,12 @@ it('shows a student only their own team on a milestone', function () {
 it('gives teammates the weekly logbook status but not the content', function () {
     $w = authWorld();
 
-    $mine = propsFor($this, $w->student, route('logbooks.index', $w->team));
-    $mates = propsFor($this, $w->mate, route('logbooks.index', $w->team));
+    $mates = propsFor($this, $w->mate, route('logbooks.index', ['team' => $w->team, 'week' => ($w->week)(3)]));
+    $lecturer = propsFor($this, $w->lecturer, route('logbooks.index', ['team' => $w->team, 'member' => $w->student->id, 'week' => ($w->week)(3)]));
 
-    expect($mine['logbooks']['data'])->toHaveCount(2)
-        ->and($mates['logbooks']['data'])->toBe([])
-        ->and($mates['teammateStatuses'])->toHaveCount(2)
-        ->and(array_keys($mates['teammateStatuses'][0]))->toEqualCanonicalizing(['user_id', 'name', 'week', 'status'])
-        ->and(propsFor($this, $w->lecturer, route('logbooks.index', $w->team))['logbooks']['data'])->toHaveCount(2);
+    expect(json_encode($mates))->not->toContain('SecretActivityText')->not->toContain('SecretReviewText')
+        ->and(array_keys($mates['teammates'][0]['weeks'][0]))->toEqualCanonicalizing(['start', 'number', 'status', 'late'])
+        ->and(json_encode($lecturer['week']))->toContain('SecretActivityText');
 });
 
 it('keeps grades from students until the block is completed', function () {
@@ -190,7 +188,7 @@ it('rejects ids from outside the scope in the request body', function () {
 
     // A rubric of another block cannot be used to grade.
     $this->actingAs($w->lecturer)
-        ->post(route('assessments.store', $w->team), ['rubric_id' => $w->rubricB->id, 'scores' => ['c1' => 3]])
+        ->post(route('assessments.store', $w->team), ['rubric_id' => $w->rubricB->id, 'deliverable_id' => $w->deliverable->id, 'scores' => ['c1' => 3]])
         ->assertForbidden();
     $this->post(route('assessments.store', $w->team), ['rubric_id' => $w->rubric->id, 'scores' => ['c1' => 3], 'deliverable_id' => $foreignDeliverable->id])
         ->assertSessionHasErrors('deliverable_id');
@@ -274,8 +272,11 @@ it('sends can flags that match the user', function (string $actor, array $expect
         'team' => propsFor($this, $user, route('teams.show', $w->team))['can'],
         'block' => propsFor($this, $user, route('blocks.show', $w->block))['can'],
         'deliverable' => propsFor($this, $user, route('deliverables.show', $w->deliverable))['can'],
-        'logbook' => propsFor($this, $user, route('logbooks.index', $w->team))['can'],
     ];
+    // The logbook page opens for its author and the block's lecturers only (PRD-16).
+    if (array_key_exists('logbook.record', $expected)) {
+        $can['logbook'] = propsFor($this, $user, route('logbooks.index', $w->team))['can'];
+    }
 
     foreach ($expected as $key => $value) {
         expect(data_get($can, $key))->toBe($value, "{$actor} {$key}");
@@ -283,32 +284,32 @@ it('sends can flags that match the user', function (string $actor, array $expect
 })->with([
     'student leader' => ['student', [
         'team.leave' => true, 'team.assignMember' => false, 'team.removeMember' => true, 'team.transferLeadership' => true,
-        'block.enroll' => false, 'block.clone' => false, 'deliverable.review' => false, 'logbook.create' => true,
+        'block.enroll' => false, 'block.clone' => false, 'deliverable.review' => false, 'logbook.record' => true,
     ]],
     'block lecturer' => ['lecturer', [
         'team.leave' => false, 'team.assignMember' => true, 'team.removeMember' => true,
-        'block.enroll' => false, 'deliverable.review' => true, 'logbook.create' => false,
+        'block.enroll' => false, 'deliverable.review' => true, 'logbook.record' => false,
     ]],
     'program coordinator' => ['coordinator', [
-        'team.assignMember' => true, 'block.enroll' => true, 'block.clone' => true, 'deliverable.review' => true,
+        'team.assignMember' => true, 'block.enroll' => true, 'block.clone' => true, 'deliverable.review' => false,
     ]],
     'kajur' => ['kajur', [
         'team.assignMember' => false, 'team.removeMember' => false, 'block.enroll' => false,
-        'deliverable.review' => false, 'logbook.create' => false,
+        'deliverable.review' => false,
     ]],
     'admin' => ['admin', [
         'team.assignMember' => true, 'block.enroll' => true, 'deliverable.review' => false,
     ]],
 ]);
 
-it('flags each logbook row and shares the menu abilities', function () {
+it('says what may be done with a logbook week and shares the menu abilities', function () {
     $w = authWorld();
-    $rows = fn ($user) => collect(propsFor($this, $user, route('logbooks.index', $w->team))['logbooks']['data'])->keyBy('id');
+    $can = fn ($user) => propsFor($this, $user, route('logbooks.index', ['team' => $w->team, 'member' => $w->student->id, 'week' => ($w->week)(3)]))['can'];
 
-    expect($rows($w->lecturer)[$w->submittedLogbook->id]['can'])->toBe(['update' => false, 'review' => true])
-        ->and($rows($w->student)[$w->draftLogbook->id]['can'])->toBe(['update' => true, 'review' => false])
-        ->and(propsFor($this, $w->admin, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => true, 'viewAuditLog' => true, 'manageSettings' => true, 'manageStaff' => true])
-        ->and(propsFor($this, $w->lecturer, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => false, 'viewAuditLog' => false, 'manageSettings' => false, 'manageStaff' => false]);
+    expect($can($w->lecturer))->toBe(['record' => false, 'review' => true, 'requestRevision' => true])
+        ->and($can($w->student)['review'])->toBeFalse()
+        ->and(propsFor($this, $w->admin, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => true, 'viewAuditLog' => true, 'manageSettings' => true, 'manageStaff' => true, 'manageTerms' => true, 'manageClasses' => true, 'review' => false, 'approvals' => false, 'ownTeam' => false])
+        ->and(propsFor($this, $w->lecturer, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => false, 'viewAuditLog' => false, 'manageSettings' => false, 'manageStaff' => false, 'manageTerms' => false, 'manageClasses' => false, 'review' => true, 'approvals' => false, 'ownTeam' => false]);
 });
 
 it('keeps the named regressions closed', function () {
@@ -317,7 +318,7 @@ it('keeps the named regressions closed', function () {
 
     $this->actingAs($w->student);
     $this->post(route('deliverables.accept', $w->deliverable))->assertForbidden();
-    $this->post(route('logbooks.verify', $w->submittedLogbook))->assertForbidden();
+    $this->post(route('logbooks.reviews.store', $w->submittedLogbook))->assertForbidden();
     $this->post(route('defense.verdict', $w->defense), ['verdict' => 'pass'])->assertForbidden();
     $this->post(route('defense.score', $w->defense))->assertForbidden();
     $this->post(route('rubrics.store', $w->block))->assertForbidden();
@@ -327,7 +328,7 @@ it('keeps the named regressions closed', function () {
     $this->get(route('audit-log.index'))->assertForbidden();
 
     $this->actingAs($stranger)->post(route('students.import.post', $w->block))->assertForbidden();
-    $this->actingAs($w->outsideLecturer)->post(route('logbooks.verify', $w->submittedLogbook))->assertForbidden();
+    $this->actingAs($w->outsideLecturer)->post(route('logbooks.reviews.store', $w->submittedLogbook))->assertForbidden();
 
     expect($w->deliverable->fresh()->status->value)->toBe('submitted')
         ->and($w->submittedLogbook->fresh()->status->value)->toBe('submitted');

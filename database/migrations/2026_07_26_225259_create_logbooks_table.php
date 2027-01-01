@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('logbooks', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('milestone_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('team_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->restrictOnDelete();
+            $table->foreignUuid('milestone_id')->index()->constrained()->cascadeOnDelete();
             $table->unsignedTinyInteger('week');
             $table->text('activity');
             $table->decimal('hours', 4, 1);
@@ -23,7 +23,7 @@ return new class extends Migration
             $table->timestamp('submitted_at')->nullable();
             $table->timestamp('locked_at')->nullable();
             $table->timestamp('verified_at')->nullable();
-            $table->foreignId('verified_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('verified_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->text('rejection_reason')->nullable();
             $table->timestamps();
             $table->softDeletes();

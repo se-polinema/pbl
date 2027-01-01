@@ -63,7 +63,7 @@ it('rejects scores outside the rubric or out of range', function (array $scores,
     $w = authWorld();
 
     $this->actingAs($w->lecturer)->post(route('assessments.store', $w->team), [
-        'rubric_id' => $w->rubric->id, 'scores' => $scores,
+        'rubric_id' => $w->rubric->id, 'deliverable_id' => $w->deliverable->id, 'scores' => $scores,
     ])->assertSessionHasErrors($error);
 
     expect(Assessment::count())->toBe(0);

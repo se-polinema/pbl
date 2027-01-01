@@ -15,6 +15,10 @@ require_once __DIR__.'/matrix.php';
 /** Routes that only ever touch the signed-in user's own data. */
 const SELF_SCOPED = [
     'dashboard', 'semester.update',
+    // Redirect to the signed-in student's own team.
+    'my.team', 'my.logbook', 'my.tasks',
+    // The signed-in user's own classes, teams and work.
+    'my.history',
     'profile.edit', 'profile.update', 'profile.destroy',
     'notifications.index', 'notifications.read', 'notifications.read-all',
     'projects.follow', 'projects.unfollow',
@@ -110,10 +114,15 @@ it('puts role middleware on staff and admin routes', function () {
     $middleware = collect(authenticatedRoutes())->mapWithKeys(fn ($route) => [routeKey($route) => $route->gatherMiddleware()]);
 
     $staffRoutes = [
-        'blocks.create', 'blocks.store', 'blocks.enroll', 'blocks.clone', 'students.import', 'students.import.post',
-        'proposals.approve', 'proposals.reject', 'teams.members.assign', 'milestones.open', 'milestones.close',
+        'approvals.index', 'review.index', 'classes.index', 'classes.store', 'classes.update', 'classes.destroy',
+        'blocks.create', 'blocks.store', 'blocks.enroll', 'blocks.clone', 'blocks.lecturers.classes', 'blocks.enroll-class',
+        'classes.rollup', 'classes.rollup.store', 'classes.upload', 'classes.upload.preview', 'classes.upload.store',
+        'classes.show', 'classes.students.store', 'classes.students.destroy', 'classes.students.status', 'students.import', 'students.import.post',
+        'proposals.approve', 'proposals.reject', 'proposals.revision', 'teams.members.assign', 'milestones.open', 'milestones.close',
         'milestone-gates.approve', 'milestone-gates.reject', 'milestones.feedback.add', 'consultations.hold',
-        'logbooks.verify', 'logbooks.reject', 'deliverables.revision', 'deliverables.accept', 'deliverables.reject',
+        'logbooks.reviews.store', 'logbooks.reviews.update', 'logbooks.reviews.resolve', 'logbooks.reopen',
+        'logbook-weeks.show', 'logbook-weeks.settings', 'logbook-weeks.exceptions.store', 'logbook-weeks.exceptions.destroy',
+        'deliverables.revision', 'deliverables.accept', 'deliverables.reject',
         'rubrics.store', 'rubrics.update', 'assessments.store', 'contributions.recalculate',
         'analytics.block', 'analytics.program', 'analytics.department',
         'defense.schedule', 'defense.score', 'defense.verdict', 'expo.industry-feedback',

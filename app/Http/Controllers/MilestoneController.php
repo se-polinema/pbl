@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
+use App\Models\PeerAssessment;
+use App\Models\ExpoFeedback;
+use App\Models\Defense;
 use App\Http\Resources\User\UserPresenter;
 use App\Models\ChecklistItem;
 use App\Models\Milestone;
@@ -18,6 +22,41 @@ use Inertia\Inertia;
 class MilestoneController extends Controller
 {
     public function __construct(private MilestoneService $milestoneService) {}
+
+    /** The milestones as one team meets them, with the pages each one leads to. */
+    public function index(Request $request, Team $team)
+    {
+        Gate::authorize('view', $team);
+
+        $user         = $request->user();
+        $gates        = $team->gates()->get()->keyBy('milestone_id');
+        $deliverables = $team->deliverables()->get()->keyBy('milestone_id');
+
+        $milestones = Milestone::where('pbl_block_id', $team->pbl_block_id)->orderBy('sort_order')->get()
+            ->map(function (Milestone $milestone) use ($team, $gates, $deliverables) {
+                $defense = $milestone->is_defense;
+
+                return [
+                    'id'          => $milestone->id,
+                    'label'       => $milestone->label,
+                    'due'         => $milestone->due_date?->format('d M Y'),
+                    'status'      => $milestone->status,
+                    'gate'        => $gates->get($milestone->id)?->status,
+                    'deliverable' => $deliverables->get($milestone->id)?->status,
+                    'links'       => [
+                        'milestone' => Gate::allows('view', $milestone) ? route('milestones.show', $milestone) : null,
+                        'peer'      => Gate::allows('viewOwn', [PeerAssessment::class, $team]) ? route('peer-assessments.index', [$team, $milestone]) : null,
+                        'defense'   => $defense && Gate::allows('view', [Defense::class, $team, $milestone]) ? route('defense.show', [$team, $milestone]) : null,
+                        'expo'      => $defense && Gate::allows('viewAny', [ExpoFeedback::class, $team]) ? route('expo.show', $team) : null,
+                    ],
+                ];
+            });
+
+        return Inertia::render('Teams/Milestones', [
+            'hub'        => TeamHub::for($user, $team, 'milestones'),
+            'milestones' => $milestones,
+        ]);
+    }
 
     public function show(Milestone $milestone)
     {
@@ -50,10 +89,12 @@ class MilestoneController extends Controller
             return [$team->id => $this->milestoneService->checklistProgress($milestone, $team)];
         });
 
+        // Per gate: a lecturer decides only for the teams of their classes.
+        $milestone->gates->each(fn (MilestoneGate $gate) => $gate->setAttribute('can', ['decide' => Gate::allows('decide', $gate)]));
+
         $can = [
             'open'        => Gate::allows('open', $milestone),
             'close'       => Gate::allows('close', $milestone),
-            'decideGate'  => app(Scope::class)->manages($user, $block),
             'addFeedback' => Gate::allows('addFeedback', $milestone),
         ];
 
@@ -145,7 +186,7 @@ class MilestoneController extends Controller
         Gate::authorize('addFeedback', $milestone);
 
         $data = $request->validate([
-            'team_id' => 'required|exists:teams,id',
+            'team_id' => 'bail|required|uuid|exists:teams,id',
             'content' => 'required|string',
         ]);
 

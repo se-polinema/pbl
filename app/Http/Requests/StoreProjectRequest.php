@@ -9,12 +9,13 @@ use App\Models\Project;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Support\Uuid;
 
 class StoreProjectRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $block = PblBlock::find($this->integer('pbl_block_id'));
+        $block = PblBlock::find(Uuid::orNull($this->input('pbl_block_id')));
 
         // Without a block, validation reports it to anyone who may propose at all.
         return $block
@@ -25,7 +26,7 @@ class StoreProjectRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pbl_block_id'       => 'required|exists:pbl_blocks,id',
+            'pbl_block_id'       => 'bail|required|uuid|exists:pbl_blocks,id',
             'title'              => 'required|string|max:255',
             'description'        => 'nullable|string',
             'type'               => ['required', Rule::enum(ProjectType::class)],

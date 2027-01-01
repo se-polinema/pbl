@@ -1,130 +1,87 @@
 <script setup>
-import { ref, watch } from 'vue';
-import { usePage, Link } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import Sidebar from '@/Components/Sidebar.vue';
-import Dropdown from '@/Components/Dropdown.vue';
-import DropdownLink from '@/Components/DropdownLink.vue';
 import NotificationBell from '@/Components/NotificationBell.vue';
 import SemesterSelector from '@/Components/SemesterSelector.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
-import BottomNav from '@/Components/BottomNav.vue';
-import { Menu } from '@lucide/vue';
+import BottomBar from '@/Components/BottomBar.vue';
+import TextSizeControl from '@/Components/TextSizeControl.vue';
+import { Alert, Avatar, Drawer, DropdownMenu } from '@/Components/ui';
+import { ChevronDown, LogOut, User } from '@lucide/vue';
 
 const page = usePage();
 const showSidebar = ref(false);
 
-// Close mobile drawer on navigation
+const user = computed(() => page.props.auth.user);
+const userItems = [
+    { label: 'Profile', href: route('profile.edit'), icon: User },
+    { label: 'Log Out', href: route('logout'), method: 'post', icon: LogOut },
+];
+
+// Close the mobile drawer on navigation
 watch(() => page.url, () => { showSidebar.value = false; });
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900 lg:flex">
-
-        <!-- ── Desktop sidebar (fixed) ──────────────────────────────────── -->
-        <aside class="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-gray-200 lg:dark:border-gray-700">
+    <div class="min-h-screen bg-canvas lg:flex">
+        <!-- Desktop sidebar (fixed) -->
+        <aside class="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-border">
             <Sidebar variant="desktop" />
         </aside>
 
-        <!-- ── Mobile sidebar backdrop ──────────────────────────────────── -->
-        <Transition
-            enter-active-class="transition-opacity duration-200"
-            enter-from-class="opacity-0"
-            enter-to-class="opacity-100"
-            leave-active-class="transition-opacity duration-200"
-            leave-from-class="opacity-100"
-            leave-to-class="opacity-0"
-        >
-            <div
-                v-if="showSidebar"
-                class="fixed inset-0 z-40 bg-gray-900/60 lg:hidden"
-                @click="showSidebar = false"
-            />
-        </Transition>
+        <!-- Below 1024px: the whole menu as a bottom sheet, opened from the bottom bar (PRD-07 NAV-25) -->
+        <Drawer v-model:open="showSidebar" title="Menu">
+            <Sidebar variant="drawer" @close="showSidebar = false" />
+        </Drawer>
 
-        <!-- ── Mobile sidebar drawer ────────────────────────────────────── -->
-        <Transition
-            enter-active-class="transition-transform duration-200 ease-out"
-            enter-from-class="-translate-x-full"
-            enter-to-class="translate-x-0"
-            leave-active-class="transition-transform duration-200 ease-in"
-            leave-from-class="translate-x-0"
-            leave-to-class="-translate-x-full"
-        >
-            <aside
-                v-if="showSidebar"
-                class="fixed inset-y-0 left-0 z-50 w-72 lg:hidden"
-            >
-                <Sidebar variant="drawer" @close="showSidebar = false" />
-            </aside>
-        </Transition>
-
-        <!-- ── Main content area ────────────────────────────────────────── -->
-        <div class="flex flex-1 flex-col lg:pl-64">
-
-            <!-- Topbar -->
-            <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-gray-200 bg-white/80 px-4 shadow-sm backdrop-blur-sm sm:px-6 dark:border-gray-700/60 dark:bg-gray-800/80">
-                <!-- Hamburger (mobile only) -->
-                <button
-                    @click="showSidebar = true"
-                    class="inline-flex items-center justify-center rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 lg:hidden dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-                >
-                    <Menu :size="20" />
-                </button>
-
-                <!-- Page title (from #header slot) -->
-                <div class="flex-1 truncate">
+        <div class="flex min-w-0 flex-1 flex-col lg:pl-60">
+            <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 lg:px-6">
+                <!-- Page title (from #header slot). Pages not yet migrated set their own
+                     colors, some without a dark variant, so the token color wins here. -->
+                <div class="min-w-0 flex-1 truncate [&_h2]:!text-base [&_h2]:!text-text">
                     <slot name="header" />
                 </div>
 
-                <!-- Right cluster -->
                 <div class="flex items-center gap-1">
                     <SemesterSelector />
                     <NotificationBell />
-                    <ThemeToggle />
+                    <!-- On a phone these two are in the menu sheet. -->
+                    <div class="hidden gap-1 lg:flex">
+                        <TextSizeControl />
+                        <ThemeToggle />
+                    </div>
 
-                    <!-- User dropdown -->
-                    <Dropdown align="right" width="48">
+                    <DropdownMenu :items="userItems">
                         <template #trigger>
                             <button
-                                class="ml-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                                type="button"
+                                class="focus-ring inline-flex h-9 items-center gap-2 rounded px-1.5 text-sm font-semibold text-text hover:bg-surface-sunken touch:h-11"
                             >
-                                <!-- Avatar / initials -->
-                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                                    {{ $page.props.auth.user?.name?.charAt(0)?.toUpperCase() ?? '?' }}
-                                </span>
-                                <span class="hidden max-w-[120px] truncate sm:block">
-                                    {{ $page.props.auth.user?.name }}
-                                </span>
-                                <svg class="h-4 w-4 shrink-0 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
+                                <span aria-hidden="true" class="flex"><Avatar :name="user?.name ?? '?'" size="sm" /></span>
+                                <span class="hidden max-w-[12rem] truncate md:block">{{ user?.name }}</span>
+                                <span class="sr-only">Account menu</span>
+                                <ChevronDown :size="14" class="shrink-0 text-muted" aria-hidden="true" />
                             </button>
                         </template>
-                        <template #content>
-                            <div class="border-b border-gray-100 px-4 py-3 dark:border-gray-700">
-                                <p class="truncate text-xs font-medium text-gray-800 dark:text-gray-200">
-                                    {{ $page.props.auth.user?.name }}
-                                </p>
-                                <p class="truncate text-xs text-gray-400">
-                                    {{ $page.props.auth.user?.email }}
-                                </p>
+                        <template #header>
+                            <div class="mb-1 border-b border-border px-2 py-1.5">
+                                <p class="max-w-56 truncate font-semibold">{{ user?.name }}</p>
+                                <p class="max-w-56 truncate text-xs text-muted">{{ user?.email }}</p>
                             </div>
-                            <DropdownLink :href="route('profile.edit')">Profile</DropdownLink>
-                            <DropdownLink :href="route('logout')" method="post" as="button">
-                                Log Out
-                            </DropdownLink>
                         </template>
-                    </Dropdown>
+                    </DropdownMenu>
                 </div>
             </header>
 
-            <!-- Page content — extra bottom padding on mobile to clear the bottom nav bar -->
-            <main class="flex-1 pb-16 lg:pb-0">
+            <main class="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+                <div v-if="page.props.closedTerm" class="px-4 pt-4 lg:px-6">
+                    <Alert tone="warning">{{ page.props.closedTerm }} is closed. You can read and export it, but nothing in it can be changed.</Alert>
+                </div>
                 <slot />
             </main>
         </div>
 
-        <!-- Mobile bottom navigation bar -->
-        <BottomNav @open-menu="showSidebar = true" />
+        <BottomBar :menu-open="showSidebar" @open-menu="showSidebar = true" />
     </div>
 </template>

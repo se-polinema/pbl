@@ -45,16 +45,16 @@ const submit = () => {
     <GuestLayout>
         <Head title="Log in" />
 
-        <div v-if="status" class="mb-4 text-sm font-medium text-green-600">
+        <div v-if="status" class="mb-4 text-sm font-medium text-success-text">
             {{ status }}
         </div>
 
         <InputError class="mb-4" :message="usePage().props.errors.google" />
 
         <form v-if="passwordForm" @submit.prevent="submit">
-            <p class="mb-4 text-sm text-gray-600">
+            <p class="mb-4 text-sm text-muted">
                 For invited industry partners and the administrator. Students and staff use the
-                <Link :href="route('login')" class="underline hover:text-gray-900">other sign-in options</Link>.
+                <Link :href="route('login')" class="underline hover:text-text">other sign-in options</Link>.
             </p>
 
             <div>
@@ -91,7 +91,7 @@ const submit = () => {
             <div class="mt-4 block">
                 <label class="flex items-center">
                     <Checkbox name="remember" v-model:checked="form.remember" />
-                    <span class="ms-2 text-sm text-gray-600"
+                    <span class="ms-2 text-sm text-muted"
                         >Remember me</span
                     >
                 </label>
@@ -101,7 +101,7 @@ const submit = () => {
                 <Link
                     v-if="canResetPassword"
                     :href="route('password.request')"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                    class="rounded-md text-sm text-muted underline hover:text-text focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2"
                 >
                     Forgot your password?
                 </Link>
@@ -119,7 +119,7 @@ const submit = () => {
         <div v-else>
             <div class="mt-4 space-y-2">
                 <a :href="route('auth.google', rememberGoogle ? { remember: 1 } : {})"
-                    class="flex items-center justify-center gap-3 w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition">
+                    class="flex items-center justify-center gap-3 w-full border border-border-strong rounded-lg px-4 py-2 text-sm text-text hover:bg-surface-sunken transition">
                     <svg class="w-4 h-4" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -130,17 +130,17 @@ const submit = () => {
                 </a>
                 <label class="flex items-center">
                     <Checkbox name="remember_google" v-model:checked="rememberGoogle" />
-                    <span class="ms-2 text-sm text-gray-600">Remember me</span>
+                    <span class="ms-2 text-sm text-muted">Remember me</span>
                 </label>
                 <template v-if="siakadEnabled">
                     <a :href="route('login.siakad')"
-                        class="flex items-center justify-center gap-3 w-full border border-indigo-200 rounded-lg px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 transition">
+                        class="flex items-center justify-center gap-3 w-full border border-accent rounded-lg px-4 py-2 text-sm text-accent hover:bg-accent-subtle transition">
                         🎓 Login Mahasiswa (SIAKAD)
                     </a>
                 </template>
             </div>
-            <p class="mt-6 text-center text-xs text-gray-500">
-                <Link :href="route('login.partner')" class="underline hover:text-gray-900">
+            <p class="mt-6 text-center text-xs text-muted">
+                <Link :href="route('login.partner')" class="underline hover:text-text">
                     Industry partner or administrator sign-in
                 </Link>
             </p>

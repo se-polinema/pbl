@@ -23,7 +23,7 @@ it('purges password keys from existing activity log rows', function () {
     $change = json_encode(['attributes' => ['password' => $hash, 'name' => 'New'], 'old' => ['password' => $hash, 'name' => 'Old']]);
 
     foreach (['user', 'App\\Models\\User'] as $type) {
-        DB::table('activity_log')->insert(['description' => 'updated', 'subject_type' => $type, 'subject_id' => 1, 'properties' => $change, 'attribute_changes' => $change]);
+        DB::table('activity_log')->insert(['description' => 'updated', 'subject_type' => $type, 'subject_id' => (string) Str::uuid7(), 'properties' => $change, 'attribute_changes' => $change]);
     }
     DB::table('activity_log')->insert(['description' => 'untouched', 'properties' => null, 'attribute_changes' => null]);
 

@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('obe_reports', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('generated_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('generated_by_id')->index()->nullable()->constrained('users')->nullOnDelete();
             $table->json('cpmk_summary');
             $table->json('cpl_summary');
             $table->json('eval_summary');

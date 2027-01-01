@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('defenses', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('milestone_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('milestone_id')->index()->constrained()->cascadeOnDelete();
             $table->timestamp('scheduled_at')->nullable();
             $table->string('location')->nullable();
             $table->unsignedSmallInteger('duration_minutes')->default(60);

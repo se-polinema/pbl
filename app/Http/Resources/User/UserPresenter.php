@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  */
 class UserPresenter
 {
-    /** @param list<int> $teammateIds */
+    /** @param list<string> $teammateIds */
     private function __construct(
         private User $viewer,
         private bool $readsBlock,

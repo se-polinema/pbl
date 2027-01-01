@@ -61,43 +61,43 @@ const importFile = () => upload.post(route('admin.staff.import'), { forceFormDat
     <Head title="Staff accounts" />
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold text-gray-800">Staff accounts</h2>
+            <h2 class="text-xl font-semibold text-text">Staff accounts</h2>
         </template>
 
         <div class="py-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <div v-if="$page.props.flash?.success"
-                class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                class="rounded-lg border border-success/40 bg-success-subtle px-4 py-3 text-sm text-success-text">
                 {{ $page.props.flash.success }}
             </div>
             <RejectedRows :rows="$page.props.flash?.rejected" />
 
-            <form class="bg-white rounded-xl shadow p-6 space-y-4" @submit.prevent="save">
-                <h3 class="text-base font-semibold text-gray-800">
+            <form class="bg-surface rounded-xl shadow p-6 space-y-4" @submit.prevent="save">
+                <h3 class="text-base font-semibold text-text">
                     {{ editing ? `Edit ${editing.name}` : 'Add a staff account' }}
                 </h3>
-                <p class="text-sm text-gray-500">
+                <p class="text-sm text-muted">
                     No password is set. The account is linked at the first Google sign-in with this @{{ domain }} address.
                 </p>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
-                        <input id="name" v-model="form.name" type="text" required class="mt-1 w-full rounded-md border-gray-300 text-sm" />
+                        <label for="name" class="block text-sm font-medium text-text">Name</label>
+                        <input id="name" v-model="form.name" type="text" required class="mt-1 w-full rounded-md border-border-strong text-sm" />
                         <InputError class="mt-1" :message="form.errors.name" />
                     </div>
                     <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                        <label for="email" class="block text-sm font-medium text-text">Email</label>
                         <input id="email" v-model="form.email" type="email" required :readonly="editing?.linked"
-                            class="mt-1 w-full rounded-md border-gray-300 text-sm" :class="{ 'bg-gray-100': editing?.linked }" />
+                            class="mt-1 w-full rounded-md border-border-strong text-sm" :class="{ 'bg-surface-sunken': editing?.linked }" />
                         <InputError class="mt-1" :message="form.errors.email" />
                     </div>
                 </div>
 
                 <fieldset>
-                    <legend class="text-sm font-medium text-gray-700">Roles</legend>
+                    <legend class="text-sm font-medium text-text">Roles</legend>
                     <div class="mt-1 flex flex-wrap gap-4">
-                        <label v-for="role in roleOptions" :key="role" class="flex items-center gap-2 text-sm capitalize text-gray-700">
-                            <input v-model="form.roles" type="checkbox" :value="role" class="rounded border-gray-300 text-indigo-600" />
+                        <label v-for="role in roleOptions" :key="role" class="flex items-center gap-2 text-sm capitalize text-text">
+                            <input v-model="form.roles" type="checkbox" :value="role" class="rounded border-border-strong text-accent" />
                             {{ label(role) }}
                         </label>
                     </div>
@@ -106,16 +106,16 @@ const importFile = () => upload.post(route('admin.staff.import'), { forceFormDat
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div v-if="needsProgram()">
-                        <label for="program" class="block text-sm font-medium text-gray-700">Study program</label>
-                        <select id="program" v-model="form.study_program_id" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                        <label for="program" class="block text-sm font-medium text-text">Study program</label>
+                        <select id="program" v-model="form.study_program_id" class="mt-1 w-full rounded-md border-border-strong text-sm">
                             <option :value="null">Select</option>
                             <option v-for="program in studyPrograms" :key="program.id" :value="program.id">{{ program.name }}</option>
                         </select>
                         <InputError class="mt-1" :message="form.errors.study_program_id" />
                     </div>
                     <div v-if="needsDepartment()">
-                        <label for="department" class="block text-sm font-medium text-gray-700">Department</label>
-                        <select id="department" v-model="form.department_id" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                        <label for="department" class="block text-sm font-medium text-text">Department</label>
+                        <select id="department" v-model="form.department_id" class="mt-1 w-full rounded-md border-border-strong text-sm">
                             <option :value="null">Select</option>
                             <option v-for="department in departments" :key="department.id" :value="department.id">{{ department.name }}</option>
                         </select>
@@ -124,14 +124,14 @@ const importFile = () => upload.post(route('admin.staff.import'), { forceFormDat
                 </div>
 
                 <div class="flex justify-end gap-2">
-                    <button v-if="editing" type="button" class="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-600" @click="cancel">Cancel</button>
+                    <button v-if="editing" type="button" class="rounded-md border border-border-strong px-4 py-2 text-sm text-muted" @click="cancel">Cancel</button>
                     <PrimaryButton :disabled="form.processing">{{ editing ? 'Save' : 'Add account' }}</PrimaryButton>
                 </div>
             </form>
 
-            <form class="bg-white rounded-xl shadow p-6 space-y-3" @submit.prevent="importFile">
-                <h3 class="text-base font-semibold text-gray-800">Import from a spreadsheet</h3>
-                <p class="text-sm text-gray-500">
+            <form class="bg-surface rounded-xl shadow p-6 space-y-3" @submit.prevent="importFile">
+                <h3 class="text-base font-semibold text-text">Import from a spreadsheet</h3>
+                <p class="text-sm text-muted">
                     Columns: <code>name</code>, <code>email</code>, <code>roles</code> (comma separated),
                     <code>study_program</code> and <code>department</code> (codes). Existing addresses are skipped.
                 </p>
@@ -140,9 +140,9 @@ const importFile = () => upload.post(route('admin.staff.import'), { forceFormDat
                 <PrimaryButton :disabled="upload.processing || !upload.file">Import</PrimaryButton>
             </form>
 
-            <div class="bg-white rounded-xl shadow overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead class="bg-gray-50 text-left text-xs font-medium uppercase text-gray-500">
+            <div class="bg-surface rounded-xl shadow overflow-x-auto">
+                <table class="min-w-full divide-y divide-border text-sm">
+                    <thead class="bg-surface-sunken text-left text-xs font-medium uppercase text-muted">
                         <tr>
                             <th class="px-4 py-3">Name</th>
                             <th class="px-4 py-3">Email</th>
@@ -152,17 +152,17 @@ const importFile = () => upload.post(route('admin.staff.import'), { forceFormDat
                             <th class="px-4 py-3"><span class="sr-only">Actions</span></th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-border">
                         <tr v-for="account in staff.data" :key="account.id">
-                            <td class="px-4 py-3 font-medium text-gray-800">{{ account.name }}</td>
-                            <td class="px-4 py-3 text-gray-600">{{ account.email }}</td>
-                            <td class="px-4 py-3 capitalize text-gray-600">{{ account.roles.map(label).join(', ') }}</td>
-                            <td class="px-4 py-3 text-gray-600">
+                            <td class="px-4 py-3 font-medium text-text">{{ account.name }}</td>
+                            <td class="px-4 py-3 text-muted">{{ account.email }}</td>
+                            <td class="px-4 py-3 capitalize text-muted">{{ account.roles.map(label).join(', ') }}</td>
+                            <td class="px-4 py-3 text-muted">
                                 {{ codeOf(studyPrograms, account.study_program_id) ?? codeOf(departments, account.department_id) ?? '—' }}
                             </td>
-                            <td class="px-4 py-3 text-gray-600">{{ account.linked ? 'Linked' : 'Not yet' }}</td>
+                            <td class="px-4 py-3 text-muted">{{ account.linked ? 'Linked' : 'Not yet' }}</td>
                             <td class="px-4 py-3 text-right">
-                                <button v-if="account.can.update" type="button" class="text-indigo-600 hover:underline" @click="edit(account)">Edit</button>
+                                <button v-if="account.can.update" type="button" class="text-accent hover:underline" @click="edit(account)">Edit</button>
                             </td>
                         </tr>
                     </tbody>
@@ -172,7 +172,7 @@ const importFile = () => upload.post(route('admin.staff.import'), { forceFormDat
             <div v-if="staff.links?.length > 3" class="flex flex-wrap gap-1">
                 <Link v-for="link in staff.links" :key="link.label" :href="link.url || '#'"
                     class="rounded border px-3 py-1 text-sm"
-                    :class="link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 hover:bg-gray-50'">{{ paginationLabel(link.label) }}</Link>
+                    :class="link.active ? 'bg-accent text-accent-contrast border-accent' : 'text-muted hover:bg-surface-sunken'">{{ paginationLabel(link.label) }}</Link>
             </div>
         </div>
     </AuthenticatedLayout>

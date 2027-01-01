@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\PublicUserResource;
 use App\Http\Resources\User\UserPresenter;
 use App\Models\Consultation;
@@ -33,6 +34,7 @@ class ConsultationController extends Controller
         $milestones    = Milestone::where('pbl_block_id', $team->pbl_block_id)->orderBy('sort_order')->get();
 
         return Inertia::render('Consultations/Index', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'consultations'),
             'team'          => $team->load('project'),
             'consultations' => $consultations,
             'milestones'    => $milestones,
@@ -52,11 +54,11 @@ class ConsultationController extends Controller
         $requesting = $this->asksForLecturer($request, $team);
 
         $data = $request->validate([
-            'milestone_id' => 'required|integer',
+            'milestone_id' => 'bail|required|uuid',
             'scheduled_at' => 'required|date',
             'topic'        => 'required|string|max:255',
             'lecturer_id'  => $requesting
-                ? ['required', Rule::exists('block_lecturers', 'user_id')->where('pbl_block_id', $team->pbl_block_id)]
+                ? ['bail', 'required', 'uuid', Rule::exists('block_lecturers', 'user_id')->where('pbl_block_id', $team->pbl_block_id)]
                 : ['exclude'],
         ]);
 

@@ -22,15 +22,15 @@ return new class extends Migration
     /** @param array<string, string> $map old value => new value */
     private function rename(array $map): void
     {
-        DB::transaction(function () use ($map) {
-            $this->removeConstraint();
+        // No transaction of its own: SQLite rebuilds the table and can only switch foreign keys off
+        // outside one, otherwise the drop reaches the PBL blocks. PostgreSQL migrations already run in one.
+        $this->removeConstraint();
 
-            foreach ($map as $from => $to) {
-                DB::table('academic_terms')->where('semester_type', $from)->update(['semester_type' => $to]);
-            }
+        foreach ($map as $from => $to) {
+            DB::table('academic_terms')->where('semester_type', $from)->update(['semester_type' => $to]);
+        }
 
-            $this->addConstraint(array_values($map));
-        });
+        $this->addConstraint(array_values($map));
     }
 
     private function removeConstraint(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\MilestoneStatus;
 use App\Enums\TaskColumn;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use App\Support\Uuid;
 
 class TaskController extends Controller
 {
@@ -25,7 +27,7 @@ class TaskController extends Controller
     {
         Gate::authorize('viewAny', [Task::class, $team]);
 
-        $milestoneId = $request->query('milestone_id');
+        $milestoneId = Uuid::orFail($request->query('milestone_id'));
         $milestone   = $milestoneId ? $team->block->milestones()->findOrFail($milestoneId) : $team->block->milestones()->where('status', MilestoneStatus::Open)->first();
 
         $tasks = $team->tasks()
@@ -43,6 +45,7 @@ class TaskController extends Controller
         $presenter->on($team, 'members.user');
 
         return Inertia::render('Tasks/Board', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'tasks'),
             'team'      => $team,
             'milestone' => $milestone,
             'tasks'     => $tasks,
@@ -96,7 +99,7 @@ class TaskController extends Controller
         $data = $request->validate([
             'column'   => ['required', Rule::enum(TaskColumn::class)],
             'task_ids' => 'required|array',
-            'task_ids.*' => 'integer|exists:tasks,id',
+            'task_ids.*' => 'bail|uuid|exists:tasks,id',
         ]);
 
         $this->taskService->reorder($team, $data['task_ids']);

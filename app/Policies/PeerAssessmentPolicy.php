@@ -7,6 +7,8 @@ use App\Models\User;
 
 class PeerAssessmentPolicy extends Policy
 {
+    protected array $openWhenClosed = ['viewOwn'];
+
     public function viewOwn(User $user, Team $team): bool
     {
         return $this->studentMember($user, $team);

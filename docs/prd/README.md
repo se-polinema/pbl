@@ -37,6 +37,8 @@ Change plans for PBL Polinema, written December 2026 after the audit in `docs/au
 | [PRD-13](PRD-13-milestone-surveys-and-360.md) | Milestone surveys, mandatory 360 assessment, progress gate | 00, 02, 05 |
 | [PRD-14](PRD-14-logbook-daily-and-multi-review.md) | Daily logbook, no-activity days, late flags, weekly review by several lecturers | 00, 02, 05 |
 | [PRD-15](PRD-15-reminders.md) | In-app reminders (notifications) for everything a user still has to complete | 05, 07, 13, 14 |
+| [PRD-16](PRD-16-classes-and-oversight.md) | Classes as records, class-grouped oversight view, narrowed access for coordinator, heads and admin | 02 |
+| [PRD-17](PRD-17-roster-management.md) | Class lists per term, filling a new term, academic leave, who worked together before | 02, 16 |
 
 ## Order of work
 

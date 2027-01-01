@@ -19,7 +19,7 @@ class ScheduleDefenseRequest extends FormRequest
             'location'         => ['nullable', 'string', 'max:255'],
             'duration_minutes' => ['nullable', 'integer', 'min:15', 'max:300'],
             'panel_user_ids'   => ['nullable', 'array', 'max:20'],
-            'panel_user_ids.*' => ['integer', 'exists:users,id'],
+            'panel_user_ids.*' => ['bail', 'uuid', 'exists:users,id'],
         ];
     }
 }

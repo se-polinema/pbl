@@ -56,14 +56,14 @@ function seedBaseAndGetModels(): array
         makeRubric($block->id, $course->id, $cpmk->id),
         $team,
         $lecturer,
+        $deliverable,
         ['c1' => 4, 'c2' => 3],
-        deliverableId: $deliverable->id,
     );
 
-    return compact('block', 'team', 'milestone', 'course', 'lecturer', 'student');
+    return compact('block', 'team', 'milestone', 'course', 'lecturer', 'student', 'deliverable');
 }
 
-function makeRubric(int $blockId, int $courseId, int $cpmkId): Rubric
+function makeRubric(string $blockId, string $courseId, string $cpmkId): Rubric
 {
     // The fixture already created a rubric for this course and block; update it instead of creating.
     return Rubric::updateOrCreate(
@@ -207,14 +207,14 @@ it('computes total_score correctly from rubric weights and scores', function () 
 });
 
 it('grades a team with a rubric and creates an assessment', function () {
-    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer]
+    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer, 'deliverable' => $deliverable]
         = seedBaseAndGetModels();
 
     $cpmk       = $course->cpmks()->first();
     $rubric     = makeRubric($block->id, $course->id, $cpmk->id);
     $grading    = app(GradingService::class);
 
-    $assessment = $grading->grade($rubric, $team, $lecturer, ['c1' => 3, 'c2' => 4]);
+    $assessment = $grading->grade($rubric, $team, $lecturer, $deliverable, ['c1' => 3, 'c2' => 4]);
 
     // c1=3*40=120; c2=4*60=240; sum=360; total_weight=100; (360/100)*25 = 90
     expect($assessment)->toBeInstanceOf(Assessment::class)
@@ -222,15 +222,15 @@ it('grades a team with a rubric and creates an assessment', function () {
 });
 
 it('updateOrCreate replaces existing assessment on re-grade', function () {
-    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer]
+    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer, 'deliverable' => $deliverable]
         = seedBaseAndGetModels();
 
     $cpmk    = $course->cpmks()->first();
     $rubric  = makeRubric($block->id, $course->id, $cpmk->id);
     $grading = app(GradingService::class);
 
-    $grading->grade($rubric, $team, $lecturer, ['c1' => 2, 'c2' => 2]);
-    $grading->grade($rubric, $team, $lecturer, ['c1' => 4, 'c2' => 4]);
+    $grading->grade($rubric, $team, $lecturer, $deliverable, ['c1' => 2, 'c2' => 2]);
+    $grading->grade($rubric, $team, $lecturer, $deliverable, ['c1' => 4, 'c2' => 4]);
 
     expect(Assessment::where('rubric_id', $rubric->id)->where('team_id', $team->id)->count())->toBe(1);
     expect(Assessment::where('rubric_id', $rubric->id)->where('team_id', $team->id)->first()->scores)
@@ -238,38 +238,38 @@ it('updateOrCreate replaces existing assessment on re-grade', function () {
 });
 
 it('lecturer cannot grade a team with wrong rubric criteria ids', function () {
-    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer]
+    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer, 'deliverable' => $deliverable]
         = seedBaseAndGetModels();
 
     $cpmk    = $course->cpmks()->first();
     $rubric  = makeRubric($block->id, $course->id, $cpmk->id);
     $grading = app(GradingService::class);
 
-    expect(fn () => $grading->grade($rubric, $team, $lecturer, ['c1' => 3, 'cXXX' => 4]))
+    expect(fn () => $grading->grade($rubric, $team, $lecturer, $deliverable, ['c1' => 3, 'cXXX' => 4]))
         ->toThrow(\DomainException::class);
 });
 
 it('score out of 1-4 range throws validation exception', function () {
-    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer]
+    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer, 'deliverable' => $deliverable]
         = seedBaseAndGetModels();
 
     $cpmk    = $course->cpmks()->first();
     $rubric  = makeRubric($block->id, $course->id, $cpmk->id);
     $grading = app(GradingService::class);
 
-    expect(fn () => $grading->grade($rubric, $team, $lecturer, ['c1' => 5, 'c2' => 3]))
+    expect(fn () => $grading->grade($rubric, $team, $lecturer, $deliverable, ['c1' => 5, 'c2' => 3]))
         ->toThrow(\DomainException::class);
 });
 
 it('recomputeAttainments creates cpmk_attainments for a graded team', function () {
-    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer]
+    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer, 'deliverable' => $deliverable]
         = seedBaseAndGetModels();
 
     $cpmk    = $course->cpmks()->first();
     $rubric  = makeRubric($block->id, $course->id, $cpmk->id);
     $grading = app(GradingService::class);
 
-    $grading->grade($rubric, $team, $lecturer, ['c1' => 3, 'c2' => 3]);
+    $grading->grade($rubric, $team, $lecturer, $deliverable, ['c1' => 3, 'c2' => 3]);
 
     expect(CpmkAttainment::where('team_id', $team->id)->count())->toBeGreaterThan(0);
     $attainment = CpmkAttainment::where('team_id', $team->id)->where('cpmk_id', $cpmk->id)->first();
@@ -278,14 +278,14 @@ it('recomputeAttainments creates cpmk_attainments for a graded team', function (
 });
 
 it('recomputeAttainments rolls up cpl_attainments from cpmk scores', function () {
-    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer]
+    ['block' => $block, 'course' => $course, 'team' => $team, 'lecturer' => $lecturer, 'deliverable' => $deliverable]
         = seedBaseAndGetModels();
 
     $cpmk    = $course->cpmks()->first();
     $rubric  = makeRubric($block->id, $course->id, $cpmk->id);
     $grading = app(GradingService::class);
 
-    $grading->grade($rubric, $team, $lecturer, ['c1' => 4, 'c2' => 4]);
+    $grading->grade($rubric, $team, $lecturer, $deliverable, ['c1' => 4, 'c2' => 4]);
 
     // CPMK maps to CPLs via cpmk_cpl — verify CPL attainments created
     $cplIds = $cpmk->cpls()->pluck('cpls.id');

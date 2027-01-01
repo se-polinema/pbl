@@ -9,6 +9,8 @@ use App\Models\User;
 
 class DefensePolicy extends Policy
 {
+    protected array $openWhenClosed = ['view', 'viewPanel'];
+
     public function view(User $user, Team $team, Milestone $milestone): bool
     {
         if ($this->teamOrReader($user, $team)) {
@@ -41,12 +43,12 @@ class DefensePolicy extends Policy
     {
         $block = $defense->team?->block;
 
-        return $block !== null && $this->scope->coordinates($user, $block);
+        return $block !== null && $this->scope->isBlockCoordinator($user, $block);
     }
 
     private function onPanel(User $user, Defense $defense): bool
     {
         return $user->hasAnyRole(['lecturer', 'program_coordinator', 'kaprodi'])
-            && in_array($user->id, array_map('intval', $defense->panel_user_ids ?? []), true);
+            && in_array($user->id, $defense->panel_user_ids ?? [], true);
     }
 }

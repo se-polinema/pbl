@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('cpls', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('study_program_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('study_program_id')->constrained()->cascadeOnDelete();
             $table->string('code', 20);                // e.g. "CPL-1"
             $table->string('description');             // statement of the outcome
             $table->unsignedTinyInteger('sort_order')->default(0);

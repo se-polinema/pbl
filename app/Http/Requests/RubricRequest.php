@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 abstract class RubricRequest extends FormRequest
 {
     /** @return array<string, array<int, mixed>> */
-    protected function definitionRules(?int $courseId, string $presence): array
+    protected function definitionRules(?string $courseId, string $presence): array
     {
         return [
             'definition'          => [$presence, 'array:criteria'],
@@ -26,7 +26,7 @@ abstract class RubricRequest extends FormRequest
             'definition.criteria.*.id'      => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]+$/', 'distinct'],
             'definition.criteria.*.name'    => ['required', 'string', 'max:255'],
             'definition.criteria.*.weight'  => ['required', 'integer', 'between:0,100'],
-            'definition.criteria.*.cpmk_id' => ['nullable', 'integer', Rule::exists('cpmks', 'id')->where('course_id', $courseId)],
+            'definition.criteria.*.cpmk_id' => ['bail', 'nullable', 'uuid', Rule::exists('cpmks', 'id')->where('course_id', $courseId)],
             'definition.criteria.*.levels'               => ['nullable', 'array', 'list', 'max:10'],
             'definition.criteria.*.levels.*'             => ['array:score,label,description'],
             'definition.criteria.*.levels.*.score'       => ['required', 'integer', 'between:1,4'],

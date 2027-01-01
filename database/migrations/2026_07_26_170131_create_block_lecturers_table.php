@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('block_lecturers', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('pbl_block_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('course_id')->constrained()->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('pbl_block_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained()->cascadeOnDelete();
+            $table->foreignUuid('course_id')->index()->constrained()->cascadeOnDelete();
             $table->boolean('is_coordinator')->default(false);
             $table->timestamps();
 

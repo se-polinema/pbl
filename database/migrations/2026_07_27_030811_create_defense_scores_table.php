@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('defense_scores', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('defense_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('panelist_id')->constrained('users')->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('defense_id')->constrained()->cascadeOnDelete();
+            $table->foreignUuid('panelist_id')->index()->constrained('users')->restrictOnDelete();
             $table->json('scores');
             $table->decimal('total_score', 5, 2)->default(0);
             $table->text('notes')->nullable();

@@ -10,6 +10,7 @@ use App\Services\Originality\FakeOriginalityProvider;
 use App\Services\Siakad\DemoSiakadClient;
 use App\Services\Siakad\HttpSiakadClient;
 use App\Services\TermContext;
+use App\Support\Access\ClosedTerms;
 use App\Support\MorphMap;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Memoised per-request: resolves & caches the active term once per request.
         $this->app->scoped(TermContext::class, TermContext::class);
+        $this->app->scoped(ClosedTerms::class);
     }
 
     /**

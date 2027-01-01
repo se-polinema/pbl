@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\UuidPivot;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\BlockStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,15 +14,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PblBlock extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasUuids, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'study_program_id', 'academic_term_id', 'schedule_template_id', 'coordinator_id',
-        'name', 'description', 'status', 'max_teams_per_project',
+        'name', 'description', 'status', 'max_teams_per_project', 'logbook_settings',
     ];
 
     protected $casts = [
         'status' => BlockStatus::class,
+        'logbook_settings' => 'array',
     ];
 
     public function studyProgram(): BelongsTo
@@ -53,6 +56,11 @@ class PblBlock extends Model
         return $this->hasMany(BlockLecturer::class);
     }
 
+    public function calendarExceptions(): HasMany
+    {
+        return $this->hasMany(BlockCalendarException::class);
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
@@ -75,7 +83,7 @@ class PblBlock extends Model
 
     public function courses(): BelongsToMany
     {
-        return $this->belongsToMany(Course::class, 'block_courses');
+        return $this->belongsToMany(Course::class, 'block_courses')->using(UuidPivot::class);
     }
 
     public function rubrics(): HasMany
@@ -99,7 +107,7 @@ class PblBlock extends Model
      * Filter blocks to those belonging to a specific academic term.
      * Usage: PblBlock::forTerm($termId) or ->when($id, fn($q)=>$q->forTerm($id))
      */
-    public function scopeForTerm($query, int $termId): void
+    public function scopeForTerm($query, string $termId): void
     {
         $query->where('academic_term_id', $termId);
     }

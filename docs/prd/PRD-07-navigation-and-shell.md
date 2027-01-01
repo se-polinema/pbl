@@ -67,12 +67,12 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin, industry partner 
 |---|---|
 | Student | Dashboard; Logbook (today, own team); Tasks (own team board); My team (hub: deliverables, milestones, consultations, assessment, closing); Pending obligations (PRD-13); Projects; Notifications |
 | Lecturer | Dashboard; Review queue (weekly logbooks, deliverables and gates awaiting review across own blocks); Blocks; Teams; Consultations; Pending obligations; Projects; Notifications; collapsed: Reporting (reports and exports, own lecturer activity, survey results) |
-| Program coordinator | Dashboard; Approvals (proposals, waiver requests, blocked teams); Blocks; Teams; Projects; Partners (PRD-11); Notifications; collapsed: Reporting (analytics, reports and exports, OBE reports, lecturer activity, survey results), Curriculum (PRD-10), Showcase moderation, Student import |
+| Program coordinator | Dashboard; Approvals (with its count); Blocks; Classes; Teams; Projects; Notifications; Moderation. Bottom bar: Home, Approvals, Blocks, Classes. A block's coordinator lecturer has Approvals after the Review queue. Later, with their PRDs: waiver requests and blocked teams in Approvals, Partners (PRD-11), collapsed Reporting (analytics, reports and exports, OBE reports, lecturer activity, survey results), Curriculum (PRD-10), Student import |
 | Kaprodi, kajur | Dashboard; Analytics (program or department); Blocks; OBE reports; Lecturer activity; Survey results; Notifications; collapsed: Projects, Teams, Reports and exports, Curriculum (kaprodi), Showcase moderation |
 | Admin | Dashboard; Users (staff accounts); Settings; Student import; Audit log; Notifications; collapsed: Reference data, Curriculum, Partners, Showcase moderation, read-only Blocks, Teams and Projects |
 | Partner (active) | Dashboard; My briefs; Teams on my briefs; Notifications |
 
-Route targets are unchanged from the existing routes (`dashboard`, `blocks.index`, `projects.index`, `teams.index`, `notifications.index`, `reports.index`, `showcase.moderation`, `admin.settings`, `audit-log.index`); Review queue and Approvals are new pages that list the same items as the corresponding dashboard sections in full, with filters by block and type.
+Route targets are unchanged from the existing routes (`dashboard`, `blocks.index`, `projects.index`, `teams.index`, `notifications.index`, `reports.index`, `showcase.moderation`, `admin.settings`, `audit-log.index`); Review queue and Approvals are pages that list the same items as the corresponding dashboard sections in full, with filters by type and class (D71).
 
 ### Hubs
 
@@ -114,6 +114,7 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 ### Dashboards
 
 - NAV-11: `Pages/Dashboard.vue` is replaced by `Pages/Dashboard/Student.vue`, `Lecturer.vue`, `Coordinator.vue`, `Head.vue` (kaprodi and kajur), `Admin.vue` and `Partner.vue`; the controller selects one by the user's highest role.
+- NAV-11a: For program coordinator, kaprodi and kajur the dashboard is the class-grouped overview of PRD-16, placed below their "To complete" list.
 - NAV-12: Each dashboard's first section is a "To complete" list; every row links to the exact item that needs action, never to a generic list.
 - NAV-12a: Each row has one primary action button that opens the form or item directly (for example "Fill today's logbook", "Fill survey", "Review"), the due date and an overdue mark.
 - NAV-12b: Rows are sorted with blocking items first (pending survey or 360), then overdue items, then by due date.
@@ -156,9 +157,9 @@ Analytics/Program and Analytics/Department are reached from the Reporting sideba
 
 ### Mobile
 
-- NAV-25: Below 1024px the sidebar becomes a drawer opened from the top bar; the drawer traps focus, closes on Escape and on navigation, and its open and close buttons have accessible names.
+- NAV-25: Below 1024px the whole menu is a bottom sheet opened from the bottom bar; it traps focus, closes on Escape, on a tap outside and on navigation, and its open and close buttons have accessible names. It also holds the text size and theme settings (D67).
 - NAV-26: Hub tabs scroll horizontally with the active tab kept in view.
-- NAV-27: The bottom navigation bar is removed unless the mock review (PRD-09) keeps it; if kept, it shows at most four role-specific destinations plus More.
+- NAV-27: Below 1024px a bottom bar shows Home, three destinations chosen by role, and Menu. There is no other menu button (D67).
 
 ### Public shell
 
@@ -234,6 +235,14 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 6. (Decided: the current week with today expanded, NAV-5c-1.)
 7. (Decided: by block, then team, with a type filter, NAV-5c-2.)
 8. (Decided: the per-role orders stand as estimates and are corrected from measured use, NAV-5f.)
+
+## Implementation status
+
+As of 2027-01-01, for lecturers and students:
+
+- Done: role-ordered sidebar and bottom bar with the Review queue count (NAV-5, NAV-5a, NAV-5d); Logbook, Tasks and My team shortcuts (NAV-5c); the Review queue with a type filter (NAV-5c-2); the team hub with tabs (NAV-9, NAV-26); dashboard rows that open the filtered queue or the team's own page.
+- Partly done: the Logbook item opens the logbook, not today's entry (NAV-5c-1 waits for PRD-14).
+- Not done: block hub, breadcrumbs, flash toasts, per-role dashboard pages and "To complete" lists, menu items of unbuilt features, and links to the analytics, reports, rubrics, student import and teaching evaluation pages.
 
 ## Out of scope
 
