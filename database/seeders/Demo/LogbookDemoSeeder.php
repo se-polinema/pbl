@@ -103,6 +103,9 @@ class LogbookDemoSeeder extends Seeder
             }
         }
 
+        // Sent back for revision; the review screens that write this arrive with the daily logbook.
+        $members[3]->logbooks()->where('week', 8)->firstOrFail()->update(['status' => LogbookStatus::NeedsRevision]);
+
         // A lecturer's manual check of evidence has no service yet.
         $members[0]->logbooks()->where('week', 1)->first()->evidences()->first()->update([
             'verification_status' => EvidenceVerificationStatus::Manual,

@@ -14,7 +14,7 @@ const DOMAINS = {
     evidenceVerification: { pending: 'warning', verified: 'success', failed: 'danger', manual: 'info' },
     feedback: { open: 'warning', acknowledged: 'info', resolved: 'success' },
     gate: { pending: 'warning', approved: 'success', rejected: 'danger' },
-    logbook: { draft: 'neutral', submitted: 'info', verified: 'success', rejected: 'danger' },
+    logbook: { draft: 'neutral', submitted: 'info', needs_revision: 'warning', verified: 'success', rejected: 'danger' },
     milestone: { upcoming: 'neutral', open: 'info', closed: 'neutral' },
     obeReport: { draft: 'neutral', finalized: 'success' },
     originality: { pending: 'neutral', processing: 'info', completed: 'success', failed: 'danger' },

@@ -15,10 +15,14 @@ class LogbookFactory extends Factory
             'team_id'      => Team::factory(),
             'user_id'      => User::factory(),
             'milestone_id' => Milestone::factory(),
-            'week'         => 1,
-            'activity'     => $this->faker->paragraph(),
-            'hours'        => 3.0,
+            'week_start'   => '2025-09-01',
             'status'       => 'draft',
         ];
+    }
+
+    /** Submitted once, with the status the caller wants cached. */
+    public function submitted(): static
+    {
+        return $this->state(['status' => 'submitted', 'submitted_at' => now()]);
     }
 }
