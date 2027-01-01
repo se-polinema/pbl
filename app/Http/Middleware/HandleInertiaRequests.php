@@ -50,6 +50,8 @@ class HandleInertiaRequests extends Middleware
                     'manageSettings'   => $request->user()->can('viewAny', Setting::class),
                     'manageStaff'      => $request->user()->can('viewAny', User::class),
                     'manageClasses'    => $request->user()->can('viewAny', ClassGroup::class),
+                    'review'           => $request->user()->can('review.viewAny'),
+                    'ownTeam'          => $request->user()->isStudent(),
                 ] : [],
                 'unreadCount' => $request->user()?->unreadNotifications()->count() ?? 0,
                 // The Review queue's menu badge; null for those who have no queue.

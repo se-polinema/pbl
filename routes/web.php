@@ -18,6 +18,7 @@ use App\Http\Controllers\DeliverableController;
 use App\Http\Controllers\DeliverableFileController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\MyTeamController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
@@ -155,6 +156,11 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // The student's own team
+    Route::get('/my/team', [MyTeamController::class, 'team'])->name('my.team');
+    Route::get('/my/logbook', [MyTeamController::class, 'logbook'])->name('my.logbook');
+    Route::get('/my/tasks', [MyTeamController::class, 'tasks'])->name('my.tasks');
 
     // PBL Blocks
     Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');

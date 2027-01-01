@@ -3,7 +3,7 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { Menu } from '@lucide/vue';
-import { primaryItems } from '@/menu.js';
+import { isCurrent, primaryItems } from '@/menu.js';
 
 defineProps({
     menuOpen: { type: Boolean, default: false },
@@ -27,10 +27,15 @@ const state = (active) => (active ? 'bg-accent-subtle text-accent' : 'text-muted
             v-for="item in items"
             :key="item.routeName"
             :href="route(item.routeName)"
-            :aria-current="route().current(item.routeName) ? 'page' : undefined"
-            :class="[cell, state(route().current(item.routeName))]"
+            :aria-current="page.url && isCurrent(item) ? 'page' : undefined"
+            :class="[cell, state(page.url && isCurrent(item))]"
         >
-            <component :is="item.icon" :size="20" aria-hidden="true" />
+            <span class="relative">
+                <component :is="item.icon" :size="20" aria-hidden="true" />
+                <span v-if="item.badge && page.props.auth?.[item.badge]" class="absolute -top-1 left-3 rounded-sm bg-warning-subtle px-1 text-xs font-bold leading-4 tabular-nums text-warning-text">
+                    {{ page.props.auth[item.badge] }}<span class="sr-only"> waiting</span>
+                </span>
+            </span>
             <span class="max-w-full truncate">{{ item.short ?? item.label }}</span>
         </Link>
         <button type="button" aria-haspopup="dialog" :aria-expanded="menuOpen" :class="[cell, state(menuOpen)]" @click="$emit('open-menu')">

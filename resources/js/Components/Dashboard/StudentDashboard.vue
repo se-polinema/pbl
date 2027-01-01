@@ -20,11 +20,11 @@ const contribution = computed(() => props.student?.contribution);
 const contributionPct = computed(() => Math.round((contribution.value?.contribution_factor ?? 0) * 100));
 
 const totals = computed(() => [
-    { label: 'Logbook entries', value: logbook.value.total ?? 0, note: `${logbook.value.verified ?? 0} verified` },
-    { label: 'Next tasks', value: props.student?.myTasks?.length ?? 0, note: 'open, up to 5' },
+    { label: 'Logbook entries', value: logbook.value.total ?? 0, note: `${logbook.value.verified ?? 0} verified`, href: route('my.logbook') },
+    { label: 'Next tasks', value: props.student?.myTasks?.length ?? 0, note: 'open, up to 5', href: route('my.tasks') },
     // Held back until grades are released, which is not the same as zero.
     { label: 'Contribution', value: contribution.value ? `${contributionPct.value}%` : '—', note: contribution.value ? 'in your team' : 'after grades are released' },
-    { label: 'Unread', value: props.unreadCount, note: 'notifications' },
+    { label: 'Unread', value: props.unreadCount, note: 'notifications', href: route('notifications.index') },
 ]);
 
 const logbookStates = computed(() => [
@@ -61,10 +61,13 @@ const row = 'flex min-h-9 items-center justify-between gap-3 px-4 py-1 text-sm';
             </Panel>
 
             <Panel title="Upcoming milestones" padding="none">
+                <template v-if="team" #actions>
+                    <Link :href="route('milestones.index', team.id)" :class="[link, 'text-sm font-semibold']">All milestones</Link>
+                </template>
                 <ul v-if="student?.upcomingMilestones?.length" class="divide-y divide-border">
                     <li v-for="milestone in student.upcomingMilestones" :key="milestone.id" :class="row">
                         <span class="min-w-0 text-text">
-                            {{ milestone.label }}
+                            <Link :href="route('milestones.show', milestone.id)" :class="link">{{ milestone.label }}</Link>
                             <span v-if="milestone.is_defense || milestone.is_gate" class="ml-1 rounded-sm border border-border-strong px-1 text-xs text-muted">{{ milestone.is_defense ? 'Defense' : 'Gate' }}</span>
                         </span>
                         <span class="shrink-0 tabular-nums text-muted">{{ milestone.due_date }}</span>
@@ -74,6 +77,9 @@ const row = 'flex min-h-9 items-center justify-between gap-3 px-4 py-1 text-sm';
             </Panel>
 
             <Panel title="My tasks" padding="none">
+                <template #actions>
+                    <Link :href="route('my.tasks')" :class="[link, 'text-sm font-semibold']">Open task board</Link>
+                </template>
                 <ul v-if="student?.myTasks?.length" class="divide-y divide-border">
                     <li v-for="task in student.myTasks" :key="task.id" :class="row">
                         <span class="min-w-0 break-words text-text">{{ task.title }}</span>
@@ -89,6 +95,9 @@ const row = 'flex min-h-9 items-center justify-between gap-3 px-4 py-1 text-sm';
             </Panel>
 
             <Panel title="Logbook">
+                <template #actions>
+                    <Link :href="route('my.logbook')" :class="[link, 'text-sm font-semibold']">Open logbook</Link>
+                </template>
                 <Progress
                     label="Verified entries"
                     :value="logbook.verified ?? 0"

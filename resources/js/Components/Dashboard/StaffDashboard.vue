@@ -18,22 +18,26 @@ const props = defineProps({
 const page = usePage();
 const subtitle = computed(() => [page.props.auth?.user?.name, props.roleLabel].filter(Boolean).join(', '));
 
+// A lecturer's rows open the Review queue already filtered; without a queue
+// only gates are waiting, and those are decided from the blocks.
+const queued = (type, otherwise) => (page.props.auth?.can?.review ? route('review.index', { type }) : otherwise);
+
 const queues = computed(() => {
     const a = props.approver ?? {};
 
     return [
-        { label: 'Logbooks to verify', count: a.logbooksToVerify, href: route('teams.index'), urgent: a.logbooksToVerify > 5 },
-        { label: 'Milestone gates to approve', count: a.gatesToApprove, href: route('blocks.index'), urgent: true },
-        { label: 'Deliverables under review', count: a.deliverablesUnderReview, href: route('teams.index') },
+        { label: 'Logbooks to verify', count: a.logbooksToVerify, href: queued('logbooks', route('teams.index')), urgent: a.logbooksToVerify > 5 },
+        { label: 'Milestone gates to approve', count: a.gatesToApprove, href: queued('gates', route('blocks.index')), urgent: true },
+        { label: 'Deliverables to review', count: a.deliverablesUnderReview, href: queued('deliverables', route('teams.index')) },
         { label: 'Proposals to review', count: a.proposalsToReview, href: route('projects.index') },
     ].filter((queue) => queue.count > 0);
 });
 
 const totals = computed(() => [
     { label: 'Pending actions', value: queues.value.reduce((sum, q) => sum + q.count, 0), note: 'across all queues' },
-    { label: 'Blocks', value: props.approver?.blocksCount ?? 0, note: 'coordinated or taught' },
-    { label: 'Teams', value: props.approver?.teamsCount ?? 0, note: 'in your blocks' },
-    { label: 'Mentored projects', value: props.approver?.mentoredProjectsCount ?? 0, note: 'as mentor' },
+    { label: 'Blocks', value: props.approver?.blocksCount ?? 0, note: 'coordinated or taught', href: route('blocks.index') },
+    { label: 'Teams', value: props.approver?.teamsCount ?? 0, note: 'in your blocks', href: route('teams.index') },
+    { label: 'Mentored projects', value: props.approver?.mentoredProjectsCount ?? 0, note: 'as mentor', href: route('projects.index') },
 ]);
 
 const attainment = computed(() => {

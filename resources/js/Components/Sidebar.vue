@@ -52,9 +52,7 @@ const groups = computed(() => visibleGroups(page.props.auth?.can ?? {}));
                         <NavItem
                             v-for="item in group.items"
                             :key="item.routeName"
-                            :label="item.label"
-                            :routeName="item.routeName"
-                            :icon="item.icon"
+                            :item="item"
                             @click="variant === 'drawer' && $emit('close')"
                         />
                     </div>

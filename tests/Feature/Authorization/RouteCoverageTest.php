@@ -15,6 +15,8 @@ require_once __DIR__.'/matrix.php';
 /** Routes that only ever touch the signed-in user's own data. */
 const SELF_SCOPED = [
     'dashboard', 'semester.update',
+    // Redirect to the signed-in student's own team.
+    'my.team', 'my.logbook', 'my.tasks',
     'profile.edit', 'profile.update', 'profile.destroy',
     'notifications.index', 'notifications.read', 'notifications.read-all',
     'projects.follow', 'projects.unfollow',

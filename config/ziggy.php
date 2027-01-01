@@ -15,7 +15,7 @@ return [
         ],
 
         'app' => [
-            'dashboard', 'semester.update', 'profile.*', 'notifications.*',
+            'dashboard', 'my.*', 'semester.update', 'profile.*', 'notifications.*',
             'logout', 'verification.*', 'password.confirm', 'password.update',
             'blocks.index', 'blocks.show',
             'projects.index', 'projects.create', 'projects.store', 'projects.show', 'projects.follow', 'projects.unfollow',
