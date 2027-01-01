@@ -18,7 +18,33 @@ class ClassGroup extends Model
 
     public const NAME_LENGTH = 20;
 
-    protected $fillable = ['study_program_id', 'academic_term_id', 'name'];
+    public const LEVELS = [1, 2, 3, 4];
+
+    protected $fillable = ['study_program_id', 'academic_term_id', 'name', 'level'];
+
+    protected $casts = ['level' => 'integer'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $class) {
+            $class->level ??= self::levelFromName($class->name);
+        });
+    }
+
+    /**
+     * The level in a class name: 3 for "TI-3B", "3B-TI" and "TI3B". A digit that
+     * starts a part of the name wins over one glued to letters, as in "D4-2A".
+     */
+    public static function levelFromName(string $name): ?int
+    {
+        foreach (['/(?<![A-Z0-9])([1-4])(?![0-9])/i', '/(?<![0-9])([1-4])(?![0-9])/'] as $pattern) {
+            if (preg_match($pattern, $name, $found)) {
+                return (int) $found[1];
+            }
+        }
+
+        return null;
+    }
 
     /** Case and spacing never make two classes (PRD-16 CLS-5). */
     public static function normalizeName(string $name): string

@@ -73,13 +73,22 @@ function overview($test, Models\User $user): ?array
     return $test->actingAs($user)->get(route('dashboard'))->assertOk()->viewData('page')['props']['oversight'] ?? null;
 }
 
+/** The class nodes of the tree. */
+function classNodes(array $oversight): array
+{
+    return collect($oversight['tree'])->flatMap(fn ($department) => $department['children'])
+        ->flatMap(fn ($program) => $program['children'])
+        ->flatMap(fn ($level) => $level['children'])
+        ->values()->all();
+}
+
 it('shows the figures of a class, its block and its teams', function () {
     $w = overviewWorld();
 
     $data = json_decode(json_encode(overview($this, $w->kaprodi)), true);
 
-    expect(array_column($data['classes'], 'name'))->toBe(['3A', '3Z']);
-    [$class, $empty] = $data['classes'];
+    expect(array_column(classNodes($data), 'name'))->toBe(['3A', '3Z']);
+    [$class, $empty] = classNodes($data);
 
     $figures = [
         'students' => 4, 'teams' => 2, 'studentsWithoutTeam' => 1,
@@ -90,14 +99,14 @@ it('shows the figures of a class, its block and its teams', function () {
         'gatesPending' => 1, 'proposalsWaiting' => 1,
     ];
     expect($class['stats'])->toEqual($figures)
-        ->and($class['blocks'])->toHaveCount(1)
-        ->and($class['blocks'][0]['id'])->toBe($w->block->id)
-        ->and($class['blocks'][0]['stats'])->toEqual($figures)
-        ->and($empty['blocks'])->toBe([])
+        ->and($class['children'])->toHaveCount(1)
+        ->and($class['children'][0]['id'])->toBe($w->block->id)
+        ->and($class['children'][0]['stats'])->toEqual($figures)
+        ->and($empty['children'])->toBe([])
         ->and($empty['stats']['students'])->toBe(0)
         ->and($empty['stats']['logbookShare'])->toBeNull();
 
-    [$t, $u] = $class['blocks'][0]['teams'];
+    [$t, $u] = $class['children'][0]['children'];
 
     expect($t['name'])->toBe('Team T')
         ->and($t['stats'])->toMatchArray([
@@ -151,7 +160,7 @@ it('leaves out removed teams', function () {
     $w = overviewWorld();
     $w->otherTeam->delete();
 
-    $class = overview($this, $w->kaprodi)['classes'][0];
+    $class = classNodes(overview($this, $w->kaprodi))[0];
 
     expect($class['stats']['teams'])->toBe(1)
         ->and($class['stats']['studentsWithoutTeam'])->toBe(2);
@@ -161,14 +170,14 @@ it('counts no week for a block that is not running yet, and at most the block le
     $w = overviewWorld();
 
     $w->block->update(['status' => BlockStatus::Proposal]);
-    $class = overview($this, $w->kaprodi)['classes'][0];
+    $class = classNodes(overview($this, $w->kaprodi))[0];
     expect($class['stats']['logbookExpected'])->toBe(0)
         ->and($class['stats']['logbookShare'])->toBeNull()
-        ->and($class['blocks'][0]['teams'][0]['behind'])->toBe([]);
+        ->and($class['children'][0]['children'][0]['behind'])->toBe([]);
 
     $w->block->update(['status' => BlockStatus::Completed]);
     $w->template->update(['total_weeks' => 2]);
-    expect(overview($this, $w->kaprodi)['classes'][0]['stats']['logbookExpected'])->toBe(6);
+    expect(classNodes(overview($this, $w->kaprodi))[0]['stats']['logbookExpected'])->toBe(6);
 });
 
 it('is limited to the study program or department of the viewer', function (string $actor, bool $own) {
@@ -177,7 +186,7 @@ it('is limited to the study program or department of the viewer', function (stri
     $data = overview($this, $w->{$actor});
     $sent = json_encode($data);
 
-    expect(array_column($data['classes'], 'name'))->toBe($own ? ['3A', '3Z'] : ['3B']);
+    expect(array_column(classNodes($data), 'name'))->toBe($own ? ['3A', '3Z'] : ['3B']);
 
     foreach (['Team T', 'Team U', 'Budi Santoso', 'Citra Dewi', $w->block->id, $w->classGroup->id] as $ofProgramA) {
         expect(str_contains($sent, $ofProgramA))->toBe($own, $ofProgramA);
@@ -196,7 +205,7 @@ it('is empty for a head without a study program', function () {
     $w = overviewWorld();
     $w->kaprodi->forceFill(['study_program_id' => null])->save();
 
-    expect(overview($this, $w->kaprodi))->toEqual(['classes' => [], 'outsideClasses' => []]);
+    expect(overview($this, $w->kaprodi))->toEqual(['scope' => 'program', 'tree' => [], 'outsideClasses' => []]);
 });
 
 it('is not given to other roles', function (string $actor) {
@@ -211,17 +220,17 @@ it('follows the term selected in the header', function () {
 
     $this->actingAs($w->kaprodi)->post(route('semester.update'), ['term_id' => $other->id]);
 
-    expect(overview($this, $w->kaprodi)['classes'])->toBe([]);
+    expect(overview($this, $w->kaprodi)['tree'])->toBe([]);
 });
 
 it('links only to pages the viewer may open', function (string $actor) {
     $w = overviewWorld();
 
-    foreach (overview($this, $w->{$actor})['classes'] as $class) {
-        foreach ($class['blocks'] as $block) {
+    foreach (classNodes(overview($this, $w->{$actor})) as $class) {
+        foreach ($class['children'] as $block) {
             $this->actingAs($w->{$actor})->get(route('blocks.show', $block['id']))->assertOk();
 
-            foreach ($block['teams'] as $team) {
+            foreach ($block['children'] as $team) {
                 $this->actingAs($w->{$actor})->get(route('teams.show', $team['id']))->assertOk();
             }
         }
@@ -255,3 +264,63 @@ it('does not run more queries for more teams', function () {
 
     expect($count())->toBe($before)->toBeLessThanOrEqual(13);
 });
+
+/** Every node equals the sum of its children, whatever its depth; head counts are of distinct students. */
+function assertSumsOfChildren(array $node): void
+{
+    if ($node['kind'] === 'team' || $node['children'] === []) {
+        return;
+    }
+
+    foreach (['teams', 'logbookSubmitted', 'logbookExpected', 'weeksWithoutReview', 'milestonesDone', 'milestonesTotal', 'gatesPending'] as $key) {
+        // A block's teams are counted, not summed.
+        if ($node['kind'] === 'block' && $key === 'teams') {
+            continue;
+        }
+
+        expect($node['stats'][$key])->toBe(array_sum(array_column(array_column($node['children'], 'stats'), $key)), "{$node['name']} {$key}");
+    }
+
+    array_map(assertSumsOfChildren(...), $node['children']);
+}
+
+it('groups classes by department, study program and level, each the sum of its children', function () {
+    $w = overviewWorld();
+    $w->emptyClassGroup->update(['level' => null]);
+    $second = Models\PblBlock::factory()->create([
+        'study_program_id' => $w->programA->id, 'academic_term_id' => $w->term->id,
+        'schedule_template_id' => $w->template->id, 'status' => BlockStatus::Active,
+    ]);
+    // Ana and Dedi are also in a second block, in the same class; Eka is in a class of level 2.
+    enroll($second, $w->student, '3A');
+    enroll($second, $w->freeStudent, '3A');
+    $eka = Models\User::factory()->create();
+    $eka->assignRole('student');
+    enroll($second, $eka, '2A');
+
+    $data = json_decode(json_encode(overview($this, $w->kajur)), true);
+
+    expect($data['scope'])->toBe('department')->and($data['tree'])->toHaveCount(1);
+    [$department] = $data['tree'];
+    [$program] = $department['children'];
+
+    expect($department['id'])->toBe($w->departmentA->id)
+        ->and($department['name'])->toBe($w->departmentA->name)
+        ->and(array_column($department['children'], 'id'))->toBe([$w->programA->id])
+        ->and(array_column($program['children'], 'name'))->toBe(['Tingkat 2', 'Tingkat 3', 'No level'])
+        ->and(array_column($program['children'][1]['children'], 'name'))->toBe(['3A'])
+        // Ana, Budi, Citra, Dedi and Eka, although two of them are in two blocks.
+        ->and($department['stats']['students'])->toBe(5)
+        ->and($program['stats']['students'])->toBe(5)
+        ->and($program['children'][1]['stats']['students'])->toBe(4)
+        // Dedi in both blocks, Ana in the second one only, and Eka.
+        ->and($department['stats']['studentsWithoutTeam'])->toBe(3);
+
+    assertSumsOfChildren($department);
+});
+
+it('opens at the program for a coordinator and kaprodi', function (string $actor) {
+    $w = overviewWorld();
+
+    expect(overview($this, $w->{$actor})['scope'])->toBe('program');
+})->with(['coordinator', 'kaprodi']);

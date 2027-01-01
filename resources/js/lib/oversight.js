@@ -1,5 +1,6 @@
 /*
- * The overview of OversightStats as rows of one table: class, block, team.
+ * The overview of OversightStats as rows of one table: department, study program,
+ * level, class, block, team.
  * The figure columns are the same on every level, so they can be scanned down.
  */
 const DELIVERABLES = {
@@ -43,46 +44,48 @@ export function figures(stats) {
     };
 }
 
-/** `open` holds the ids of the rows whose teams are shown. */
-export function oversightRows(classes, open) {
-    return classes.flatMap((group) => {
+const CHILDREN = { department: 'Programs', program: 'Levels', level: 'Classes', class: 'Teams', block: 'Teams' };
+
+// Open down to the classes; their teams are shown on request.
+const OPEN = ['department', 'program', 'level'];
+
+/**
+ * The rows that are shown, from the viewer's scope down. `toggled` holds the ids
+ * of the rows the viewer opened or closed.
+ */
+export function oversightRows({ scope, tree }, toggled) {
+    const roots = scope === 'program' ? tree.flatMap((department) => department.children) : tree;
+
+    const rows = (node, id, depth) => {
+        if (node.kind === 'team') {
+            return [{ id, kind: 'team', depth, teamId: node.id, name: node.name, behind: node.behind, ...figures(node.stats) }];
+        }
+
         // With one block the figures are those of the class, so they share a row.
-        const only = group.blocks.length === 1 ? group.blocks[0] : null;
-
-        const withTeams = (row, block, id) => {
-            const expanded = open.has(id);
-
-            return [
-                { ...row, id, teamCount: block.teams.length, expanded },
-                ...(expanded ? block.teams.map((team) => ({
-                    id: `${id}:${team.id}`,
-                    kind: 'team',
-                    teamId: team.id,
-                    name: team.name,
-                    behind: team.behind,
-                    ...figures(team.stats),
-                })) : []),
-            ];
+        const only = node.kind === 'class' && node.children.length === 1 ? node.children[0] : null;
+        const children = only ? only.children : node.children;
+        const expanded = OPEN.includes(node.kind) !== toggled.has(id);
+        const enrolled = node.children.length > 0;
+        const row = {
+            id,
+            kind: node.kind,
+            depth,
+            name: node.name,
+            block: node.kind === 'block' ? node : only,
+            enrolled,
+            childLabel: node.kind === 'class' && node.children.length > 1 ? 'Blocks' : CHILDREN[node.kind],
+            childCount: children.length,
+            expanded,
+            ...(enrolled ? figures(node.stats) : {}),
         };
 
-        const head = {
-            kind: 'class',
-            name: group.name,
-            program: group.program,
-            block: only,
-            enrolled: group.blocks.length > 0,
-            ...(group.blocks.length ? figures(group.stats) : {}),
-        };
+        return [row, ...(expanded ? children.flatMap((child) => rows(
+            child,
+            // A class is unique in the tree; blocks and teams repeat under several.
+            child.kind === 'block' || child.kind === 'team' ? `${id}:${child.id}` : child.id,
+            depth + 1,
+        )) : [])];
+    };
 
-        if (only) return withTeams(head, only, group.id);
-
-        return [
-            { ...head, id: group.id },
-            ...group.blocks.flatMap((block) => withTeams(
-                { kind: 'block', block, ...figures(block.stats) },
-                block,
-                `${group.id}:${block.id}`,
-            )),
-        ];
-    });
+    return roots.flatMap((node) => rows(node, node.id, 0));
 }

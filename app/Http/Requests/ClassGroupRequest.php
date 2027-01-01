@@ -6,7 +6,7 @@ use App\Models\ClassGroup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Creating a class takes its program, term and name; renaming takes the name only. */
+/** Creating a class takes its program, term and name; changing it takes the name and level only. */
 class ClassGroupRequest extends FormRequest
 {
     public function authorize(): bool
@@ -43,7 +43,11 @@ class ClassGroupRequest extends FormRequest
             ->where('academic_term_id', $classGroup?->academic_term_id ?? $this->uuidInput('academic_term_id'))
             ->ignore($classGroup?->id);
 
-        return $owner + ['name' => ['bail', 'required', 'string', 'max:'.ClassGroup::NAME_LENGTH, $unique]];
+        return $owner + [
+            'name'  => ['bail', 'required', 'string', 'max:'.ClassGroup::NAME_LENGTH, $unique],
+            // Left out, a new class takes it from its name and a renamed one keeps it.
+            'level' => ['sometimes', 'nullable', 'integer', Rule::in(ClassGroup::LEVELS)],
+        ];
     }
 
     /** A value that is no UUID must not reach the query; its own rule reports it. */

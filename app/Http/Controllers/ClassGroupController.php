@@ -44,7 +44,7 @@ class ClassGroupController extends Controller
     {
         $classGroup->update($request->validated());
 
-        return back()->with('success', 'Class renamed.');
+        return back()->with('success', 'Class saved.');
     }
 
     public function destroy(ClassGroup $classGroup): RedirectResponse

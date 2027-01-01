@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
+import { Alert, Button, DataTable, EmptyState, Field, Input, PageHeader, Panel, Select } from '@/Components/ui';
+import { useConfirm } from '@/composables/useConfirm';
 
 const props = defineProps({
     classGroups:   { type: Array, required: true },
@@ -11,32 +11,51 @@ const props = defineProps({
 });
 
 const page = usePage();
-const term = computed(() => (page.props.terms ?? []).find(t => t.id === page.props.activeTermId));
+const ask = useConfirm();
+const term = computed(() => (page.props.terms ?? []).find((t) => t.id === page.props.activeTermId));
+
+// 'none' stands for no level: a Select value may not be empty.
+const LEVELS = [1, 2, 3, 4].map((level) => ({ value: level, label: `Tingkat ${level}` }));
+const newLevels = [{ value: 'none', label: 'From the name' }, ...LEVELS];
+const editLevels = [{ value: 'none', label: 'No level' }, ...LEVELS];
+const blank = (level) => (level === 'none' ? null : level);
 
 const form = useForm({
     name: '',
-    study_program_id: props.studyPrograms.length === 1 ? props.studyPrograms[0].id : null,
+    level: 'none',
+    study_program_id: props.studyPrograms.length === 1 ? props.studyPrograms[0].id : undefined,
 });
 const editing = ref(null);
-const rename = useForm({ name: '' });
+const change = useForm({ name: '', level: 'none' });
+
+const groups = computed(() => [1, 2, 3, 4, null]
+    .map((level) => ({ level, label: level ? `Tingkat ${level}` : 'No level', rows: props.classGroups.filter((c) => (c.level ?? null) === level) }))
+    .filter((group) => group.rows.length));
+
+const columns = [
+    { key: 'name', label: 'Class', class: 'min-w-40' },
+    { key: 'program', label: 'Study program' },
+    { key: 'enrollments_count', label: 'Enrollments', numeric: true },
+    { key: 'teams_count', label: 'Teams', numeric: true },
+];
 
 const create = () => form
-    .transform(data => ({ ...data, academic_term_id: page.props.activeTermId }))
-    .post(route('classes.store'), { preserveScroll: true, onSuccess: () => form.reset('name') });
+    .transform((data) => ({ ...data, level: blank(data.level), academic_term_id: page.props.activeTermId }))
+    .post(route('classes.store'), { preserveScroll: true, onSuccess: () => form.reset('name', 'level') });
 
 const edit = (classGroup) => {
     editing.value = classGroup.id;
-    rename.clearErrors();
-    rename.name = classGroup.name;
+    change.clearErrors();
+    change.name = classGroup.name;
+    change.level = classGroup.level ?? 'none';
 };
 
-const save = () => rename.patch(route('classes.update', editing.value), {
-    preserveScroll: true,
-    onSuccess: () => { editing.value = null; },
-});
+const save = () => change
+    .transform((data) => ({ ...data, level: blank(data.level) }))
+    .patch(route('classes.update', editing.value), { preserveScroll: true, onSuccess: () => { editing.value = null; } });
 
-const remove = (classGroup) => {
-    if (confirm(`Delete class ${classGroup.name}?`)) {
+const remove = async (classGroup) => {
+    if (await ask({ title: 'Delete class', message: `Delete class ${classGroup.name}?`, confirmLabel: 'Delete', tone: 'danger' })) {
         router.delete(route('classes.destroy', classGroup.id), { preserveScroll: true });
     }
 };
@@ -45,77 +64,53 @@ const remove = (classGroup) => {
 <template>
     <Head title="Classes" />
     <AuthenticatedLayout>
-        <template #header>
-            <h2 class="text-xl font-semibold text-gray-800">Classes <span v-if="term" class="text-gray-500">· {{ term.label }}</span></h2>
-        </template>
+        <div class="space-y-4 px-4 py-4 lg:px-6 lg:py-6">
+            <PageHeader title="Classes" :description="term ? `Classes of ${term.label}, grouped by level.` : 'Classes grouped by level.'" />
 
-        <div class="py-8 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div v-if="$page.props.flash?.success"
-                class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-                {{ $page.props.flash.success }}
-            </div>
-            <InputError :message="$page.props.errors.class" />
+            <Alert v-if="page.props.flash?.success" :key="page.props.flash.success" tone="success">{{ page.props.flash.success }}</Alert>
+            <Alert v-if="page.props.errors.class" tone="danger">{{ page.props.errors.class }}</Alert>
 
-            <form class="bg-white rounded-xl shadow p-6 space-y-4" @submit.prevent="create">
-                <h3 class="text-base font-semibold text-gray-800">Add a class</h3>
-                <p class="text-sm text-gray-500">The class belongs to the term selected in the header. Spaces and letter case are ignored.</p>
-                <div class="flex flex-wrap items-end gap-3">
-                    <div>
-                        <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
-                        <input id="name" v-model="form.name" type="text" required maxlength="20" placeholder="3B-TI"
-                            class="mt-1 w-40 rounded-md border-gray-300 text-sm" />
-                    </div>
-                    <div>
-                        <label for="program" class="block text-sm font-medium text-gray-700">Study program</label>
-                        <select id="program" v-model="form.study_program_id" required class="mt-1 rounded-md border-gray-300 text-sm">
-                            <option :value="null" disabled>Select</option>
-                            <option v-for="program in studyPrograms" :key="program.id" :value="program.id">{{ program.name }}</option>
-                        </select>
-                    </div>
-                    <PrimaryButton :disabled="form.processing || !$page.props.activeTermId">Add class</PrimaryButton>
-                </div>
-                <InputError :message="form.errors.name" />
-                <InputError :message="form.errors.study_program_id" />
-                <InputError :message="form.errors.academic_term_id" />
-            </form>
+            <Panel title="Add a class" description="The class belongs to the term selected in the header. Spaces and letter case are ignored.">
+                <form class="flex flex-wrap items-start gap-3" @submit.prevent="create">
+                    <Field label="Name" class="w-40" :error="form.errors.name">
+                        <Input v-model="form.name" required maxlength="20" placeholder="TI-3B" />
+                    </Field>
+                    <Field label="Study program" class="w-64 max-w-full" :error="form.errors.study_program_id || form.errors.academic_term_id">
+                        <Select v-model="form.study_program_id" :options="studyPrograms.map((p) => ({ value: p.id, label: p.name }))" />
+                    </Field>
+                    <Field label="Level" class="w-44" :error="form.errors.level">
+                        <Select v-model="form.level" :options="newLevels" />
+                    </Field>
+                    <Button type="submit" variant="primary" size="md" class="mt-6" :loading="form.processing" :disabled="!page.props.activeTermId">Add class</Button>
+                </form>
+            </Panel>
 
-            <div class="bg-white rounded-xl shadow overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead class="bg-gray-50 text-left text-xs font-medium uppercase text-gray-500">
-                        <tr>
-                            <th class="px-4 py-3">Class</th>
-                            <th class="px-4 py-3">Study program</th>
-                            <th class="px-4 py-3">Enrollments</th>
-                            <th class="px-4 py-3">Teams</th>
-                            <th class="px-4 py-3"><span class="sr-only">Actions</span></th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="classGroup in classGroups" :key="classGroup.id">
-                            <td class="px-4 py-3 font-medium text-gray-800">
-                                <form v-if="editing === classGroup.id" class="flex items-center gap-2" @submit.prevent="save">
-                                    <input v-model="rename.name" :aria-label="`New name of ${classGroup.name}`" required maxlength="20"
-                                        class="w-32 rounded-md border-gray-300 text-sm" />
-                                    <button type="submit" :disabled="rename.processing" class="text-indigo-600 hover:underline">Save</button>
-                                    <button type="button" class="text-gray-500 hover:underline" @click="editing = null">Cancel</button>
-                                </form>
-                                <span v-else>{{ classGroup.name }}</span>
-                                <InputError v-if="editing === classGroup.id" :message="rename.errors.name" />
-                            </td>
-                            <td class="px-4 py-3 text-gray-600">{{ classGroup.study_program?.name }}</td>
-                            <td class="px-4 py-3 text-gray-600">{{ classGroup.enrollments_count }}</td>
-                            <td class="px-4 py-3 text-gray-600">{{ classGroup.teams_count }}</td>
-                            <td class="px-4 py-3 text-right space-x-3">
-                                <button type="button" class="text-indigo-600 hover:underline" @click="edit(classGroup)">Rename</button>
-                                <button type="button" class="text-red-600 hover:underline" @click="remove(classGroup)">Delete</button>
-                            </td>
-                        </tr>
-                        <tr v-if="!classGroups.length">
-                            <td colspan="5" class="px-4 py-6 text-center text-gray-500">No classes in this term yet.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <EmptyState v-if="!classGroups.length" title="No classes in this term yet" />
+
+            <Panel v-for="group in groups" :key="group.label" :title="group.label" padding="none">
+                <DataTable :label="`Classes of ${group.label}`" :columns="columns" :rows="group.rows">
+                    <template #cell-name="{ row }">
+                        <form v-if="editing === row.id" class="flex flex-wrap items-start gap-2" @submit.prevent="save">
+                            <Field :label="`Name of ${row.name}`" class="w-32" :error="change.errors.name">
+                                <Input v-model="change.name" required maxlength="20" />
+                            </Field>
+                            <Field :label="`Level of ${row.name}`" class="w-36" :error="change.errors.level">
+                                <Select v-model="change.level" :options="editLevels" />
+                            </Field>
+                            <Button type="submit" variant="primary" class="mt-6" :loading="change.processing">Save</Button>
+                            <Button class="mt-6" @click="editing = null">Cancel</Button>
+                        </form>
+                        <span v-else class="font-semibold">{{ row.name }}</span>
+                    </template>
+                    <template #cell-program="{ row }">{{ row.study_program?.name }}</template>
+                    <template #actions="{ row }">
+                        <div class="flex justify-end gap-1">
+                            <Button variant="ghost" :aria-label="`Edit class ${row.name}`" @click="edit(row)">Edit</Button>
+                            <Button variant="ghost" :aria-label="`Delete class ${row.name}`" @click="remove(row)">Delete</Button>
+                        </div>
+                    </template>
+                </DataTable>
+            </Panel>
         </div>
     </AuthenticatedLayout>
 </template>

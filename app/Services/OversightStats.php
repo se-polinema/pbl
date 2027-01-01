@@ -25,7 +25,9 @@ use Illuminate\Support\Collection;
 
 /**
  * The overview of program coordinator, kaprodi and kajur (PRD-16, OVS-7 to
- * OVS-10): classes, then blocks, then teams, as plain data.
+ * OVS-10) as a tree of plain data: department, study program, level (Tingkat),
+ * class, block and team. Every node has the same figures, summed from its
+ * children; a student counts once however many blocks they are in.
  *
  * It names every column it reads and never reads logbook text, assessment
  * answers or scores. The number of queries does not depend on the data.
@@ -52,19 +54,25 @@ class OversightStats
     public function __construct(private readonly Scope $scope) {}
 
     /**
-     * @return array{classes: list<array>, outsideClasses: list<array>}
+     * `scope` is the level the viewer oversees and the overview opens at.
+     *
+     * @return array{scope: string, tree: list<array>, outsideClasses: list<array>}
      */
     public function forUser(User $user, ?string $termId): array
     {
-        $programIds = $this->scope->overseenPrograms(StudyProgram::query(), $user)->pluck('id');
+        $programs = $this->scope->overseenPrograms(StudyProgram::query(), $user)
+            ->join('departments', 'departments.id', '=', 'study_programs.department_id')
+            ->orderBy('departments.name')
+            ->orderBy('study_programs.code')
+            ->toBase()
+            ->get(['study_programs.id', 'study_programs.code', 'study_programs.name', 'study_programs.department_id', 'departments.name as department']);
+        $programIds = $programs->pluck('id')->all();
 
         $classes = ClassGroup::query()
-            ->join('study_programs', 'study_programs.id', '=', 'class_groups.study_program_id')
-            ->whereIn('class_groups.study_program_id', $programIds)
-            ->when($termId, fn ($q) => $q->where('class_groups.academic_term_id', $termId))
-            ->orderBy('study_programs.code')
-            ->orderBy('class_groups.name')
-            ->get(['class_groups.id', 'class_groups.name', 'study_programs.code as program']);
+            ->whereIn('study_program_id', $programIds)
+            ->when($termId, fn ($q) => $q->where('academic_term_id', $termId))
+            ->orderBy('name')
+            ->get(['id', 'study_program_id', 'name', 'level']);
 
         $blocks = PblBlock::query()
             ->join('academic_terms', 'academic_terms.id', '=', 'pbl_blocks.academic_term_id')
@@ -135,7 +143,9 @@ class OversightStats
         }
 
         return [
-            'classes' => $classes->map(fn ($class) => $this->classRow($class, collect($nodes[$class->id] ?? [])))->all(),
+            'scope' => $user->hasRole('kajur') ? 'department' : 'program',
+            // A term without classes has nothing to show for any program.
+            'tree' => $classes->isEmpty() ? [] : $this->tree($programs, $classes, $nodes),
             'outsideClasses' => $outside,
         ];
     }
@@ -213,6 +223,7 @@ class OversightStats
         $accepted = $deliverables->where('status', DeliverableStatus::Accepted->value)->pluck('milestone_id')->flip();
 
         return [
+            'kind' => 'team',
             'id' => $team->id,
             'name' => $team->name,
             'stats' => $this->stats([
@@ -235,32 +246,84 @@ class OversightStats
         ];
     }
 
-    /** A class over its blocks; a student in two blocks counts once. */
-    private function classRow(ClassGroup $class, Collection $nodes): array
+    /** @param  array<string, list<array>>  $blockNodes  by class id */
+    private function tree(Collection $programs, Collection $classes, array $blockNodes): array
     {
-        $blocks = $nodes->map(fn (array $node) => [
-            'id' => $node['id'],
-            'name' => $node['name'],
-            'stats' => $this->sum(array_column($node['teams'], 'stats'), [
-                'students' => count($node['students']),
-                'teams' => count($node['teams']),
-                'studentsWithoutTeam' => count($node['withoutTeam']),
-                'proposalsWaiting' => $node['proposals'],
-            ]),
-            'teams' => $node['teams'],
-        ]);
+        $ofProgram = $classes->groupBy('study_program_id');
+
+        return $programs->groupBy('department_id')->map(fn (Collection $inDepartment, $departmentId) => $this->branch(
+            ['kind' => 'department', 'id' => $departmentId, 'name' => $inDepartment->first()->department],
+            $inDepartment->map(fn ($program) => $this->branch(
+                ['kind' => 'program', 'id' => $program->id, 'name' => $program->name],
+                $ofProgram->get($program->id, collect())
+                    // Classes without a level come last.
+                    ->groupBy(fn (ClassGroup $class) => $class->level ?? 'none')
+                    ->sortKeys()
+                    ->map(fn (Collection $ofLevel, $level) => $this->branch(
+                        [
+                            'kind' => 'level',
+                            'id' => "{$program->id}:{$level}",
+                            'name' => $level === 'none' ? 'No level' : "Tingkat {$level}",
+                        ],
+                        $ofLevel->map(fn (ClassGroup $class) => $this->branch(
+                            ['kind' => 'class', 'id' => $class->id, 'name' => $class->name],
+                            array_map($this->blockBranch(...), $blockNodes[$class->id] ?? []),
+                        )),
+                    ))
+                    ->values(),
+            )),
+        ))
+            ->values()
+            ->map(fn (array $department) => $department['node'])
+            ->all();
+    }
+
+    /**
+     * A node over its children. The students are handed up as sets, so that one
+     * who is in two blocks counts once at every level above.
+     *
+     * @return array{node: array, students: array<string, true>, without: array<string, true>}
+     */
+    private function branch(array $node, iterable $children): array
+    {
+        $children = collect($children)->values();
+        $students = $children->reduce(fn (array $all, array $child) => $all + $child['students'], []);
+        $without = $children->reduce(fn (array $all, array $child) => $all + $child['without'], []);
+        $stats = $children->pluck('node.stats');
 
         return [
-            'id' => $class->id,
-            'name' => $class->name,
-            'program' => $class->program,
-            'stats' => $this->sum($blocks->pluck('stats')->all(), [
-                'students' => $nodes->pluck('students')->flatten()->unique()->count(),
-                'teams' => $blocks->sum('stats.teams'),
-                'studentsWithoutTeam' => $nodes->pluck('withoutTeam')->flatten()->unique()->count(),
-                'proposalsWaiting' => $blocks->sum('stats.proposalsWaiting'),
-            ]),
-            'blocks' => $blocks->all(),
+            'node' => $node + [
+                'stats' => $this->sum($stats->all(), [
+                    'students' => count($students),
+                    'teams' => $stats->sum('teams'),
+                    'studentsWithoutTeam' => count($without),
+                    'proposalsWaiting' => $stats->sum('proposalsWaiting'),
+                ]),
+                'children' => $children->pluck('node')->all(),
+            ],
+            'students' => $students,
+            'without' => $without,
+        ];
+    }
+
+    /** One block of one class, over the teams of that class. */
+    private function blockBranch(array $block): array
+    {
+        return [
+            'node' => [
+                'kind' => 'block',
+                'id' => $block['id'],
+                'name' => $block['name'],
+                'stats' => $this->sum(array_column($block['teams'], 'stats'), [
+                    'students' => count($block['students']),
+                    'teams' => count($block['teams']),
+                    'studentsWithoutTeam' => count($block['withoutTeam']),
+                    'proposalsWaiting' => $block['proposals'],
+                ]),
+                'children' => $block['teams'],
+            ],
+            'students' => array_fill_keys($block['students'], true),
+            'without' => array_fill_keys($block['withoutTeam'], true),
         ];
     }
 

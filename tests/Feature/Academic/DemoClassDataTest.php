@@ -86,7 +86,13 @@ it('seeds two programs of full classes that each head can oversee', function () 
     }
 
     // Each head sees their own program; the kajur sees both.
-    $overview = fn (string $key) => collect(app(OversightStats::class)->forUser($account($key), $term->id)['classes']);
+    // The class nodes of the tree, each with the code of its program.
+    $codes = Models\StudyProgram::pluck('code', 'id');
+    $overview = fn (string $key) => collect(app(OversightStats::class)->forUser($account($key), $term->id)['tree'])
+        ->flatMap(fn ($department) => $department['children'])
+        ->flatMap(fn ($program) => collect($program['children'])
+            ->flatMap(fn ($level) => $level['children'])
+            ->map(fn ($class) => $class + ['program' => $codes[$program['id']]]));
 
     foreach (['kaprodi' => ['TI', 18], 'coordinator' => ['TI', 18], 'kaprodi.sib' => ['SIB', 6], 'coordinator.sib' => ['SIB', 6]] as $key => [$program, $count]) {
         expect($overview($key))->toHaveCount($count, $key)
@@ -98,7 +104,7 @@ it('seeds two programs of full classes that each head can oversee', function () 
     expect($all)->toHaveCount(24);
 
     foreach (['TI', 'SIB'] as $program) {
-        $teams = $all->where('program', $program)->flatMap(fn ($class) => $class['blocks'])->flatMap(fn ($block) => $block['teams']);
+        $teams = $all->where('program', $program)->flatMap(fn ($class) => $class['children'])->flatMap(fn ($block) => $block['children']);
         $counting = $teams->filter(fn ($team) => $team['stats']['logbookExpected'] > 0);
 
         expect($counting->filter(fn ($team) => $team['behind'] === []))->not->toBeEmpty("{$program}: none on track")
