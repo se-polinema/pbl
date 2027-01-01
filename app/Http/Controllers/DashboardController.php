@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\DeliverableStatus;
 use App\Enums\GateStatus;
 use App\Enums\LogbookStatus;
 use App\Enums\ProposalStatus;
 use App\Enums\TaskColumn;
 use App\Models\Consultation;
-use App\Models\Deliverable;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\MilestoneGate;
 use App\Models\Project;
 use App\Models\ProjectProposal;
 use App\Models\Task;
+use App\Services\ReviewQueue;
 use App\Support\Access\Scope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -130,20 +129,19 @@ class DashboardController extends Controller
             $teamIds = \App\Models\Team::whereIn('pbl_block_id', $allBlockIds)
                 ->pluck('id');
 
-            // Logbook and deliverable review is lecturers' work (PRD-16, OVS-3).
-            $reviewTeamIds = $user->isLecturer() ? $teamIds : [];
+            // A lecturer's figures are the Review queue's. Without a queue there is
+            // no logbook or deliverable review (PRD-16, OVS-3), only gates.
+            $waiting = $user->isLecturer() ? app(ReviewQueue::class)->counts($user) : [
+                'logbooks' => 0,
+                'deliverables' => 0,
+                'gates' => MilestoneGate::whereIn('team_id', $teamIds)->where('status', GateStatus::Pending)->count(),
+            ];
 
             $payload += [
                 'approver' => [
-                    'logbooksToVerify'     => Logbook::whereIn('team_id', $reviewTeamIds)
-                        ->where('status', LogbookStatus::Submitted)
-                        ->count(),
-                    'gatesToApprove'       => MilestoneGate::whereIn('team_id', $teamIds)
-                        ->where('status', GateStatus::Pending)
-                        ->count(),
-                    'deliverablesUnderReview' => Deliverable::whereIn('team_id', $reviewTeamIds)
-                        ->where('status', DeliverableStatus::UnderReview)
-                        ->count(),
+                    'logbooksToVerify'     => $waiting['logbooks'],
+                    'gatesToApprove'       => $waiting['gates'],
+                    'deliverablesUnderReview' => $waiting['deliverables'],
                     'proposalsToReview'    => ProjectProposal::whereIn('status', [ProposalStatus::Submitted, ProposalStatus::UnderReview])
                         ->whereIn('project_id', Project::query()
                             ->tap(fn ($q) => app(Scope::class)->visibleProjects($q, $user))

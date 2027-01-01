@@ -104,7 +104,13 @@ class LogbookController extends Controller
     {
         Gate::authorize('review', $logbook);
 
-        $this->logbookService->verify($logbook, $request->user());
+        // Another lecturer of the class may have decided it meanwhile.
+        try {
+            $this->logbookService->verify($logbook, $request->user());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['logbook' => $e->getMessage()]);
+        }
+
         return back()->with('success', 'Logbook verified.');
     }
 
@@ -113,7 +119,12 @@ class LogbookController extends Controller
         Gate::authorize('review', $logbook);
 
         $data = $request->validate(['reason' => 'required|string']);
-        $this->logbookService->reject($logbook, $request->user(), $data['reason']);
+        try {
+            $this->logbookService->reject($logbook, $request->user(), $data['reason']);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['logbook' => $e->getMessage()]);
+        }
+
         return back()->with('success', 'Logbook rejected.');
     }
 }

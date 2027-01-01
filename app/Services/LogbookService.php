@@ -93,6 +93,10 @@ class LogbookService
 
     public function reject(Logbook $logbook, User $lecturer, string $reason): Logbook
     {
+        if ($logbook->status !== LogbookStatus::Submitted) {
+            throw new \DomainException('Only submitted logbooks can be rejected.');
+        }
+
         $logbook->update([
             'status'           => LogbookStatus::Rejected,
             'rejection_reason' => $reason,

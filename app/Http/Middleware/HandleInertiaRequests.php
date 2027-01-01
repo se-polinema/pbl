@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Access\ZiggyGroups;
 use App\Http\Resources\User\SelfUserResource;
 use App\Models\Setting;
+use App\Services\ReviewQueue;
 use App\Services\TermContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -51,6 +52,10 @@ class HandleInertiaRequests extends Middleware
                     'manageClasses'    => $request->user()->can('viewAny', ClassGroup::class),
                 ] : [],
                 'unreadCount' => $request->user()?->unreadNotifications()->count() ?? 0,
+                // The Review queue's menu badge; null for those who have no queue.
+                'reviewCount' => fn () => $request->user()?->isLecturer()
+                    ? app(ReviewQueue::class)->counts($request->user())['total']
+                    : null,
             ],
             // ── Academic term selector ────────────────────────────────────────
             // Shared on every authenticated (and guest) page load so the

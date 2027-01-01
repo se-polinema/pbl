@@ -23,6 +23,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectFollowController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReviewQueueController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
@@ -78,6 +79,7 @@ Route::get('/_ui', function () {
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     // Staff-only areas. Registered first so /blocks/create precedes /blocks/{block}.
     Route::middleware('role:lecturer|program_coordinator|kaprodi|kajur|admin')->group(function () {
+        Route::get('/review', [ReviewQueueController::class, 'index'])->name('review.index');
         Route::get('/classes', [ClassGroupController::class, 'index'])->name('classes.index');
         Route::post('/classes', [ClassGroupController::class, 'store'])->name('classes.store');
         Route::patch('/classes/{classGroup}', [ClassGroupController::class, 'update'])->name('classes.update');

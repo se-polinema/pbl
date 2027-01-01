@@ -9,6 +9,7 @@ use App\Policies\AuditLogPolicy;
 use App\Policies\BlockPolicy;
 use App\Policies\ExpoPolicy;
 use App\Policies\ReportPolicy;
+use App\Policies\ReviewQueuePolicy;
 use App\Policies\ShowcasePolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +24,7 @@ class AuthorizationServiceProvider extends ServiceProvider
         Gate::policy(ExpoFeedback::class, ExpoPolicy::class);
         Gate::policy(Activity::class, AuditLogPolicy::class);
 
+        Gate::define('review.viewAny', [ReviewQueuePolicy::class, 'viewAny']);
         Gate::define('report.block', [ReportPolicy::class, 'block']);
         Gate::define('report.grades', [ReportPolicy::class, 'grades']);
         Gate::define('report.logbook', [ReportPolicy::class, 'logbook']);
