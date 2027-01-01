@@ -147,6 +147,21 @@ Added 2027-01-01.
 | D73 | The proposer of a proposal with a revision requested, and no one else, edits it and submits it again, under the rules for proposing. What was asked for stays in the proposal's history for the reviewer and the proposer. The proposer is notified of every decision. | 16, 02 |
 | D74 | Whoever coordinates the block may also add a student to an active team, with a reason that is logged. The class, one team per student per block and size rules still apply; completed teams and blocks stay closed. Block lecturers, admin and students add only as before. | 16, 02 |
 
+## Roster management
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D75 | New classes come both from rolling a class up a level and from an uploaded list, always reviewed before saving. | 17 |
+| D76 | Every block forms new teams; the application keeps and shows who worked together before. | 17 |
+| D77 | Academic leave is a status per term, set by the program coordinator. | 17 |
+| D78 | A student who goes on leave during a block leaves the team; their work stays. | 17 |
+| D79 | A student is on one class list per term. The list, not the block enrollment, is what is rolled up. | 17 |
+| D80 | Class lists and student status are changed by the program coordinator only, not by admin or heads. | 17 |
+
+D80 narrows CLS-5 for lists and status: admin still manages the classes themselves, and enrolls and imports into blocks.
+
 ## Still open
 
 Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.
