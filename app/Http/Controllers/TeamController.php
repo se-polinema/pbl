@@ -141,7 +141,7 @@ class TeamController extends Controller
             'team'       => $team,
             'members'    => $members,
             'can'        => $can,
-            'candidates' => $can['assignMember'] && $forming ? $this->teamService->assignableStudents($team) : [],
+            'candidates' => $can['assignMember'] && $team->status !== TeamStatus::Completed ? $this->teamService->assignableStudents($team) : [],
             'projects'   => $can['assignProject'] && $forming ? $this->teamService->assignableProjects($team) : [],
         ]);
     }
@@ -177,7 +177,7 @@ class TeamController extends Controller
         $student = User::findOrFail($request->input('user_id'));
 
         try {
-            $this->teamService->assignMember($team, $student, $request->user());
+            $this->teamService->assignMember($team, $student, $request->user(), $request->validated('reason'));
         } catch (\DomainException $e) {
             return back()->withErrors(['team' => $e->getMessage()]);
         }

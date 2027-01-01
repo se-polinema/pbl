@@ -99,6 +99,7 @@ function authorizationMatrix(): array
         'teams.leave' => $row('DELETE', fn ($w) => route('teams.leave', $w->team), $team),
         'teams.leave#active-team' => $row('DELETE', fn ($w) => route('teams.leave', $w->team), [], null, fn ($w) => $w->team->update(['status' => 'active'])),
         'teams.members.assign' => $post(fn ($w) => route('teams.members.assign', $w->team), $managers, fn ($w) => ['user_id' => $w->freeStudent->id]),
+        'teams.members.assign#active-team' => $post(fn ($w) => route('teams.members.assign', $w->team), $coord, fn ($w) => ['user_id' => $w->freeStudent->id, 'reason' => 'Late'], fn ($w) => $w->team->update(['status' => 'active'])),
         'teams.members.remove' => $row('DELETE', fn ($w) => route('teams.members.remove', [$w->team, $w->mate]), [...$managers, 'student']),
         'teams.members.remove#active-team' => $row('DELETE', fn ($w) => route('teams.members.remove', [$w->team, $w->mate]), $managers, fn () => ['reason' => 'Left the program'], fn ($w) => $w->team->update(['status' => 'active'])),
         'teams.project.assign' => $post(fn ($w) => route('teams.project.assign', $w->team), [...$managers, 'student'], fn ($w) => ['project_id' => $w->project->id]),

@@ -83,7 +83,7 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 | | View (`@show`) | T | BL | P | P | D | Y | PR |
 | | Create (`@create`, `@store`) | E, self-formed mode only | BL, assigned mode | P | - | - | Y | - |
 | | Join, leave (`@join`, `@leave`) | E, self-formed mode, team forming | - | - | - | - | - | - |
-| | Assign member (`@assignMember`) | - | BL | P | - | - | Y | - |
+| | Assign member (`@assignMember`) | - | BL, team forming | P, also active team with a logged reason | - | - | Y, not active team | - |
 | | Remove member (`@removeMember`) | TL, team forming | BL | P | - | - | Y | - |
 | | Assign project (`@assignProject`) | TL, approved project of own block | BL | P | - | - | Y | - |
 | | Transfer leadership (`@transferLeadership`) | TL | BL | P | - | - | Y | - |

@@ -70,7 +70,14 @@ const decide = async (item, decision) => {
 };
 
 const team = reactive({});
-const assign = (item) => send(item.key, route('teams.members.assign', team[item.key]), { user_id: item.userId });
+const reason = reactive({});
+// An active team takes a member only with a reason.
+const needsReason = (item) => !!item.teams.find((t) => t.value === team[item.key])?.needsReason;
+const ready = (item) => !!team[item.key] && (!needsReason(item) || !!reason[item.key]?.trim());
+const assign = (item) => send(item.key, route('teams.members.assign', team[item.key]), {
+    user_id: item.userId,
+    ...(needsReason(item) ? { reason: reason[item.key] } : {}),
+});
 
 const linkClass = 'focus-ring inline-flex items-center rounded text-sm font-semibold text-accent underline-offset-2 hover:underline touch:min-h-11';
 const errors = computed(() => Object.values(page.props.errors ?? {}));
@@ -115,7 +122,10 @@ const errors = computed(() => Object.values(page.props.errors ?? {}));
                             <template v-else-if="item.type === 'students'">
                                 <form v-if="item.teams.length" class="flex flex-wrap items-center gap-2" @submit.prevent="assign(item)">
                                     <Select v-model="team[item.key]" :options="item.teams" :aria-label="`Team for ${item.title}`" placeholder="Choose a team" class="w-56 max-w-full" />
-                                    <Button type="submit" variant="primary" :disabled="!team[item.key]" :loading="busy === item.key" :aria-label="`Assign ${item.title} to the team`">Assign</Button>
+                                    <Button type="submit" variant="primary" :disabled="!ready(item)" :loading="busy === item.key" :aria-label="`Assign ${item.title} to the team`">Assign</Button>
+                                    <Field v-if="needsReason(item)" :label="`Why ${item.title} joins an active team`" required class="w-full">
+                                        <Textarea v-model="reason[item.key]" :rows="2" maxlength="500" />
+                                    </Field>
                                 </form>
                                 <p v-else class="text-sm text-muted">
                                     No team of this class has room.

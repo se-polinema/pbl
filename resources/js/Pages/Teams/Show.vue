@@ -20,7 +20,7 @@ const isMember = computed(() => props.members.some((m) => m.user.id === page.pro
 const forming = computed(() => props.team.status === 'forming');
 const full = computed(() => props.members.length >= props.team.max_members);
 
-const addForm = useForm({ user_id: undefined });
+const addForm = useForm({ user_id: undefined, reason: '' });
 const projectForm = useForm({ project_id: undefined });
 const leaderForm = useForm({ user_id: undefined });
 const keep = { preserveScroll: true };
@@ -110,14 +110,17 @@ const link = 'focus-ring inline-flex items-center rounded text-accent underline-
                 </DataTable>
             </Panel>
 
-            <Panel v-if="can.assignMember && forming" title="Add a member">
+            <Panel v-if="can.assignMember && team.status !== 'completed'" title="Add a member">
                 <p v-if="full" class="text-sm text-muted">This team is full.</p>
                 <p v-else-if="!candidates.length" class="text-sm text-muted">Every enrolled student of this class is in a team.</p>
                 <form v-else class="flex flex-wrap items-end gap-2" @submit.prevent="add">
                     <Field label="Student" class="min-w-56 flex-1" :error="addForm.errors.user_id ?? addForm.errors.team">
                         <Combobox v-model="addForm.user_id" :options="candidates" placeholder="Search name or NIM" />
                     </Field>
-                    <Button type="submit" variant="primary" :loading="addForm.processing" :disabled="!addForm.user_id">Add member</Button>
+                    <Field v-if="!forming" label="Why this student joins" class="w-full" :error="addForm.errors.reason" required>
+                        <Textarea v-model="addForm.reason" :rows="2" maxlength="500" required />
+                    </Field>
+                    <Button type="submit" variant="primary" :loading="addForm.processing" :disabled="!addForm.user_id || (!forming && !addForm.reason.trim())">Add member</Button>
                 </form>
             </Panel>
 

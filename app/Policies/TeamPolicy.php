@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\BlockStatus;
 use App\Enums\TeamJoinMode;
 use App\Enums\TeamStatus;
 use App\Models\PblBlock;
@@ -42,8 +43,15 @@ class TeamPolicy extends Policy
         return $this->studentMember($user, $team) && $this->formingSelfFormed($team);
     }
 
+    /** Into an active team only those who coordinate the block, while it runs (D74). */
     public function assignMember(User $user, Team $team): bool
     {
+        if ($team->status === TeamStatus::Active) {
+            $block = $team->block;
+
+            return $block !== null && $block->status !== BlockStatus::Completed && $this->scope->coordinates($user, $block);
+        }
+
         return $this->adminOrManages($user, $team->block);
     }
 

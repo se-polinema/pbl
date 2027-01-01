@@ -224,9 +224,10 @@ class ApprovalQueue
             }
         }
 
-        // The teams assignMember() would accept: forming and not full.
+        // The teams assignMember() would accept from a coordinator: not completed
+        // and not full. Only coordinated blocks are listed here.
         $open = $data['teams']
-            ->filter(fn ($team) => $team->status === TeamStatus::Forming->value
+            ->filter(fn ($team) => $team->status !== TeamStatus::Completed->value
                 && $data['members']->get($team->id, collect())->count() < $team->max_members)
             ->groupBy(fn ($team) => "{$team->pbl_block_id}:{$team->class_group_id}");
 
@@ -244,10 +245,15 @@ class ApprovalQueue
                     'userId' => $row->user_id,
                     'nim' => $row->nim,
                     'teams' => $open->get("{$row->pbl_block_id}:{$row->class_group_id}", collect())
-                        ->map(fn ($team) => [
-                            'value' => $team->id,
-                            'label' => "{$team->name} ({$data['members']->get($team->id, collect())->count()}/{$team->max_members})",
-                        ])
+                        ->map(function ($team) use ($data) {
+                            $active = $team->status === TeamStatus::Active->value;
+                            $size = "{$data['members']->get($team->id, collect())->count()}/{$team->max_members}";
+
+                            return [
+                                'value' => $team->id,
+                                'label' => "{$team->name} ({$size}".($active ? ', active)' : ')'),
+                            ] + ($active ? ['needsReason' => true] : []);
+                        })
                         ->values()
                         ->all(),
                 ],

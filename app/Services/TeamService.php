@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BlockStatus;
 use App\Enums\ProjectSharingMode;
 use App\Enums\ProjectStatus;
 use App\Enums\TeamJoinMode;
@@ -106,9 +107,19 @@ class TeamService
         ]);
     }
 
-    public function assignMember(Team $team, User $student, User $assigner): TeamMember
+    /** An active team takes a member only from who coordinates the block, with a reason (D74). */
+    public function assignMember(Team $team, User $student, User $assigner, ?string $reason = null): TeamMember
     {
-        if (!$assigner->isAdmin() && !app(Scope::class)->manages($assigner, $team->block)) {
+        $active = $team->status === TeamStatus::Active;
+
+        if ($active) {
+            if ($team->block->status === BlockStatus::Completed || !app(Scope::class)->coordinates($assigner, $team->block)) {
+                throw new \DomainException('Hanya koordinator blok yang dapat menambahkan anggota ke tim yang sudah aktif.');
+            }
+            if (trim((string) $reason) === '') {
+                throw new \DomainException('Alasan wajib diisi untuk tim yang sudah aktif.');
+            }
+        } elseif (!$assigner->isAdmin() && !app(Scope::class)->manages($assigner, $team->block)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menambahkan anggota secara manual.');
         }
 
@@ -128,19 +139,27 @@ class TeamService
             throw new \DomainException('Tim sudah penuh.');
         }
 
-        if ($team->status !== TeamStatus::Forming) {
+        if ($team->status === TeamStatus::Completed) {
             throw new \DomainException('Tim tidak lagi menerima anggota baru.');
         }
 
         // Last, so that a refused request gives the team no class.
         $this->claimClass($team, $classGroupId, 'Mahasiswa berasal dari kelas lain.');
 
-        return TeamMember::create([
+        $member = TeamMember::create([
             'team_id'   => $team->id,
             'user_id'   => $student->id,
             'role'      => TeamRole::Member,
             'joined_at' => now(),
         ]);
+
+        if ($active) {
+            activity()->performedOn($team)->causedBy($assigner)
+                ->withProperties(['user_id' => $student->id, 'reason' => trim($reason)])
+                ->log('team member added');
+        }
+
+        return $member;
     }
 
     /**

@@ -145,6 +145,7 @@ Added 2027-01-01.
 | # | Decision | PRD |
 |---|---|---|
 | D73 | The proposer of a proposal with a revision requested, and no one else, edits it and submits it again, under the rules for proposing. What was asked for stays in the proposal's history for the reviewer and the proposer. The proposer is notified of every decision. | 16, 02 |
+| D74 | Whoever coordinates the block may also add a student to an active team, with a reason that is logged. The class, one team per student per block and size rules still apply; completed teams and blocks stay closed. Block lecturers, admin and students add only as before. | 16, 02 |
 
 ## Still open
 
