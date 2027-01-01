@@ -15,11 +15,13 @@ use App\Models\PblBlock;
 use App\Models\Project;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\TeamHistory;
 use App\Services\TeamService;
 use App\Support\Access\Abilities;
 use App\Support\Access\Scope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -106,7 +108,7 @@ class TeamController extends Controller
         return redirect()->route('teams.show', $team)->with('success', 'Tim berhasil dibuat.');
     }
 
-    public function show(Team $team): Response
+    public function show(Team $team, TeamHistory $history): Response
     {
         Gate::authorize('view', $team);
 
@@ -135,15 +137,43 @@ class TeamController extends Controller
         $can['join'] = $can['join'] && $this->teamService->acceptsClassOf($team, $user);
 
         $forming = $team->status === TeamStatus::Forming;
+        $candidates = $can['assignMember'] && $team->status !== TeamStatus::Completed ? $this->teamService->assignableStudents($team) : [];
+        $memberIds = $team->members->pluck('user_id')->all();
+        $shared = $history->shared([...$memberIds, ...array_column($candidates, 'value')]);
 
         return Inertia::render('Teams/Show', [
             'hub'        => TeamHub::for($user, $team, 'overview'),
             'team'       => $team,
             'members'    => $members,
             'can'        => $can,
-            'candidates' => $can['assignMember'] && $team->status !== TeamStatus::Completed ? $this->teamService->assignableStudents($team) : [],
+            'candidates' => array_map(function (array $candidate) use ($history, $shared, $memberIds, $team) {
+                $notes = $history->notes($shared, $candidate['value'], $memberIds, $team->id);
+
+                return $notes === [] ? $candidate : $candidate + ['history' => $notes];
+            }, $candidates),
+            'together'   => $this->together($shared, $team, $user),
             'projects'   => $can['assignProject'] && $forming ? $this->teamService->assignableProjects($team) : [],
         ]);
+    }
+
+    /**
+     * The earlier teams that members of this one shared. A student sees those
+     * they were in themselves (PRD-17).
+     */
+    private function together(Collection $shared, Team $team, User $viewer): array
+    {
+        $members = $team->members->pluck('user_id')->flip();
+
+        return $shared->except($team->id)
+            ->filter(fn (array $earlier) => ! $viewer->isStudent() || isset($earlier['users'][$viewer->id]))
+            ->map(fn (array $earlier) => [
+                'team' => $earlier['team'],
+                'term' => $earlier['term'],
+                'members' => array_values(array_intersect_key($earlier['users'], $members->all())),
+            ])
+            ->filter(fn (array $earlier) => count($earlier['members']) > 1)
+            ->values()
+            ->all();
     }
 
     public function join(Team $team, Request $request): RedirectResponse

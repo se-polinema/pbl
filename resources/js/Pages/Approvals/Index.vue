@@ -73,6 +73,8 @@ const team = reactive({});
 const reason = reactive({});
 // An active team takes a member only with a reason.
 const needsReason = (item) => !!item.teams.find((t) => t.value === team[item.key])?.needsReason;
+// Who of the chosen team the student worked with before.
+const historyOf = (item) => item.teams.find((t) => t.value === team[item.key])?.history ?? [];
 const ready = (item) => !!team[item.key] && (!needsReason(item) || !!reason[item.key]?.trim());
 const assign = (item) => send(item.key, route('teams.members.assign', team[item.key]), {
     user_id: item.userId,
@@ -123,6 +125,9 @@ const errors = computed(() => Object.values(page.props.errors ?? {}));
                                 <form v-if="item.teams.length" class="flex flex-wrap items-center gap-2" @submit.prevent="assign(item)">
                                     <Select v-model="team[item.key]" :options="item.teams" :aria-label="`Team for ${item.title}`" placeholder="Choose a team" class="w-56 max-w-full" />
                                     <Button type="submit" variant="primary" :disabled="!ready(item)" :loading="busy === item.key" :aria-label="`Assign ${item.title} to the team`">Assign</Button>
+                                    <ul v-if="historyOf(item).length" class="w-full text-sm text-muted">
+                                        <li v-for="line in historyOf(item)" :key="line" class="break-words">Worked before with {{ line }}.</li>
+                                    </ul>
                                     <Field v-if="needsReason(item)" :label="`Why ${item.title} joins an active team`" required class="w-full">
                                         <Textarea v-model="reason[item.key]" :rows="2" maxlength="500" />
                                     </Field>

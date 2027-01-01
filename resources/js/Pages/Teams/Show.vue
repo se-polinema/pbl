@@ -12,6 +12,7 @@ const props = defineProps({
     can: { type: Object, required: true },
     candidates: { type: Array, default: () => [] },
     projects: { type: Array, default: () => [] },
+    together: { type: Array, default: () => [] },
 });
 
 const ask = useConfirm();
@@ -48,6 +49,9 @@ async function remove(member) {
     }
 }
 const confirmRemove = () => removeForm.delete(removeUrl(removing.value), { ...keep, onSuccess: () => { removing.value = null; } });
+
+// Who of this team the chosen student worked with before.
+const chosenHistory = computed(() => props.candidates.find((c) => c.value === addForm.user_id)?.history ?? []);
 
 const add = () => addForm.post(route('teams.members.assign', props.team.id), { ...keep, onSuccess: () => addForm.reset() });
 const assignProject = () => projectForm.post(route('teams.project.assign', props.team.id), { ...keep, onSuccess: () => projectForm.reset() });
@@ -117,11 +121,23 @@ const link = 'focus-ring inline-flex items-center rounded text-accent underline-
                     <Field label="Student" class="min-w-56 flex-1" :error="addForm.errors.user_id ?? addForm.errors.team">
                         <Combobox v-model="addForm.user_id" :options="candidates" placeholder="Search name or NIM" />
                     </Field>
+                    <ul v-if="chosenHistory.length" class="w-full text-sm text-muted">
+                        <li v-for="line in chosenHistory" :key="line" class="break-words">Worked before with {{ line }}.</li>
+                    </ul>
                     <Field v-if="!forming" label="Why this student joins" class="w-full" :error="addForm.errors.reason" required>
                         <Textarea v-model="addForm.reason" :rows="2" maxlength="500" required />
                     </Field>
                     <Button type="submit" variant="primary" :loading="addForm.processing" :disabled="!addForm.user_id || (!forming && !addForm.reason.trim())">Add member</Button>
                 </form>
+            </Panel>
+
+            <Panel v-if="together.length" title="Worked together before">
+                <ul class="space-y-1 text-sm">
+                    <li v-for="earlier in together" :key="`${earlier.team} ${earlier.term}`" class="break-words text-text">
+                        {{ earlier.members.join(', ') }}
+                        <span class="text-muted">in {{ earlier.team }}, {{ earlier.term }}</span>
+                    </li>
+                </ul>
             </Panel>
 
             <Panel v-if="can.assignProject && forming" title="Assign a project">
