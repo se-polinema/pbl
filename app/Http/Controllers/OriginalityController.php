@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Models\OriginalityCheck;
 use App\Models\Team;
 use App\Services\OriginalityService;
@@ -20,6 +21,7 @@ class OriginalityController extends Controller
         Gate::authorize('viewAny', [OriginalityCheck::class, $team]);
 
         return Inertia::render('Originality/Show', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'deliverables'),
             'team'   => $team->load('project'),
             'checks' => $team->originalityChecks()->latest()->get(),
             'latest' => $this->service->latestCheck($team),

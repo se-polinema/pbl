@@ -1,9 +1,10 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue';
 import { useForm } from '@inertiajs/vue3';
 import { Head } from '@inertiajs/vue3';
 
 const props = defineProps({
+    hub: Object,
     team: Object,
     milestone: Object,
     members: Array,
@@ -67,14 +68,9 @@ const submitReflection = () => {
 
 <template>
     <Head :title="`Peer Assessment — ${milestone.label}`" />
-    <AuthenticatedLayout>
-        <template #header>
-            <h2 class="text-xl font-semibold text-gray-800">
-                Peer Assessment — {{ milestone.label }} ({{ team.name }})
-            </h2>
-        </template>
-
-        <div class="py-8 max-w-4xl mx-auto px-4 space-y-8">
+    <TeamHubLayout :hub="hub">
+        <div class="max-w-4xl space-y-8 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
+            <h2 class="text-lg font-bold">360 assessment, {{ milestone.label }}</h2>
 
             <!-- Completion status -->
             <div class="bg-white rounded-lg shadow p-6">
@@ -197,5 +193,5 @@ const submitReflection = () => {
                 </div>
             </div>
         </div>
-    </AuthenticatedLayout>
+    </TeamHubLayout>
 </template>

@@ -1,5 +1,6 @@
 <template>
-  <div class="min-h-screen bg-gray-100 p-6">
+  <AuthenticatedLayout>
+  <div class="m-4 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light] lg:m-6">
     <!-- Header -->
     <div class="mb-6 bg-white rounded-lg shadow p-5">
       <div class="flex items-center justify-between">
@@ -124,9 +125,11 @@
       </div>
     </div>
   </div>
+  </AuthenticatedLayout>
 </template>
 
 <script setup>
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\UserPresenter;
 use App\Models\Milestone;
 use App\Models\PeerAssessment;
@@ -24,6 +25,7 @@ class PeerAssessmentController extends Controller
         $members  = UserPresenter::for($authUser, $team->block, $team)->many($team->users()->get());
 
         return Inertia::render('PeerAssessment/Index', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'milestones'),
             'team'             => $team->load('project'),
             'milestone'        => $milestone,
             'members'          => $members,

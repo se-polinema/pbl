@@ -191,6 +191,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('/milestone-feedbacks/{feedback}/acknowledge', [MilestoneController::class, 'acknowledgeFeedback'])->name('milestone-feedbacks.acknowledge');
     Route::post('/milestone-feedbacks/{feedback}/resolve', [MilestoneController::class, 'resolveFeedback'])->name('milestone-feedbacks.resolve');
 
+    Route::get('/teams/{team}/milestones', [MilestoneController::class, 'index'])->name('milestones.index');
+
     // Deliverables
     Route::get('/teams/{team}/deliverables', [DeliverableController::class, 'index'])->name('deliverables.index');
     Route::post('/teams/{team}/deliverables', [DeliverableController::class, 'store'])->name('deliverables.store');

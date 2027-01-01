@@ -1,11 +1,8 @@
 <template>
   <Head title="Consultations" />
-  <AuthenticatedLayout>
-    <template #header>
-      <h2 class="text-xl font-semibold text-gray-800">Bimbingan — {{ team.name }}</h2>
-    </template>
+  <TeamHubLayout :hub="hub">
 
-    <div class="py-8 max-w-4xl mx-auto px-4 space-y-6">
+    <div class="max-w-4xl space-y-6 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
       <!-- Schedule Form -->
       <div v-if="can.create" class="bg-white rounded-lg shadow p-6">
         <h3 class="font-semibold text-gray-700 mb-4">Schedule Consultation</h3>
@@ -64,15 +61,16 @@
         </div>
       </div>
     </div>
-  </AuthenticatedLayout>
+  </TeamHubLayout>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { Head, useForm, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue'
 
 const props = defineProps({
+    hub: Object,
   team: Object,
   consultations: Array,
   milestones: Array,

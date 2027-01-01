@@ -143,6 +143,56 @@ class TeamService
         ]);
     }
 
+    /**
+     * The students assignMember() would accept: enrolled, in no team of the
+     * block, and of the team's class when it has one.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function assignableStudents(Team $team): array
+    {
+        if ($team->isFull()) {
+            return [];
+        }
+
+        return Enrollment::with(['user:id,name,nim', 'classGroup:id,name'])
+            ->where('pbl_block_id', $team->pbl_block_id)
+            ->when($team->class_group_id, fn ($q, $classId) => $q->where('class_group_id', $classId))
+            ->whereNotIn('user_id', TeamMember::whereHas('team', fn ($q) => $q->where('pbl_block_id', $team->pbl_block_id))->select('user_id'))
+            ->get()
+            ->filter(fn (Enrollment $enrollment) => $enrollment->user !== null)
+            ->sortBy('user.name')
+            ->map(fn (Enrollment $enrollment) => [
+                'value' => $enrollment->user_id,
+                'label' => implode(', ', array_filter([
+                    $enrollment->user->name ?? '(no name yet)',
+                    $enrollment->user->nim,
+                    $team->class_group_id ? null : $enrollment->classGroup?->name,
+                ])),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The projects assignProject() would accept, the team's own one left out.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function assignableProjects(Team $team): array
+    {
+        return Project::where('pbl_block_id', $team->pbl_block_id)
+            ->whereIn('status', [ProjectStatus::Approved, ProjectStatus::Active])
+            ->when($team->project_id, fn ($q, $own) => $q->whereKeyNot($own))
+            ->withCount(['teams' => fn ($q) => $q->whereKeyNot($team->id)])
+            ->orderBy('title')
+            ->get()
+            ->filter(fn (Project $project) => $project->teams_count < ($project->sharing_mode === ProjectSharingMode::Exclusive ? 1 : $project->max_teams))
+            ->map(fn (Project $project) => ['value' => $project->id, 'label' => $project->title])
+            ->values()
+            ->all();
+    }
+
     /** Whether the team has no class yet or the student's (PRD-16 CLS-3). */
     public function acceptsClassOf(Team $team, User $student): bool
     {

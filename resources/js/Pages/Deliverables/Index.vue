@@ -1,7 +1,8 @@
 <template>
-  <div class="min-h-screen bg-gray-100 p-6">
+  <TeamHubLayout :hub="hub">
+  <div class="rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
     <div class="mb-6">
-      <h1 class="text-2xl font-bold text-gray-900">Deliverables — {{ team.name }}</h1>
+      <h2 class="text-2xl font-bold text-gray-900">Deliverables</h2>
       <p class="text-sm text-gray-600 mt-1">Kelola pengumpulan deliverable per milestone.</p>
     </div>
 
@@ -75,13 +76,15 @@
       </div>
     </div>
   </div>
+  </TeamHubLayout>
 </template>
 
 <script setup>
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue'
 import { ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 
-const props = defineProps({ team: Object, milestones: Array, can: Object })
+const props = defineProps({ hub: Object,  team: Object, milestones: Array, can: Object })
 
 const showModal = ref(false)
 const selectedMilestone = ref(null)

@@ -1,7 +1,8 @@
 <template>
-  <div class="min-h-screen bg-gray-100 p-6">
+  <TeamHubLayout :hub="hub">
+  <div class="rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
     <div class="mb-6">
-      <h1 class="text-2xl font-bold text-gray-900">Capaian OBE — {{ team.name }}</h1>
+      <h2 class="text-2xl font-bold text-gray-900">Capaian OBE</h2>
       <p class="text-sm text-gray-600 mt-1">CPMK dan CPL yang dicapai berdasarkan penilaian.</p>
     </div>
 
@@ -45,10 +46,12 @@
       </div>
     </div>
   </div>
+  </TeamHubLayout>
 </template>
 
 <script setup>
-defineProps({ team: Object, cpmkAttainments: Array, cplAttainments: Array })
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue'
+defineProps({ hub: Object,  team: Object, cpmkAttainments: Array, cplAttainments: Array })
 
 function progressColor(score) {
   if (score >= 75) return 'bg-green-500'

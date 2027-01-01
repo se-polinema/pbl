@@ -1,9 +1,9 @@
 <template>
-  <div class="min-h-screen bg-gray-100 p-6">
+  <TeamHubLayout :hub="hub">
+  <div class="rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
     <!-- Header -->
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">{{ team.name }}</h1>
         <p v-if="milestone" class="text-sm text-gray-600 mt-1">
           {{ milestone.label }} — Tenggat: {{ milestone.due_date }}
           <span v-if="milestone.is_gate" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">Gate</span>
@@ -37,7 +37,7 @@
     </div>
 
     <!-- Kanban Columns -->
-    <div class="grid grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <div v-for="col in columns" :key="col.key" class="bg-gray-200 rounded-lg p-3">
         <h3 class="font-semibold text-gray-700 mb-3 flex items-center justify-between">
           {{ col.label }}
@@ -125,13 +125,16 @@
       </div>
     </div>
   </div>
+  </TeamHubLayout>
 </template>
 
 <script setup>
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue'
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 
 const props = defineProps({
+    hub: Object,
   team: Object,
   milestone: Object,
   tasks: Object,

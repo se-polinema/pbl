@@ -134,6 +134,8 @@ function authorizationMatrix(): array
         'logbooks.verify' => $post(fn ($w) => route('logbooks.verify', $w->submittedLogbook), $bl),
         'logbooks.reject' => $post(fn ($w) => route('logbooks.reject', $w->submittedLogbook), $bl, fn () => ['reason' => 'r']),
 
+        'milestones.index' => $get(fn ($w) => route('milestones.index', $w->team), [...$reads, ...$team]),
+
         // Deliverable
         'deliverables.index' => $get(fn ($w) => route('deliverables.index', $w->team), [...$reads, ...$team]),
         'deliverables.show' => $get(fn ($w) => route('deliverables.show', $w->deliverable), [...$reads, ...$team]),

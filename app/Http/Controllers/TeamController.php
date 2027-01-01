@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\ProjectStatus;
 use App\Enums\TeamJoinMode;
@@ -133,10 +134,15 @@ class TeamController extends Controller
         ]);
         $can['join'] = $can['join'] && $this->teamService->acceptsClassOf($team, $user);
 
+        $forming = $team->status === TeamStatus::Forming;
+
         return Inertia::render('Teams/Show', [
-            'team'    => $team,
-            'members' => $members,
-            'can'     => $can,
+            'hub'        => TeamHub::for($user, $team, 'overview'),
+            'team'       => $team,
+            'members'    => $members,
+            'can'        => $can,
+            'candidates' => $can['assignMember'] && $forming ? $this->teamService->assignableStudents($team) : [],
+            'projects'   => $can['assignProject'] && $forming ? $this->teamService->assignableProjects($team) : [],
         ]);
     }
 

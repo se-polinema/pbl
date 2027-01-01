@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\UserPresenter;
 use App\Models\Assessment;
 use App\Models\Deliverable;
@@ -25,6 +26,7 @@ class DeliverableController extends Controller
             ->get();
 
         return Inertia::render('Deliverables/Index', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'deliverables'),
             'team'       => $team->load('project'),
             'milestones' => $milestones,
             'can'        => Abilities::of(['submit' => ['create', [Deliverable::class, $team]]]),
@@ -55,6 +57,7 @@ class DeliverableController extends Controller
         );
 
         return Inertia::render('Deliverables/Show', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'deliverables'),
             'deliverable' => $deliverable,
             'team'        => $team->load('project'),
             'can'         => $can,

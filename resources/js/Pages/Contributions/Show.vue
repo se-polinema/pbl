@@ -1,9 +1,10 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
+    hub: Object,
     team: Object,
     contributions: Array,
     individualGrades: Array,
@@ -19,12 +20,9 @@ function recalculate() {
 
 <template>
     <Head :title="`Kontribusi — ${team.name}`" />
-    <AuthenticatedLayout>
-        <template #header>
-            <h2 class="text-xl font-semibold text-gray-800">Kontribusi Tim — {{ team.name }}</h2>
-        </template>
+    <TeamHubLayout :hub="hub">
 
-        <div class="py-8 max-w-5xl mx-auto px-4 space-y-6">
+        <div class="max-w-5xl space-y-6 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
 
             <div v-if="can.recalculate" class="flex justify-end">
                 <PrimaryButton :disabled="form.processing" @click="recalculate">Hitung Ulang</PrimaryButton>
@@ -91,5 +89,5 @@ function recalculate() {
                 </table>
             </div>
         </div>
-    </AuthenticatedLayout>
+    </TeamHubLayout>
 </template>

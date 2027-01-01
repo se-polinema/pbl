@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\EvidenceType;
 use App\Models\Logbook;
@@ -51,6 +52,7 @@ class LogbookController extends Controller
         UserPresenter::for($user, $team->block, $team)->on($logbooks->getCollection(), 'user');
 
         return Inertia::render('Logbook/Index', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'logbook'),
             'team'             => $team->load('project'),
             'logbooks'         => $logbooks,
             'teammateStatuses' => $teammateStatuses,
@@ -87,7 +89,11 @@ class LogbookController extends Controller
             'provider'    => 'nullable|string',
         ]);
 
-        $this->logbookService->addEvidence($logbook, $data);
+        try {
+            $this->logbookService->addEvidence($logbook, $data);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['logbook' => $e->getMessage()]);
+        }
 
         return back()->with('success', 'Evidence added.');
     }
@@ -96,7 +102,12 @@ class LogbookController extends Controller
     {
         Gate::authorize('update', $logbook);
 
-        $this->logbookService->submit($logbook);
+        try {
+            $this->logbookService->submit($logbook);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['logbook' => $e->getMessage()]);
+        }
+
         return back()->with('success', 'Logbook submitted.');
     }
 

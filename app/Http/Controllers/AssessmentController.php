@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Requests\StoreAssessmentRequest;
 use App\Http\Resources\User\UserPresenter;
 use App\Models\Assessment;
@@ -44,6 +45,7 @@ class AssessmentController extends Controller
         UserPresenter::for(auth()->user(), $team->block, $team)->on($assessments, 'evaluator');
 
         return Inertia::render('Assessments/Show', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'assessment'),
             'team'            => $team->load('project'),
             'assessments'     => $assessments,
             'integratedScore' => $integratedScore,
@@ -55,6 +57,7 @@ class AssessmentController extends Controller
         Gate::authorize('viewAny', [Assessment::class, $team]);
 
         return Inertia::render('Assessments/Attainments', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'assessment'),
             'team'             => $team->load('project'),
             'cpmkAttainments'  => $team->cpmkAttainments()->with('cpmk')->get(),
             'cplAttainments'   => $team->cplAttainments()->with('cpl')->get(),

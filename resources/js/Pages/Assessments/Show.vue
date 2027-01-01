@@ -1,8 +1,9 @@
 <template>
-  <div class="min-h-screen bg-gray-100 p-6">
+  <TeamHubLayout :hub="hub">
+  <div class="rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">Penilaian — {{ team.name }}</h1>
+        <h2 class="text-2xl font-bold text-gray-900">Penilaian</h2>
         <p class="text-sm text-gray-600 mt-1">{{ team.project?.title }}</p>
       </div>
       <div class="text-right">
@@ -36,12 +37,14 @@
       </div>
     </div>
   </div>
+  </TeamHubLayout>
 </template>
 
 <script setup>
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue'
 import { computed } from 'vue'
 
-const props = defineProps({ team: Object, assessments: Array, integratedScore: Number })
+const props = defineProps({ hub: Object,  team: Object, assessments: Array, integratedScore: Number })
 
 const groupedAssessments = computed(() => {
   const groups = {}

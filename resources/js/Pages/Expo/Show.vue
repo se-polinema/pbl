@@ -1,8 +1,9 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue';
 import { useForm, Head } from '@inertiajs/vue3';
 
 const props = defineProps({
+    hub: Object,
     team: Object,
     feedbacks: Array,
     averageRating: Number,
@@ -41,12 +42,9 @@ const submitIndustry = () => {
 
 <template>
     <Head :title="`Expo — ${team.name}`" />
-    <AuthenticatedLayout>
-        <template #header>
-            <h2 class="text-xl font-semibold text-gray-800">Expo Feedback — {{ team.name }}</h2>
-        </template>
-
-        <div class="py-8 max-w-4xl mx-auto px-4 space-y-6">
+    <TeamHubLayout :hub="hub">
+        <div class="max-w-4xl space-y-6 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
+            <h2 class="text-lg font-bold">Expo feedback</h2>
 
             <div class="bg-white rounded-lg shadow p-6 flex items-center gap-6">
                 <div class="text-center">
@@ -122,5 +120,5 @@ const submitIndustry = () => {
                 </div>
             </div>
         </div>
-    </AuthenticatedLayout>
+    </TeamHubLayout>
 </template>

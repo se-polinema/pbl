@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\MilestoneStatus;
 use App\Enums\TaskColumn;
@@ -44,6 +45,7 @@ class TaskController extends Controller
         $presenter->on($team, 'members.user');
 
         return Inertia::render('Tasks/Board', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'tasks'),
             'team'      => $team,
             'milestone' => $milestone,
             'tasks'     => $tasks,

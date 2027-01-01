@@ -37,7 +37,6 @@
     "resources/js/Pages/Deliverables/Index.vue",
     "resources/js/Pages/Deliverables/Show.vue",
     "resources/js/Pages/Expo/Show.vue",
-    "resources/js/Pages/Logbook/Index.vue",
     "resources/js/Pages/Milestones/Show.vue",
     "resources/js/Pages/Notifications/Index.vue",
     "resources/js/Pages/ObeReport/Show.vue",
@@ -61,6 +60,5 @@
     "resources/js/Pages/Tasks/Board.vue",
     "resources/js/Pages/TeachingEvaluation/Index.vue",
     "resources/js/Pages/Teams/Create.vue",
-    "resources/js/Pages/Teams/Index.vue",
-    "resources/js/Pages/Teams/Show.vue"
+    "resources/js/Pages/Teams/Index.vue"
 ]

@@ -1,9 +1,9 @@
 <template>
-  <div class="min-h-screen bg-gray-100 p-6">
+  <TeamHubLayout :hub="hub">
+  <div class="rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">{{ deliverable.title }}</h1>
-        <p class="text-sm text-gray-600 mt-1">{{ team.name }}</p>
+        <h2 class="text-2xl font-bold text-gray-900">{{ deliverable.title }}</h2>
       </div>
       <span :class="statusClass(deliverable.status)"
         class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium">
@@ -91,13 +91,15 @@
       </div>
     </div>
   </div>
+  </TeamHubLayout>
 </template>
 
 <script setup>
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue'
 import { ref } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 
-const props = defineProps({ deliverable: Object, team: Object, can: Object })
+const props = defineProps({ hub: Object,  deliverable: Object, team: Object, can: Object })
 
 const showRevisionForm = ref(false)
 const showRejectForm   = ref(false)

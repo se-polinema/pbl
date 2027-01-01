@@ -1,9 +1,10 @@
 <script setup>
 import { safeHref } from '@/lib/safeHref';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue';
 import { useForm, Head } from '@inertiajs/vue3';
 
 const props = defineProps({
+    hub: Object,
     team: Object,
     checks: Array,
     latest: Object,
@@ -31,12 +32,9 @@ const statusColors = {
 
 <template>
     <Head :title="`Originality Check — ${team.name}`" />
-    <AuthenticatedLayout>
-        <template #header>
-            <h2 class="text-xl font-semibold text-gray-800">Originality Check — {{ team.name }}</h2>
-        </template>
-
-        <div class="py-8 max-w-3xl mx-auto px-4 space-y-6">
+    <TeamHubLayout :hub="hub">
+        <div class="max-w-3xl space-y-6 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
+            <h2 class="text-lg font-bold">Originality check</h2>
 
             <div v-if="latest" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-3">Hasil Terbaru</h3>
@@ -95,5 +93,5 @@ const statusColors = {
                 </table>
             </div>
         </div>
-    </AuthenticatedLayout>
+    </TeamHubLayout>
 </template>

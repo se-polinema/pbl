@@ -21,7 +21,7 @@ return [
             'projects.index', 'projects.create', 'projects.store', 'projects.show', 'projects.follow', 'projects.unfollow',
             'teams.index', 'teams.create', 'teams.store', 'teams.show', 'teams.join', 'teams.leave',
             'teams.members.remove', 'teams.project.assign', 'teams.leadership.transfer',
-            'tasks.*', 'milestones.show', 'checklist-items.toggle', 'milestone-feedbacks.*',
+            'tasks.*', 'milestones.index', 'milestones.show', 'checklist-items.toggle', 'milestone-feedbacks.*',
             'deliverables.index', 'deliverables.store', 'deliverables.show', 'deliverables.files.show',
             'rubrics.index', 'rubrics.show', 'assessments.show', 'assessments.attainments',
             'logbooks.index', 'logbooks.store', 'logbooks.evidence', 'logbooks.submit',

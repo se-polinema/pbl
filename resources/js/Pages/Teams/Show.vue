@@ -1,238 +1,156 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, useForm, usePage, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import TeamHubLayout from '@/Layouts/TeamHubLayout.vue';
+import { Alert, Button, Combobox, DataTable, Dialog, Field, Panel, Select, Textarea } from '@/Components/ui';
+import { useConfirm } from '@/composables/useConfirm';
 
 const props = defineProps({
-    team: Object,
-    members: Array,
-    can: Object,
+    hub: { type: Object, required: true },
+    team: { type: Object, required: true },
+    members: { type: Array, required: true },
+    can: { type: Object, required: true },
+    candidates: { type: Array, default: () => [] },
+    projects: { type: Array, default: () => [] },
 });
 
-const assignMemberForm = useForm({ user_id: '' });
-const assignProjectForm = useForm({ project_id: '' });
-const transferForm = useForm({ user_id: '' });
-
+const ask = useConfirm();
 const page = usePage();
-const isMember = computed(() => props.members.some(m => m.user.id === page.props.auth?.user?.id));
+const isMember = computed(() => props.members.some((m) => m.user.id === page.props.auth?.user?.id));
+const forming = computed(() => props.team.status === 'forming');
+const full = computed(() => props.members.length >= props.team.max_members);
 
-function joinTeam() {
-    router.post(route('teams.join', props.team.id));
-}
+const addForm = useForm({ user_id: undefined });
+const projectForm = useForm({ project_id: undefined });
+const leaderForm = useForm({ user_id: undefined });
+const keep = { preserveScroll: true };
 
-function leaveTeam() {
-    if (confirm('Apakah Anda yakin ingin keluar dari tim ini?')) {
+// Refusals of join, leave and remove have no form of their own.
+const refused = computed(() => page.props.errors?.team);
+
+const join = () => router.post(route('teams.join', props.team.id), {}, keep);
+async function leave() {
+    if (await ask({ title: 'Leave this team?', message: 'You can join a team again while it is forming.', confirmLabel: 'Leave team', tone: 'danger' })) {
         router.delete(route('teams.leave', props.team.id));
     }
 }
 
-function removeMember(userId) {
-    const url = route('teams.members.remove', { team: props.team.id, user: userId });
-
-    // Past forming, the reason is required and logged.
-    if (props.team.status === 'forming') {
-        if (confirm('Hapus anggota ini dari tim?')) router.delete(url);
-        return;
-    }
-
-    const reason = prompt('Alasan mengeluarkan anggota ini:');
-    if (reason?.trim()) router.delete(url, { data: { reason } });
-}
-
-function submitAssignMember() {
-    assignMemberForm.post(route('teams.members.assign', props.team.id), {
-        onSuccess: () => assignMemberForm.reset(),
-    });
-}
-
-function submitAssignProject() {
-    assignProjectForm.post(route('teams.project.assign', props.team.id), {
-        onSuccess: () => assignProjectForm.reset(),
-    });
-}
-
-function submitTransferLeadership() {
-    if (confirm('Pindahkan kepemimpinan tim?')) {
-        transferForm.post(route('teams.leadership.transfer', props.team.id), {
-            onSuccess: () => transferForm.reset(),
-        });
+// Past forming, staff say why membership changes, and the reason is logged.
+const removing = ref(null);
+const removeForm = useForm({ reason: '' });
+const removeUrl = (member) => route('teams.members.remove', { team: props.team.id, user: member.user.id });
+async function remove(member) {
+    if (!forming.value) {
+        removeForm.reset();
+        removing.value = member;
+    } else if (await ask({ title: 'Remove this member?', message: `${member.user.name} leaves the team.`, confirmLabel: 'Remove', tone: 'danger' })) {
+        router.delete(removeUrl(member), keep);
     }
 }
+const confirmRemove = () => removeForm.delete(removeUrl(removing.value), { ...keep, onSuccess: () => { removing.value = null; } });
+
+const add = () => addForm.post(route('teams.members.assign', props.team.id), { ...keep, onSuccess: () => addForm.reset() });
+const assignProject = () => projectForm.post(route('teams.project.assign', props.team.id), { ...keep, onSuccess: () => projectForm.reset() });
+async function transfer() {
+    const next = leaderOptions.value.find((o) => o.value === leaderForm.user_id);
+    if (await ask({ title: 'Transfer leadership?', message: `${next.label} becomes the team leader.`, confirmLabel: 'Transfer' })) {
+        leaderForm.post(route('teams.leadership.transfer', props.team.id), { ...keep, onSuccess: () => leaderForm.reset() });
+    }
+}
+
+const leaderOptions = computed(() => props.members.filter((m) => m.role !== 'leader').map((m) => ({ value: m.user.id, label: m.user.name })));
+
+const columns = computed(() => [
+    { key: 'name', label: 'Name' },
+    ...(props.members.some((m) => m.user.nim) ? [{ key: 'nim', label: 'NIM' }] : []),
+    { key: 'role', label: 'Role' },
+]);
+const rows = computed(() => props.members.map((m) => ({ ...m, name: m.user.name, nim: m.user.nim ?? '', role: m.role === 'leader' ? 'Leader' : 'Member' })));
+
+const details = computed(() => [
+    ['Block', props.team.block?.name],
+    ['Project', props.hub.team.project ?? 'None yet'],
+    ['Class', props.hub.team.class ?? 'None yet'],
+    ['Code', props.team.code ?? 'None'],
+    ['Joining', props.team.join_mode === 'open' ? 'Students join themselves' : 'Lecturers assign members'],
+]);
+
+const link = 'focus-ring inline-flex items-center rounded text-accent underline-offset-2 hover:underline touch:min-h-11';
 </script>
 
 <template>
-    <Head :title="`Tim ${team.name}`" />
-    <AuthenticatedLayout>
-        <template #header>
-            <div class="flex items-center gap-3">
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">{{ team.name }}</h2>
-                <span
-                    :class="{
-                        'bg-yellow-100 text-yellow-800': team.status === 'forming',
-                        'bg-green-100 text-green-800': team.status === 'active',
-                        'bg-gray-100 text-gray-700': team.status === 'completed',
-                    }"
-                    class="rounded-full px-2 py-0.5 text-xs font-medium capitalize"
-                >
-                    {{ team.status }}
-                </span>
-            </div>
-        </template>
+    <Head :title="team.name" />
 
-        <div class="py-12">
-            <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
+    <TeamHubLayout :hub="hub">
+        <Alert v-if="refused" tone="danger" title="Not changed">{{ refused }}</Alert>
 
-                <!-- Info Card -->
-                <div class="rounded-lg bg-white p-6 shadow">
-                    <h3 class="mb-3 font-semibold text-gray-700">Informasi Tim</h3>
-                    <dl class="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                            <dt class="text-gray-500">Kelas</dt>
-                            <dd>{{ team.class_group?.name ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">Kode</dt>
-                            <dd class="font-medium">{{ team.code ?? '-' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">Mode Bergabung</dt>
-                            <dd class="font-medium">{{ team.join_mode === 'open' ? 'Terbuka' : 'Ditugaskan dosen' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">Blok PBL</dt>
-                            <dd class="font-medium">{{ team.block?.name ?? '-' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">Proyek</dt>
-                            <dd class="font-medium">{{ team.project?.title ?? '-' }}</dd>
-                        </div>
-                    </dl>
-
-                    <div class="mt-4 flex gap-2">
-                        <button
-                            v-if="can.join && !isMember"
-                            @click="joinTeam"
-                            class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
-                        >
-                            Bergabung
-                        </button>
-                        <button
-                            v-if="can.leave"
-                            @click="leaveTeam"
-                            class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
-                        >
-                            Keluar Tim
-                        </button>
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            <Panel title="About this team">
+                <dl class="space-y-1 text-sm">
+                    <div v-for="[term, value] in details" :key="term" class="flex gap-2">
+                        <dt class="w-20 shrink-0 text-muted">{{ term }}</dt>
+                        <dd class="min-w-0 break-words text-text">
+                            <Link v-if="term === 'Block' && team.block" :href="route('blocks.show', team.block.id)" :class="link">{{ value }}</Link>
+                            <Link v-else-if="term === 'Project' && team.project" :href="route('projects.show', team.project.id)" :class="link">{{ value }}</Link>
+                            <template v-else>{{ value }}</template>
+                        </dd>
                     </div>
+                </dl>
+                <div v-if="(can.join && !isMember) || can.leave" class="mt-3 flex gap-2">
+                    <Button v-if="can.join && !isMember" variant="primary" @click="join">Join team</Button>
+                    <Button v-if="can.leave" @click="leave">Leave team</Button>
                 </div>
+            </Panel>
 
-                <!-- Members -->
-                <div class="rounded-lg bg-white p-6 shadow">
-                    <h3 class="mb-3 font-semibold text-gray-700">
-                        Anggota ({{ members.length }} / {{ team.max_members }})
-                    </h3>
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b text-left text-gray-500">
-                                <th class="pb-2">Nama</th>
-                                <th class="pb-2">NIM</th>
-                                <th class="pb-2">Peran</th>
-                                <th class="pb-2">Bergabung</th>
-                                <th class="pb-2"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="m in members" :key="m.id" class="border-b last:border-0">
-                                <td class="py-2 font-medium">{{ m.user.name }}</td>
-                                <td class="py-2 text-gray-500">{{ m.user.nim ?? '-' }}</td>
-                                <td class="py-2">
-                                    <span
-                                        :class="m.role === 'leader' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'"
-                                        class="rounded-full px-2 py-0.5 text-xs font-medium capitalize"
-                                    >
-                                        {{ m.role }}
-                                    </span>
-                                </td>
-                                <td class="py-2 text-gray-500">{{ m.joined_at ? new Date(m.joined_at).toLocaleDateString('id-ID') : '-' }}</td>
-                                <td class="py-2">
-                                    <button
-                                        v-if="m.can.remove"
-                                        @click="removeMember(m.user.id)"
-                                        class="text-xs text-red-500 hover:underline"
-                                    >
-                                        Hapus
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+            <Panel :title="`Members (${members.length} of ${team.max_members})`" padding="none">
+                <DataTable label="Members" :columns="columns" :rows="rows">
+                    <template v-if="members.some((m) => m.can.remove)" #actions="{ row }">
+                        <Button v-if="row.can.remove" variant="ghost" :aria-label="`Remove ${row.name}`" @click="remove(row)">Remove</Button>
+                    </template>
+                </DataTable>
+            </Panel>
 
-                <!-- Assign Member (staff) -->
-                <div v-if="can.assignMember" class="rounded-lg bg-white p-6 shadow">
-                    <h3 class="mb-3 font-semibold text-gray-700">Tambah Anggota (Dosen)</h3>
-                    <form @submit.prevent="submitAssignMember" class="flex gap-3">
-                        <input
-                            v-model="assignMemberForm.user_id"
-                            type="number"
-                            placeholder="User ID mahasiswa"
-                            class="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                        />
-                        <button
-                            type="submit"
-                            :disabled="assignMemberForm.processing"
-                            class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-                        >
-                            Tambahkan
-                        </button>
-                    </form>
-                    <p v-if="assignMemberForm.errors.team" class="mt-1 text-xs text-red-600">{{ assignMemberForm.errors.team }}</p>
-                    <p v-if="assignMemberForm.errors.user_id" class="mt-1 text-xs text-red-600">{{ assignMemberForm.errors.user_id }}</p>
-                </div>
+            <Panel v-if="can.assignMember && forming" title="Add a member">
+                <p v-if="full" class="text-sm text-muted">This team is full.</p>
+                <p v-else-if="!candidates.length" class="text-sm text-muted">Every enrolled student of this class is in a team.</p>
+                <form v-else class="flex flex-wrap items-end gap-2" @submit.prevent="add">
+                    <Field label="Student" class="min-w-56 flex-1" :error="addForm.errors.user_id ?? addForm.errors.team">
+                        <Combobox v-model="addForm.user_id" :options="candidates" placeholder="Search name or NIM" />
+                    </Field>
+                    <Button type="submit" variant="primary" :loading="addForm.processing" :disabled="!addForm.user_id">Add member</Button>
+                </form>
+            </Panel>
 
-                <!-- Assign Project -->
-                <div v-if="can.assignProject && team.status === 'forming'" class="rounded-lg bg-white p-6 shadow">
-                    <h3 class="mb-3 font-semibold text-gray-700">Tetapkan Proyek</h3>
-                    <form @submit.prevent="submitAssignProject" class="flex gap-3">
-                        <input
-                            v-model="assignProjectForm.project_id"
-                            type="number"
-                            placeholder="Project ID"
-                            class="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                        />
-                        <button
-                            type="submit"
-                            :disabled="assignProjectForm.processing"
-                            class="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
-                        >
-                            Tetapkan
-                        </button>
-                    </form>
-                    <p v-if="assignProjectForm.errors.team" class="mt-1 text-xs text-red-600">{{ assignProjectForm.errors.team }}</p>
-                </div>
+            <Panel v-if="can.assignProject && forming" title="Assign a project">
+                <p v-if="!projects.length" class="text-sm text-muted">No approved project of this block is open.</p>
+                <form v-else class="flex flex-wrap items-end gap-2" @submit.prevent="assignProject">
+                    <Field label="Project" class="min-w-56 flex-1" :error="projectForm.errors.project_id ?? projectForm.errors.team">
+                        <Combobox v-model="projectForm.project_id" :options="projects" placeholder="Search project title" />
+                    </Field>
+                    <Button type="submit" variant="primary" :loading="projectForm.processing" :disabled="!projectForm.project_id">Assign project</Button>
+                </form>
+            </Panel>
 
-                <!-- Transfer Leadership -->
-                <div v-if="can.transferLeadership" class="rounded-lg bg-white p-6 shadow">
-                    <h3 class="mb-3 font-semibold text-gray-700">Pindah Kepemimpinan</h3>
-                    <form @submit.prevent="submitTransferLeadership" class="flex gap-3">
-                        <input
-                            v-model="transferForm.user_id"
-                            type="number"
-                            placeholder="User ID anggota baru"
-                            class="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                        />
-                        <button
-                            type="submit"
-                            :disabled="transferForm.processing"
-                            class="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
-                        >
-                            Pindahkan
-                        </button>
-                    </form>
-                    <p v-if="transferForm.errors.team" class="mt-1 text-xs text-red-600">{{ transferForm.errors.team }}</p>
-                </div>
-
-            </div>
+            <Panel v-if="can.transferLeadership && leaderOptions.length" title="Transfer leadership">
+                <form class="flex flex-wrap items-end gap-2" @submit.prevent="transfer">
+                    <Field label="New leader" class="min-w-56 flex-1" :error="leaderForm.errors.user_id ?? leaderForm.errors.team">
+                        <Select v-model="leaderForm.user_id" :options="leaderOptions" placeholder="Choose a member" />
+                    </Field>
+                    <Button type="submit" :loading="leaderForm.processing" :disabled="!leaderForm.user_id">Transfer</Button>
+                </form>
+            </Panel>
         </div>
-    </AuthenticatedLayout>
+
+        <Dialog :open="!!removing" title="Remove this member?" size="sm" @update:open="(value) => value || (removing = null)">
+            <form id="remove-member" @submit.prevent="confirmRemove">
+                <Field :label="`Why ${removing?.user.name} leaves`" :error="removeForm.errors.reason ?? removeForm.errors.team" required>
+                    <Textarea v-model="removeForm.reason" :rows="2" required />
+                </Field>
+            </form>
+            <template #footer>
+                <Button @click="removing = null">Cancel</Button>
+                <Button type="submit" form="remove-member" variant="danger" :loading="removeForm.processing" :disabled="!removeForm.reason.trim()">Remove</Button>
+            </template>
+        </Dialog>
+    </TeamHubLayout>
 </template>

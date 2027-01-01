@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TeamHub;
 use App\Http\Resources\User\UserPresenter;
 use App\Enums\ContributionScope;
 use App\Models\Contribution;
@@ -37,6 +38,7 @@ class ContributionController extends Controller
         UserPresenter::for(auth()->user(), $team->block, $team)->on($contributions, 'user');
 
         return Inertia::render('Contributions/Show', [
+            'hub' => TeamHub::for(auth()->user(), $team, 'assessment'),
             'team'             => $team->load('project'),
             'contributions'    => $contributions,
             'individualGrades' => $this->contributions->individualGrades($team, $projectGrade)
