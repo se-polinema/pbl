@@ -74,12 +74,13 @@ class AcademicDemoSeeder extends Seeder
             }
         }
 
-        // The previous term is always the other half of the academic year, whatever today is.
+        // The previous term is the semester before, whatever today is. An academic
+        // year starts with the odd semester, so only an odd term reaches back a year.
         $start = $world->startOf('running');
         $odd   = $start->month >= 7;
         $year  = $odd ? $start->year : $start->year - 1;
 
-        $world->previousTerm = $this->term($odd ? $year : $year - 1, ! $odd, $world->startOf('finished'), false);
+        $world->previousTerm = $this->term($odd ? $year - 1 : $year, ! $odd, $world->startOf('finished'), false);
         $world->currentTerm  = $this->term($year, $odd, $start, true);
     }
 
