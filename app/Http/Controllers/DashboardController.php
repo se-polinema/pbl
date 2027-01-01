@@ -4,15 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\GateStatus;
 use App\Enums\LogbookStatus;
-use App\Enums\ProposalStatus;
 use App\Enums\TaskColumn;
 use App\Models\Consultation;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\MilestoneGate;
-use App\Models\Project;
-use App\Models\ProjectProposal;
 use App\Models\Task;
+use App\Services\ApprovalQueue;
 use App\Services\ReviewQueue;
 use App\Support\Access\Scope;
 use Illuminate\Http\Request;
@@ -130,32 +128,29 @@ class DashboardController extends Controller
                 ->pluck('id');
 
             // A lecturer's figures are the Review queue's. Without a queue there is
-            // no logbook or deliverable review (PRD-16, OVS-3), only gates.
+            // no logbook or deliverable review (PRD-16, OVS-3), and only the
+            // program coordinator decides gates.
             $waiting = $user->isLecturer() ? app(ReviewQueue::class)->counts($user) : [
                 'logbooks' => 0,
                 'deliverables' => 0,
-                'gates' => MilestoneGate::whereIn('team_id', $teamIds)->where('status', GateStatus::Pending)->count(),
+                'gates' => $user->hasRole('program_coordinator')
+                    ? MilestoneGate::whereIn('team_id', $teamIds)->where('status', GateStatus::Pending)->count()
+                    : 0,
             ];
 
-            // A lecturer decides proposals only where they coordinate the block; the
-            // other proposals they can read are not theirs to act on.
-            $proposals = ProjectProposal::whereIn('status', [ProposalStatus::Submitted, ProposalStatus::UnderReview])
-                ->whereIn('project_id', Project::query()
-                    ->tap(fn ($q) => app(Scope::class)->visibleProjects($q, $user))
-                    ->select('projects.id'))
-                ->with('project.pblBlock')
-                ->get()
-                ->filter(fn (ProjectProposal $proposal) => $user->can('review', $proposal))
-                ->count();
+            // What the viewer coordinates is the Approvals list's, and nothing else.
+            $approvals = Gate::allows('approvals.viewAny') ? app(ApprovalQueue::class)->counts($user) : null;
 
             $payload += [
                 'approver' => [
                     'logbooksToVerify'     => $waiting['logbooks'],
                     'gatesToApprove'       => $waiting['gates'],
                     'deliverablesUnderReview' => $waiting['deliverables'],
-                    'proposalsToReview'    => $proposals,
-                    // For a lecturer this is the Review queue's menu badge, nothing more.
-                    'pendingActions'       => $user->isLecturer() ? $waiting['total'] : $waiting['gates'] + $proposals,
+                    'approvals'            => $approvals,
+                    'proposalsToReview'    => $approvals['proposals'] ?? 0,
+                    // The menu badge the viewer works from: the Review queue for
+                    // a lecturer, the Approvals list for a coordinator.
+                    'pendingActions'       => $user->isLecturer() ? $waiting['total'] : ($approvals['total'] ?? 0),
                     'upcomingConsultations' => Consultation::where('lecturer_id', $user->id)
                         ->where('scheduled_at', '>=', now())
                         ->orderBy('scheduled_at')

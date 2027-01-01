@@ -65,6 +65,7 @@ function authorizationMatrix(): array
 
         'blocks.lecturers.classes' => $row('PUT', fn ($w) => route('blocks.lecturers.classes', [$w->block, $w->block->blockLecturers()->firstOrFail()]), $configures, fn () => ['class_group_ids' => []]),
 
+        'approvals.index' => $get(fn () => route('approvals.index'), ['coordinator', 'otherCoordinator', 'blockCoordinator']),
         'review.index' => $get(fn () => route('review.index'), [...$bl, 'outsideLecturer']),
 
         // Class
@@ -83,6 +84,7 @@ function authorizationMatrix(): array
         'projects.store' => $post(fn () => route('projects.store'), ['admin', ...$reviewers, ...$enrolled], $projectData),
         'proposals.approve' => $post(fn ($w) => route('proposals.approve', $w->proposal), $coord),
         'proposals.reject' => $post(fn ($w) => route('proposals.reject', $w->proposal), $coord),
+        'proposals.revision' => $post(fn ($w) => route('proposals.revision', $w->proposal), $coord, fn () => ['reviewer_notes' => 'x']),
 
         // Team
         'teams.index' => $get(fn () => route('teams.index'), $roled),

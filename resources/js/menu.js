@@ -12,11 +12,13 @@ import {
     ClipboardCheck,
     NotebookPen,
     ListTodo,
+    ListChecks,
 } from '@lucide/vue';
 
 const ITEMS = {
     dashboard:     { label: 'Dashboard', short: 'Home', routeName: 'dashboard', icon: LayoutDashboard },
     review:        { label: 'Review queue', short: 'Review', routeName: 'review.index', icon: ClipboardCheck, badge: 'reviewCount' },
+    approvals:     { label: 'Approvals', routeName: 'approvals.index', icon: ListChecks, badge: 'approvalCount' },
     logbook:       { label: 'Logbook', routeName: 'my.logbook', icon: NotebookPen, match: ['my.logbook', 'logbooks.index'] },
     tasks:         { label: 'Tasks', routeName: 'my.tasks', icon: ListTodo, match: ['my.tasks', 'tasks.index'] },
     myTeam:        { label: 'My team', short: 'Team', routeName: 'my.team', icon: Users, match: ['my.team', 'teams.*', 'milestones.index'] },
@@ -33,6 +35,9 @@ function mainItems(can) {
         : can.review
             ? ['dashboard', 'review', 'blocks', 'teams', 'projects', 'notifications']
             : ['dashboard', 'blocks', 'projects', 'teams', 'notifications'];
+
+    // Those who coordinate find what waits on them right after their first pages.
+    if (can.approvals) keys.splice(keys[1] === 'review' ? 2 : 1, 0, 'approvals');
 
     return keys.map((key) => ITEMS[key]);
 }

@@ -220,6 +220,22 @@ class Scope
         });
     }
 
+    /** Restricts a pbl_blocks query to the blocks of coordinates(). */
+    public function coordinatedBlocks(Builder $query, User $user): Builder
+    {
+        return $query->where(function (Builder $scope) use ($user) {
+            $scope->whereRaw('1 = 0');
+
+            if ($user->hasRole('program_coordinator') && $user->study_program_id) {
+                $scope->orWhere('pbl_blocks.study_program_id', $user->study_program_id);
+            }
+            if ($user->isLecturer()) {
+                $scope->orWhere('pbl_blocks.coordinator_id', $user->id)
+                    ->orWhereHas('blockLecturers', fn ($l) => $l->where('user_id', $user->id)->where('is_coordinator', true));
+            }
+        });
+    }
+
     /** Restricts a pbl_blocks query to the blocks the user manages (lecturer or coordinator). */
     public function managedBlocks(Builder $query, User $user): Builder
     {

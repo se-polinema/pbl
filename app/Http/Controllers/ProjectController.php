@@ -109,4 +109,14 @@ class ProjectController extends Controller
 
         return back()->with('success', 'Proposal rejected.');
     }
+
+    public function requestRevision(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
+    {
+        // The proposer has to be told what to change.
+        $notes = $request->validate(['reviewer_notes' => 'required|string'])['reviewer_notes'];
+
+        $this->proposalService->review($proposal, $request->user(), ProposalStatus::RevisionRequested, $notes);
+
+        return back()->with('success', 'Revision requested.');
+    }
 }

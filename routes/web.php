@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DefenseController;
 use App\Http\Controllers\ExpoController;
@@ -80,6 +81,7 @@ Route::get('/_ui', function () {
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     // Staff-only areas. Registered first so /blocks/create precedes /blocks/{block}.
     Route::middleware('role:lecturer|program_coordinator|kaprodi|kajur|admin')->group(function () {
+        Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::get('/review', [ReviewQueueController::class, 'index'])->name('review.index');
         Route::get('/classes', [ClassGroupController::class, 'index'])->name('classes.index');
         Route::post('/classes', [ClassGroupController::class, 'store'])->name('classes.store');
@@ -94,6 +96,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
             ->scopeBindings()->name('blocks.enrollments.class');
         Route::post('/proposals/{proposal}/approve', [ProjectController::class, 'approve'])->name('proposals.approve');
         Route::post('/proposals/{proposal}/reject', [ProjectController::class, 'reject'])->name('proposals.reject');
+        Route::post('/proposals/{proposal}/revision', [ProjectController::class, 'requestRevision'])->name('proposals.revision');
         Route::post('/teams/{team}/members', [TeamController::class, 'assignMember'])->name('teams.members.assign');
         Route::post('/milestones/{milestone}/open', [MilestoneController::class, 'open'])->name('milestones.open');
         Route::post('/milestones/{milestone}/close', [MilestoneController::class, 'close'])->name('milestones.close');
