@@ -1,10 +1,12 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Alert, Button, Panel } from '@/Components/ui';
 
 defineProps({
     project: Object,
     can: Object,
+    revisions: { type: Array, default: () => [] },
 });
 
 const reviewForm = useForm({ reviewer_notes: '' });
@@ -46,6 +48,20 @@ function reject(proposalId) {
 
         <div class="py-12">
             <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
+
+                <Alert v-if="can.revise" tone="warning" title="A revision was requested">
+                    <p class="whitespace-pre-line break-words">{{ project.latest_proposal.reviewer_notes }}</p>
+                    <Button :as="Link" :href="route('projects.revise', project.id)" variant="primary" class="mt-2">Edit and resubmit</Button>
+                </Alert>
+
+                <Panel v-if="revisions.length" title="Revision asked for before">
+                    <ul class="space-y-2 text-sm">
+                        <li v-for="(revision, i) in revisions" :key="i">
+                            <p class="text-xs text-muted">{{ revision.date }}</p>
+                            <p class="whitespace-pre-line break-words text-text">{{ revision.notes }}</p>
+                        </li>
+                    </ul>
+                </Panel>
 
                 <!-- Project Info -->
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">

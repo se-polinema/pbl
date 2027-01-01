@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import RecentNotifications from '@/Components/Dashboard/RecentNotifications.vue';
 import StaffDashboard from '@/Components/Dashboard/StaffDashboard.vue';
@@ -14,6 +14,7 @@ defineProps({
     approver:            { type: Object, default: null },
     staff:               { type: Object, default: null },
     oversight:           { type: Object, default: null },
+    proposalsToRevise:   { type: Array,  default: () => [] },
 });
 
 const page = usePage();
@@ -31,6 +32,13 @@ const subtitle   = computed(() => [page.props.auth?.user?.name, roleLabel.value]
     <Head title="Dashboard" />
 
     <AuthenticatedLayout>
+        <div v-if="proposalsToRevise.length" class="px-4 pt-4 lg:px-6 lg:pt-6">
+            <Alert tone="warning" title="A revision was requested">
+                <p v-for="proposal in proposalsToRevise" :key="proposal.projectId">
+                    <Link :href="route('projects.revise', proposal.projectId)" class="focus-ring inline-flex items-center rounded font-semibold underline underline-offset-2 touch:min-h-11">Edit and resubmit {{ proposal.title }}</Link>
+                </p>
+            </Alert>
+        </div>
         <StudentDashboard
             v-if="isStudent"
             :student="student"

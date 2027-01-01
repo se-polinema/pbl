@@ -82,6 +82,8 @@ function authorizationMatrix(): array
         'projects.show#unapproved' => $get(fn ($w) => route('projects.show', $w->ownProposal), [...$reads, 'student']),
         'projects.create' => $get(fn ($w) => route('projects.create', ['block_id' => $w->block->id]), ['admin', ...$reviewers, ...$enrolled]),
         'projects.store' => $post(fn () => route('projects.store'), ['admin', ...$reviewers, ...$enrolled], $projectData),
+        'projects.revise' => $get(fn ($w) => route('projects.revise', $w->ownProposal), ['student'], fn ($w) => $w->proposal->update(['status' => 'revision_requested'])),
+        'projects.resubmit' => $row('PUT', fn ($w) => route('projects.resubmit', $w->ownProposal), ['student'], $projectData, fn ($w) => $w->proposal->update(['status' => 'revision_requested'])),
         'proposals.approve' => $post(fn ($w) => route('proposals.approve', $w->proposal), $coord),
         'proposals.reject' => $post(fn ($w) => route('proposals.reject', $w->proposal), $coord),
         'proposals.revision' => $post(fn ($w) => route('proposals.revision', $w->proposal), $coord, fn () => ['reviewer_notes' => 'x']),

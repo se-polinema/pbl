@@ -139,6 +139,10 @@ const errors = computed(() => Object.values(page.props.errors ?? {}));
                         <div v-if="item.type === 'proposals' && open.has(item.key)" class="mt-2 space-y-3 border-t border-border pt-3">
                             <p v-if="item.problem" class="max-w-prose whitespace-pre-line break-words text-sm text-text">{{ item.problem }}</p>
                             <p v-if="item.description" class="max-w-prose whitespace-pre-line break-words text-sm text-muted">{{ item.description }}</p>
+                            <div v-if="item.asked.length" class="max-w-prose text-sm">
+                                <p class="font-semibold text-text">Revision asked for before</p>
+                                <p v-for="(note, i) in item.asked" :key="i" class="whitespace-pre-line break-words text-muted">{{ note }}</p>
+                            </div>
                             <Link :href="item.href" :class="linkClass">Open project</Link>
                             <Field label="Note to the proposer" hint="Required to request a revision." class="max-w-xl">
                                 <Textarea v-model="notes[item.key]" autosize />

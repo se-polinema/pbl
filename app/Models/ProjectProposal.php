@@ -20,6 +20,9 @@ class ProjectProposal extends Model
         'reviewed_at', 'reviewer_notes', 'submitted_at', 'metadata',
     ];
 
+    /** Holds the revision history; pages receive it only for those it concerns. */
+    protected $hidden = ['metadata'];
+
     protected $casts = [
         'reviewed_at'  => 'datetime',
         'submitted_at' => 'datetime',

@@ -8,6 +8,7 @@ final class NotificationTypes
     private const ALIASES = [
         'consultation_scheduled' => ConsultationScheduled::class,
         'logbook_verified'       => LogbookVerified::class,
+        'proposal_decided'       => ProposalDecided::class,
     ];
 
     public static function aliasFor(string $class): string

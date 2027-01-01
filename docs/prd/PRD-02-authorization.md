@@ -77,6 +77,7 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 | | Enter brief for passive partner | - | - | P | - | - | Y | - |
 | | Approve or reject proposal (`@approve`, `@reject`) | - | - | P | - | - | - | - |
 | | Request a proposal revision (`@requestRevision`) | - | - | P | - | - | - | - |
+| | Edit and resubmit a proposal sent back (`@revise`, `@resubmit`) | own proposal | own proposal | own proposal | - | - | own proposal | - |
 | | Follow, unfollow (`ProjectFollowController`) | own | own | own | own | own | own | own |
 | **Team** | List (`TeamController@index`) | T, plus forming teams of own block in self-formed mode | BL | P | P | D | Y | PR |
 | | View (`@show`) | T | BL | P | P | D | Y | PR |

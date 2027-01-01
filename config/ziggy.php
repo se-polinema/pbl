@@ -18,7 +18,7 @@ return [
             'dashboard', 'my.*', 'semester.update', 'profile.*', 'notifications.*',
             'logout', 'verification.*', 'password.confirm', 'password.update',
             'blocks.index', 'blocks.show',
-            'projects.index', 'projects.create', 'projects.store', 'projects.show', 'projects.follow', 'projects.unfollow',
+            'projects.index', 'projects.create', 'projects.store', 'projects.show', 'projects.revise', 'projects.resubmit', 'projects.follow', 'projects.unfollow',
             'teams.index', 'teams.create', 'teams.store', 'teams.show', 'teams.join', 'teams.leave',
             'teams.members.remove', 'teams.project.assign', 'teams.leadership.transfer',
             'tasks.*', 'milestones.index', 'milestones.show', 'checklist-items.toggle', 'milestone-feedbacks.*',

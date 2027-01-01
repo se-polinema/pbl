@@ -191,6 +191,7 @@ class ApprovalQueue
             ->get([
                 'project_proposals.id', 'project_proposals.project_id', 'project_proposals.proposer_id', 'project_proposals.title',
                 'project_proposals.description', 'project_proposals.problem_statement', 'project_proposals.submitted_at',
+                'project_proposals.metadata',
                 'projects.pbl_block_id', 'users.name as proposer',
             ])
             ->map(fn ($row) => $this->item(
@@ -207,6 +208,8 @@ class ApprovalQueue
                     'date' => $this->date($row->submitted_at),
                     'description' => $row->description,
                     'problem' => $row->problem_statement,
+                    // What was asked for before this version was submitted.
+                    'asked' => array_column(json_decode($row->metadata ?? '[]', true)['revisions'] ?? [], 'notes'),
                 ],
             ))
             ->all();

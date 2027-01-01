@@ -20,6 +20,7 @@
         <div>
           <p class="text-sm font-medium text-gray-800">{{ n.data.message }}</p>
           <p class="text-xs text-gray-400 mt-1">{{ formatDate(n.created_at) }}</p>
+          <Link v-if="n.data.href" :href="n.data.href" class="focus-ring mt-1 inline-flex items-center rounded text-sm font-semibold text-accent underline-offset-2 hover:underline touch:min-h-11">Open</Link>
         </div>
         <button v-if="!n.read_at" @click="markRead(n.id)"
           class="text-xs text-blue-600 hover:underline whitespace-nowrap">Mark read</button>

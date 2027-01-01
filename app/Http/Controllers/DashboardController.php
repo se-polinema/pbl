@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\GateStatus;
 use App\Enums\LogbookStatus;
+use App\Enums\ProposalStatus;
 use App\Enums\TaskColumn;
 use App\Models\Consultation;
 use App\Models\Logbook;
 use App\Models\Milestone;
 use App\Models\MilestoneGate;
+use App\Models\ProjectProposal;
 use App\Models\Task;
 use App\Services\ApprovalQueue;
 use App\Services\ReviewQueue;
@@ -38,6 +40,15 @@ class DashboardController extends Controller
         $payload = [
             'unreadCount'          => $user->unreadNotifications()->count(),
             'recentNotifications'  => $recentNotifications,
+            // Proposals sent back to this user, whatever the term, so that they are found.
+            'proposalsToRevise'    => ProjectProposal::with('project.pblBlock')
+                ->where('proposer_id', $user->id)
+                ->where('status', ProposalStatus::RevisionRequested)
+                ->latest('reviewed_at')
+                ->get()
+                ->filter(fn (ProjectProposal $proposal) => Gate::allows('revise', $proposal))
+                ->map(fn (ProjectProposal $proposal) => ['projectId' => $proposal->project_id, 'title' => $proposal->title])
+                ->values(),
         ];
 
         // ─── Student ─────────────────────────────────────────────────────

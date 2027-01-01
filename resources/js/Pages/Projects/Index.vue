@@ -2,6 +2,7 @@
 import { paginationLabel } from '@/lib/paginationLabel';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { Button } from '@/Components/ui';
 
 defineProps({
     projects: Object,
@@ -51,9 +52,13 @@ const statusColor = {
                                         · {{ project.type }}
                                         · {{ project.sharing_mode }}
                                     </p>
+                                    <p v-if="project.can.revise" class="text-sm text-warning-text">A revision was requested.</p>
                                     <p class="text-xs text-gray-400">Proposed by {{ project.proposed_by?.name }}</p>
                                 </div>
-                                <Link :href="route('projects.show', project.id)" class="text-sm text-indigo-600 hover:text-indigo-900">View</Link>
+                                <div class="flex shrink-0 items-center gap-3">
+                                    <Button v-if="project.can.revise" :as="Link" :href="route('projects.revise', project.id)" variant="primary">Edit and resubmit</Button>
+                                    <Link :href="route('projects.show', project.id)" class="text-sm text-indigo-600 hover:text-indigo-900">View</Link>
+                                </div>
                             </li>
                         </ul>
 

@@ -64,6 +64,7 @@ Program coordinator, kaprodi, kajur, admin, block coordinator lecturer, block le
 - APR-2: It lists: proposals waiting (approve, reject or request a revision with a note, in the list); enrolled students without a team in a block that is taking proposals or running (assign to a forming team of their class with room); milestones to open (the one before is past due, or it is the first) or to close (open and past due; gates must be approved); open defense milestones without a scheduled defense; classes no lecturer's assignment reaches; and past defenses without a verdict, to follow up only (D65).
 - APR-3: The page, the menu count and the dashboard take their figures from one source.
 - APR-4: Kaprodi and kajur have no Approvals list, and "proposals to review" counts only what the viewer may decide.
+- APR-5: The proposer is notified of a decision on a proposal. When a revision is requested they reach the edit form from the notification, the dashboard and the project list; resubmitting puts the proposal back on the Approvals list with what was asked for (D73).
 
 ## Acceptance criteria
 
@@ -78,7 +79,7 @@ Program coordinator, kaprodi, kajur, admin, block coordinator lecturer, block le
 
 ## Decisions
 
-D60 to D66 and D68 to D72 in `DECISIONS.md`.
+D60 to D66 and D68 to D73 in `DECISIONS.md`.
 
 ## Open questions
 
