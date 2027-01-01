@@ -2,8 +2,17 @@
 
 namespace App\Services;
 
+use App\Enums\BlockStatus;
+use App\Enums\DeliverableStatus;
+use App\Enums\LogbookStatus;
 use App\Enums\SemesterType;
 use App\Models\AcademicTerm;
+use App\Models\Defense;
+use App\Models\Deliverable;
+use App\Models\Logbook;
+use App\Models\PblBlock;
+use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** Creating and changing academic terms (PRD-18). */
@@ -33,6 +42,67 @@ class AcademicTermService
         }
 
         $term->delete();
+    }
+
+    /**
+     * Makes this the only active term. Unfinished work of the term being left
+     * does not block it, but the admin has to say they have seen it.
+     */
+    public function activate(AcademicTerm $term, User $actor, bool $acknowledged): void
+    {
+        DB::transaction(function () use ($term, $actor, $acknowledged) {
+            $previous = AcademicTerm::where('is_active', true)->whereKeyNot($term->id)->lockForUpdate()->first();
+            $unfinished = $previous ? $this->unfinished($previous) : [];
+
+            if ($unfinished !== [] && ! $acknowledged) {
+                throw new \DomainException("{$previous->label} has unfinished work. Confirm that you want to go on.");
+            }
+
+            AcademicTerm::where('is_active', true)->whereKeyNot($term->id)->update(['is_active' => false]);
+            $term->update(['is_active' => true]);
+
+            activity()->performedOn($term)->causedBy($actor)->withProperties([
+                'previous_term_id' => $previous?->id,
+                'unfinished' => array_column($unfinished, 'count', 'label'),
+                'continued_anyway' => $unfinished !== [],
+            ])->log('academic term activated');
+        });
+    }
+
+    /**
+     * What is still open in the term, by kind. Only kinds with something in them.
+     *
+     * @return list<array{label: string, count: int, items: list<string>}>
+     */
+    public function unfinished(AcademicTerm $term): array
+    {
+        $blocks = PblBlock::where('academic_term_id', $term->id)->orderBy('name')->get(['id', 'name', 'status'])->keyBy('id');
+        $open = $blocks->reject(fn (PblBlock $block) => $block->status === BlockStatus::Completed);
+        $ofTerm = fn ($query) => $query->whereHas('team', fn ($team) => $team->whereIn('pbl_block_id', $blocks->keys()))
+            ->with('team:id,pbl_block_id')
+            ->get(['id', 'team_id']);
+        // How many per block, so that the admin knows whom to ask.
+        $perBlock = fn (Collection $rows) => $rows->countBy(fn ($row) => $blocks[$row->team->pbl_block_id]->name)
+            ->sortKeys()
+            ->map(fn (int $count, string $name) => "{$name}: {$count}")
+            ->values()
+            ->all();
+
+        $kinds = [
+            'Defenses without a verdict' => $ofTerm(Defense::whereNull('verdict')),
+            'Deliverables not graded' => $ofTerm(Deliverable::whereIn('status', [
+                DeliverableStatus::Submitted, DeliverableStatus::UnderReview, DeliverableStatus::Accepted,
+            ])->whereDoesntHave('assessments')),
+            'Logbooks waiting for review' => $ofTerm(Logbook::where('status', LogbookStatus::Submitted)),
+        ];
+
+        $unfinished = [['label' => 'Blocks not completed', 'count' => $open->count(), 'items' => $open->pluck('name')->values()->all()]];
+
+        foreach ($kinds as $label => $rows) {
+            $unfinished[] = ['label' => $label, 'count' => $rows->count(), 'items' => $perBlock($rows)];
+        }
+
+        return array_values(array_filter($unfinished, fn (array $kind) => $kind['count'] > 0));
     }
 
     public function isReferenced(AcademicTerm $term): bool

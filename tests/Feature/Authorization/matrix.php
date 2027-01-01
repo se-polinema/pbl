@@ -256,6 +256,8 @@ function authorizationMatrix(): array
         ]),
         'admin.terms.destroy' => $row('DELETE', fn ($w) => route('admin.terms.destroy', $w->term), ['admin']),
 
+        'admin.terms.activate' => $post(fn ($w) => route('admin.terms.activate', $w->term), ['admin'], fn () => ['acknowledged' => true]),
+
         // Staff accounts
         'admin.staff.index' => $get(fn () => route('admin.staff.index'), ['admin']),
         'admin.staff.store' => $post(fn () => route('admin.staff.store'), ['admin'], fn () => [

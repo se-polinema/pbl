@@ -27,4 +27,9 @@ class AcademicTermPolicy extends Policy
     {
         return $user->isAdmin();
     }
+
+    public function activate(User $user, AcademicTerm $term): bool
+    {
+        return $user->isAdmin();
+    }
 }

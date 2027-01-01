@@ -7,6 +7,7 @@ use App\Http\Requests\AcademicTermRequest;
 use App\Models\AcademicTerm;
 use App\Services\AcademicTermService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,7 +20,11 @@ class AcademicTermController extends Controller
     {
         Gate::authorize('viewAny', AcademicTerm::class);
 
+        $active = AcademicTerm::where('is_active', true)->first();
+
         return Inertia::render('Admin/Terms', [
+            // What activating another term would leave behind.
+            'unfinished' => $active ? $this->terms->unfinished($active) : [],
             'terms' => AcademicTerm::orderByDesc('start_date')->get()->map(fn (AcademicTerm $term) => [
                 'id' => $term->id,
                 'label' => $term->label,
@@ -30,6 +35,7 @@ class AcademicTermController extends Controller
                 'is_active' => $term->is_active,
                 'start_fixed' => $this->terms->startIsFixed($term),
                 'can' => [
+                    'activate' => ! $term->is_active && Gate::allows('activate', $term),
                     'update' => Gate::allows('update', $term),
                     'delete' => Gate::allows('delete', $term) && ! $term->is_active && ! $this->terms->isReferenced($term),
                 ],
@@ -49,6 +55,21 @@ class AcademicTermController extends Controller
         $this->terms->update($academicTerm, $request->validated());
 
         return back()->with('success', "{$academicTerm->label} saved.");
+    }
+
+    public function activate(Request $request, AcademicTerm $academicTerm): RedirectResponse
+    {
+        Gate::authorize('activate', $academicTerm);
+
+        $data = $request->validate(['acknowledged' => ['sometimes', 'boolean']]);
+
+        try {
+            $this->terms->activate($academicTerm, $request->user(), (bool) ($data['acknowledged'] ?? false));
+        } catch (\DomainException $e) {
+            return back()->withErrors(['term' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "{$academicTerm->label} is now the active term.");
     }
 
     public function destroy(AcademicTerm $academicTerm): RedirectResponse

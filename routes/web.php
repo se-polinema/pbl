@@ -167,6 +167,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
             Route::post('/terms', [AcademicTermController::class, 'store'])->name('admin.terms.store');
             Route::patch('/terms/{academicTerm}', [AcademicTermController::class, 'update'])->name('admin.terms.update');
             Route::delete('/terms/{academicTerm}', [AcademicTermController::class, 'destroy'])->name('admin.terms.destroy');
+            Route::post('/terms/{academicTerm}/activate', [AcademicTermController::class, 'activate'])->name('admin.terms.activate');
 
             Route::get('/staff', [StaffUserController::class, 'index'])->name('admin.staff.index');
             Route::post('/staff', [StaffUserController::class, 'store'])->name('admin.staff.store');

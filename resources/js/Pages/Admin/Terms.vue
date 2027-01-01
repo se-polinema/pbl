@@ -1,13 +1,14 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Alert, Button, DataTable, DateInput, EmptyState, Field, Input, PageHeader, Panel, Select } from '@/Components/ui';
+import { Alert, Button, DataTable, DateInput, Dialog, EmptyState, Field, Input, PageHeader, Panel, Select } from '@/Components/ui';
 import { useConfirm } from '@/composables/useConfirm';
 import { formatDate } from '@/lib/formatDate';
 
-defineProps({
+const props = defineProps({
     terms: { type: Array, required: true },
+    unfinished: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -48,6 +49,31 @@ const save = () => {
         form.patch(route('admin.terms.update', editing.value.id), options);
     } else {
         form.post(route('admin.terms.store'), options);
+    }
+};
+
+const activeTerm = computed(() => props.terms.find((term) => term.is_active));
+const activating = ref(null);
+const showUnfinished = computed({
+    get: () => activating.value !== null,
+    set: (open) => { if (!open) activating.value = null; },
+});
+
+const activate = (term, acknowledged = false) => router.post(
+    route('admin.terms.activate', term.id),
+    { acknowledged },
+    { preserveScroll: true, onFinish: () => { activating.value = null; } },
+);
+
+const askToActivate = async (term) => {
+    if (props.unfinished.length) {
+        activating.value = term;
+
+        return;
+    }
+
+    if (await ask({ title: 'Activate term', message: `Make ${term.label} the active term?`, confirmLabel: 'Activate' })) {
+        activate(term);
     }
 };
 
@@ -97,12 +123,30 @@ const remove = async (term) => {
                     <template #cell-state="{ row }">{{ row.is_active ? 'Active' : '' }}</template>
                     <template #actions="{ row }">
                         <div class="flex justify-end gap-1">
+                            <Button v-if="row.can.activate" variant="ghost" :aria-label="`Activate ${row.label}`" @click="askToActivate(row)">Activate</Button>
                             <Button v-if="row.can.update" variant="ghost" :aria-label="`Edit ${row.label}`" @click="edit(row)">Edit</Button>
                             <Button v-if="row.can.delete" variant="ghost" :aria-label="`Delete ${row.label}`" @click="remove(row)">Delete</Button>
                         </div>
                     </template>
                 </DataTable>
             </Panel>
+
+            <Dialog
+                v-model:open="showUnfinished"
+                :title="`Activate ${activating?.label ?? ''}`"
+                :description="`${activeTerm?.label ?? 'The active term'} still has unfinished work.`"
+            >
+                <dl class="space-y-3">
+                    <div v-for="kind in unfinished" :key="kind.label">
+                        <dt class="font-semibold">{{ kind.label }} ({{ kind.count }})</dt>
+                        <dd v-for="item in kind.items" :key="item" class="text-muted">{{ item }}</dd>
+                    </div>
+                </dl>
+                <template #footer>
+                    <Button @click="activating = null">Cancel</Button>
+                    <Button variant="primary" @click="activate(activating, true)">Activate anyway</Button>
+                </template>
+            </Dialog>
         </div>
     </AuthenticatedLayout>
 </template>
