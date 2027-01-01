@@ -34,6 +34,17 @@ class ClassGroupPolicy extends Policy
         return $this->create($user, $classGroup->study_program_id);
     }
 
+    public function view(User $user, ClassGroup $classGroup): bool
+    {
+        return $this->create($user, $classGroup->study_program_id);
+    }
+
+    /** Who is in a class and their status is the coordinator's work alone (PRD-17). */
+    public function manageRoster(User $user, ClassGroup $classGroup): bool
+    {
+        return $this->coordinatesAProgram($user) && $classGroup->study_program_id === $user->study_program_id;
+    }
+
     private function coordinatesAProgram(User $user): bool
     {
         return $user->hasRole('program_coordinator') && $user->study_program_id !== null;

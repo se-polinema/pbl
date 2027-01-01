@@ -22,7 +22,7 @@ class ClassGroupController extends Controller
 
         return Inertia::render('Classes/Index', [
             'classGroups' => ClassGroup::with('studyProgram:id,code,name')
-                ->withCount(['enrollments', 'teams'])
+                ->withCount(['members', 'enrollments', 'teams'])
                 ->when($termId, fn ($q) => $q->where('academic_term_id', $termId))
                 ->when(! $user->isAdmin(), fn ($q) => $q->where('study_program_id', $user->study_program_id))
                 ->orderBy('name')

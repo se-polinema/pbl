@@ -1,7 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Alert, Button, Field, Select } from '@/Components/ui';
 import LecturerClasses from '@/Components/Blocks/LecturerClasses.vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
@@ -16,6 +17,11 @@ const enrollForm = useForm({
     student_ids: [],
     class_group_id: null,
 });
+
+const page = usePage();
+const wholeClass = useForm({ class_group_id: undefined });
+const wholeClassOptions = computed(() => props.classGroups.map((c) => ({ value: c.id, label: `${c.name} (${c.members_count} on its list)` })));
+const enrollClass = () => wholeClass.post(route('blocks.enroll-class', props.block.id), { preserveScroll: true, onSuccess: () => wholeClass.reset() });
 
 const moveError = ref(null);
 function moveClass(enrollment, event) {
@@ -208,6 +214,16 @@ function submitEnroll(blockId) {
                         </div>
                         <p v-for="(message, field) in enrollForm.errors" :key="field" class="mt-2 text-xs text-red-600">{{ message }}</p>
                         <p v-if="!classGroups.length" class="mt-2 text-xs text-gray-500">This program and term have no class yet. Import students to create one, or ask the program coordinator.</p>
+                    </div>
+                    <div v-if="can.enroll && classGroups.length" class="border-b px-6 py-4">
+                        <Alert v-if="page.props.flash?.success" :key="page.props.flash.success" tone="success" class="mb-2">{{ page.props.flash.success }}</Alert>
+                        <Alert v-if="page.props.errors.enroll" tone="warning" class="mb-2">{{ page.props.errors.enroll }}</Alert>
+                        <form class="flex flex-wrap items-end gap-2" @submit.prevent="enrollClass">
+                            <Field label="Enroll a whole class" class="min-w-56" :error="wholeClass.errors.class_group_id">
+                                <Select v-model="wholeClass.class_group_id" :options="wholeClassOptions" placeholder="Choose a class" />
+                            </Field>
+                            <Button type="submit" :loading="wholeClass.processing" :disabled="!wholeClass.class_group_id">Enroll class</Button>
+                        </form>
                     </div>
                     <p v-if="moveError" role="alert" class="border-b px-6 py-2 text-sm text-red-600">{{ moveError }}</p>
                     <ul class="divide-y">

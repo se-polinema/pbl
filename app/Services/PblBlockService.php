@@ -3,15 +3,19 @@
 namespace App\Services;
 
 use App\Enums\BlockStatus;
+use App\Enums\StudentStatus;
 use App\Models\AcademicTerm;
 use App\Models\ClassGroup;
 use App\Models\Enrollment;
 use App\Models\PblBlock;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class PblBlockService
 {
+    public function __construct(private readonly ClassRosterService $roster) {}
+
     public function createWithTimeline(array $data): PblBlock
     {
         return DB::transaction(function () use ($data) {
@@ -85,7 +89,6 @@ class PblBlockService
         ]);
     }
 
-    /** A student who is already enrolled keeps their class. */
     /**
      * Students who can be added to the block by hand: those of its study
      * program, or of none yet, who are not already enrolled.
@@ -94,7 +97,7 @@ class PblBlockService
      */
     public function enrollCandidates(PblBlock $block): \Illuminate\Support\Collection
     {
-        return \App\Models\User::role('student')
+        return User::role('student')
             ->where(fn ($q) => $q->where('study_program_id', $block->study_program_id)->orWhereNull('study_program_id'))
             ->whereNotIn('id', Enrollment::where('pbl_block_id', $block->id)->select('user_id'))
             ->orderBy('name')
@@ -127,24 +130,77 @@ class PblBlockService
         }
 
         $from = $enrollment->classGroup->name;
-        $enrollment->update(['class_group_id' => $classGroup->id]);
+
+        DB::transaction(function () use ($enrollment, $classGroup) {
+            $enrollment->update(['class_group_id' => $classGroup->id]);
+            // The class list of the term, and the other blocks of the term, follow.
+            $this->roster->place($enrollment->user, $classGroup);
+        });
 
         activity()->performedOn($enrollment)
             ->withProperties(['from' => $from, 'to' => $classGroup->name])
             ->log('enrollment class changed');
     }
 
-    public function enrollStudents(PblBlock $block, array $studentIds, ClassGroup $classGroup): void
+    /**
+     * Enrolls the students in that class and puts them on its list. Who is
+     * already enrolled keeps their class; who is not active in the term, or is
+     * in a team of another block with another class, is left out.
+     *
+     * @return list<array{name: string, reason: string}> those left out
+     */
+    public function enrollStudents(PblBlock $block, array $studentIds, ClassGroup $classGroup): array
     {
         if (! $classGroup->fits($block)) {
             throw new \DomainException('Kelas tidak sesuai dengan program studi dan semester blok ini.');
         }
 
-        foreach ($studentIds as $studentId) {
-            Enrollment::firstOrCreate(
-                ['pbl_block_id' => $block->id, 'user_id' => $studentId],
-                ['class_group_id' => $classGroup->id, 'enrolled_at' => now()]
-            );
-        }
+        return DB::transaction(function () use ($block, $studentIds, $classGroup) {
+            $left = [];
+
+            foreach (User::whereKey($studentIds)->get() as $student) {
+                $enrollment = Enrollment::withTrashed()->firstOrNew(['pbl_block_id' => $block->id, 'user_id' => $student->id]);
+
+                if ($enrollment->exists && ! $enrollment->trashed()) {
+                    continue;
+                }
+
+                try {
+                    $status = $this->roster->statusOf($student, $block->academic_term_id);
+
+                    if ($status !== StudentStatus::Active) {
+                        throw new \DomainException($status->label().' in this term.');
+                    }
+
+                    $this->roster->place($student, $classGroup);
+                } catch (\DomainException $e) {
+                    $left[] = ['name' => $student->name ?? $student->nim ?? $student->id, 'reason' => $e->getMessage()];
+
+                    continue;
+                }
+
+                $enrollment->fill(['class_group_id' => $classGroup->id, 'enrolled_at' => now()]);
+                $enrollment->deleted_at = null;
+                $enrollment->save();
+            }
+
+            return $left;
+        });
+    }
+
+    /**
+     * Enrolls everyone on the list of the class who is not enrolled yet.
+     *
+     * @return array{enrolled: int, left: list<array{name: string, reason: string}>}
+     */
+    public function enrollClass(PblBlock $block, ClassGroup $classGroup): array
+    {
+        $waiting = $classGroup->members()
+            ->whereNotIn('user_id', Enrollment::where('pbl_block_id', $block->id)->select('user_id'))
+            ->pluck('user_id')
+            ->all();
+        $left = $this->enrollStudents($block, $waiting, $classGroup);
+
+        return ['enrolled' => count($waiting) - count($left), 'left' => $left];
     }
 }

@@ -21,6 +21,7 @@ const DOMAINS = {
     project: { draft: 'neutral', proposed: 'info', reviewing: 'warning', approved: 'success', rejected: 'danger', active: 'success', completed: 'neutral' },
     proposal: { draft: 'neutral', submitted: 'info', under_review: 'warning', approved: 'success', rejected: 'danger', revision_requested: 'warning' },
     revisionRequest: { open: 'warning', addressed: 'info', closed: 'neutral' },
+    student: { active: 'success', on_leave: 'warning', left: 'neutral', graduated: 'info' },
     task: { todo: 'neutral', in_progress: 'info', review: 'warning', done: 'success' },
     taskPriority: { low: 'neutral', medium: 'info', high: 'danger' },
     team: { forming: 'info', active: 'success', completed: 'neutral' },

@@ -41,24 +41,27 @@ class StudentImportController extends Controller
         ]);
 
         $import = new StudentsImport();
+        $left = [];
 
         try {
-            DB::transaction(function () use ($request, $pblBlock, $import) {
+            DB::transaction(function () use ($request, $pblBlock, $import, &$left) {
                 Excel::import($import, $request->file('file'));
 
                 // No class for a file that enrolls nobody.
                 if ($request->filled('class_name') && $import->studentIds() !== []) {
                     $classGroup = $this->blocks->classNamed($pblBlock, $request->input('class_name'));
-                    $this->blocks->enrollStudents($pblBlock, $import->studentIds(), $classGroup);
+                    $left = $this->blocks->enrollStudents($pblBlock, $import->studentIds(), $classGroup);
                 }
             });
         } catch (\Maatwebsite\Excel\Validators\ValidationException|\DomainException $e) {
             return back()->withErrors(['file' => 'File tidak valid: ' . $e->getMessage()]);
         }
 
+        // No row number: these rows were read; the enrollment was refused.
+        $notEnrolled = implode(' ', array_map(fn (array $student) => " Tidak didaftarkan: {$student['name']} ({$student['reason']})", $left));
         $rejected = $import->rejected();
         $summary  = "Import selesai: {$import->importedCount()} mahasiswa baru, {$import->skippedCount()} dilewati, "
-            .count($rejected).' ditolak.';
+            .count($rejected).' ditolak.'.$notEnrolled;
 
         return back()->with('success', $summary)->with('rejected', $rejected);
     }

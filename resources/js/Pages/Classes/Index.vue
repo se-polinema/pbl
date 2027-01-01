@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Alert, Button, DataTable, EmptyState, Field, Input, PageHeader, Panel, Select } from '@/Components/ui';
 import { useConfirm } from '@/composables/useConfirm';
@@ -35,6 +35,7 @@ const groups = computed(() => [1, 2, 3, 4, null]
 const columns = [
     { key: 'name', label: 'Class', class: 'min-w-40' },
     { key: 'program', label: 'Study program' },
+    { key: 'members_count', label: 'Students', numeric: true },
     { key: 'enrollments_count', label: 'Enrollments', numeric: true },
     { key: 'teams_count', label: 'Teams', numeric: true },
 ];
@@ -100,7 +101,7 @@ const remove = async (classGroup) => {
                             <Button type="submit" variant="primary" class="mt-6" :loading="change.processing">Save</Button>
                             <Button class="mt-6" @click="editing = null">Cancel</Button>
                         </form>
-                        <span v-else class="font-semibold">{{ row.name }}</span>
+                        <Link v-else :href="route('classes.show', row.id)" class="focus-ring inline-flex items-center rounded font-semibold text-accent underline-offset-2 hover:underline touch:min-h-11">{{ row.name }}</Link>
                     </template>
                     <template #cell-program="{ row }">{{ row.study_program?.name }}</template>
                     <template #actions="{ row }">

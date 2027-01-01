@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\User\MemberUserResource;
 use App\Http\Resources\User\UserPresenter;
 use App\Http\Requests\AssignLecturerClassesRequest;
+use App\Http\Requests\EnrollClassRequest;
 use App\Http\Requests\EnrollStudentsRequest;
 use App\Models\BlockLecturer;
 use App\Http\Requests\StoreBlockRequest;
@@ -111,7 +112,7 @@ class BlockController extends Controller
 
         return Inertia::render('Blocks/Show', [
             'block'       => $block,
-            'classGroups' => $can['enroll'] ? ClassGroup::forBlock($block)->orderBy('name')->get(['id', 'name']) : [],
+            'classGroups' => $can['enroll'] ? ClassGroup::forBlock($block)->withCount('members')->orderBy('name')->get(['id', 'name']) : [],
             'can'         => $can,
             'candidates'  => $can['enroll'] ? $this->blockService->enrollCandidates($block) : [],
         ]);
@@ -127,13 +128,29 @@ class BlockController extends Controller
     public function enroll(EnrollStudentsRequest $request, PblBlock $block): \Illuminate\Http\RedirectResponse
     {
         $validated = $request->validated();
-        $this->blockService->enrollStudents(
+        $left = $this->blockService->enrollStudents(
             $block,
             $validated['student_ids'],
             ClassGroup::findOrFail($validated['class_group_id'])
         );
 
-        return back()->with('success', count($validated['student_ids']) . ' student(s) enrolled.');
+        return $this->enrolled(count($validated['student_ids']) - count($left), $left);
+    }
+
+    public function enrollClass(EnrollClassRequest $request, PblBlock $block): \Illuminate\Http\RedirectResponse
+    {
+        $result = $this->blockService->enrollClass($block, ClassGroup::findOrFail($request->validated('class_group_id')));
+
+        return $this->enrolled($result['enrolled'], $result['left']);
+    }
+
+    /** @param list<array{name: string, reason: string}> $left */
+    private function enrolled(int $number, array $left): \Illuminate\Http\RedirectResponse
+    {
+        $response = back()->with('success', $number.' student(s) enrolled.');
+
+        return $left === [] ? $response : $response->withErrors(['enroll' => 'Left out: '.implode(' ', array_map(
+            fn (array $student) => "{$student['name']}: {$student['reason']}", $left))]);
     }
 
     public function moveClass(MoveEnrollmentClassRequest $request, PblBlock $block, Enrollment $enrollment): \Illuminate\Http\RedirectResponse

@@ -54,6 +54,7 @@ function authorizationMatrix(): array
         'blocks.store' => $post(fn () => route('blocks.store'), ['admin', 'coordinator'], $blockData),
         'blocks.show' => $get(fn ($w) => route('blocks.show', $w->block), [...$reads, ...$enrolled]),
         'blocks.enroll' => $post(fn ($w) => route('blocks.enroll', $w->block), $configures, fn ($w) => ['student_ids' => [$w->outsider->id], 'class_group_id' => $w->classGroup->id]),
+        'blocks.enroll-class' => $post(fn ($w) => route('blocks.enroll-class', $w->block), $configures, fn ($w) => ['class_group_id' => $w->classGroup->id]),
         'blocks.enrollments.class' => $row('PATCH', fn ($w) => route('blocks.enrollments.class', [$w->block, $w->block->enrollments()->firstOrFail()]), $configures, fn ($w) => ['class_group_id' => $w->classGroup->id]),
         'students.import' => $get(fn ($w) => route('students.import', $w->block), $configures),
         'students.import.post' => $post(fn ($w) => route('students.import.post', $w->block), $configures, fn () => [
@@ -75,6 +76,14 @@ function authorizationMatrix(): array
         ]),
         'classes.update' => $row('PATCH', fn ($w) => route('classes.update', $w->classGroup), ['admin', 'coordinator'], fn () => ['name' => '3D']),
         'classes.destroy' => $row('DELETE', fn ($w) => route('classes.destroy', $w->emptyClassGroup), ['admin', 'coordinator']),
+        'classes.show' => $get(fn ($w) => route('classes.show', $w->classGroup), ['admin', 'coordinator']),
+        'classes.students.store' => $post(fn ($w) => route('classes.students.store', $w->classGroup), ['coordinator'], fn ($w) => ['user_id' => $w->freeStudent->id]),
+        'classes.students.destroy' => $row('DELETE', fn ($w) => route('classes.students.destroy', [$w->emptyClassGroup, $w->outsider]), ['coordinator'], null, fn ($w) => App\Models\ClassMember::create([
+            'user_id' => $w->outsider->id, 'class_group_id' => $w->emptyClassGroup->id, 'academic_term_id' => $w->term->id,
+        ])),
+        'classes.students.status' => $row('PUT', fn ($w) => route('classes.students.status', [$w->emptyClassGroup, $w->outsider]), ['coordinator'], fn () => ['status' => 'on_leave'], fn ($w) => App\Models\ClassMember::create([
+            'user_id' => $w->outsider->id, 'class_group_id' => $w->emptyClassGroup->id, 'academic_term_id' => $w->term->id,
+        ])),
 
         // Project
         'projects.index' => $get(fn () => route('projects.index'), $roled),

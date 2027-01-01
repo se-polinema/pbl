@@ -8,7 +8,7 @@ const ENUMS = {
     defenseVerdict: 'DefenseVerdict', deliverable: 'DeliverableStatus', deliverableVersion: 'DeliverableVersionStatus',
     evidenceVerification: 'EvidenceVerificationStatus', feedback: 'FeedbackStatus', gate: 'GateStatus',
     logbook: 'LogbookStatus', milestone: 'MilestoneStatus', obeReport: 'ObeReportStatus', originality: 'OriginalityStatus',
-    project: 'ProjectStatus', proposal: 'ProposalStatus', revisionRequest: 'RevisionRequestStatus', task: 'TaskColumn',
+    project: 'ProjectStatus', proposal: 'ProposalStatus', student: 'StudentStatus', revisionRequest: 'RevisionRequestStatus', task: 'TaskColumn',
     taskPriority: 'TaskPriority', team: 'TeamStatus',
 };
 

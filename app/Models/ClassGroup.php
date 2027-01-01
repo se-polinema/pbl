@@ -72,6 +72,11 @@ class ClassGroup extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function members(): HasMany
+    {
+        return $this->hasMany(ClassMember::class);
+    }
+
     public function teams(): HasMany
     {
         return $this->hasMany(Team::class);
@@ -96,10 +101,10 @@ class ClassGroup extends Model
         return $this->belongsToMany(BlockLecturer::class, 'block_lecturer_class_groups');
     }
 
-    /** Whether enrollments or teams, removed ones included, or a lecturer's assignment refer to it. */
+    /** Whether students, enrollments or teams, removed ones included, or a lecturer's assignment refer to it. */
     public function isInUse(): bool
     {
-        return $this->enrollments()->withTrashed()->exists() || $this->teams()->withTrashed()->exists()
+        return $this->members()->exists() || $this->enrollments()->withTrashed()->exists() || $this->teams()->withTrashed()->exists()
             || $this->blockLecturers()->exists();
     }
 }

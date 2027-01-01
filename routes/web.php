@@ -12,6 +12,7 @@ use App\Http\Controllers\ObeReportController;
 use App\Http\Controllers\TeachingEvaluationController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ClassGroupController;
+use App\Http\Controllers\ClassRosterController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\PeerAssessmentController;
@@ -85,11 +86,19 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::get('/review', [ReviewQueueController::class, 'index'])->name('review.index');
         Route::get('/classes', [ClassGroupController::class, 'index'])->name('classes.index');
         Route::post('/classes', [ClassGroupController::class, 'store'])->name('classes.store');
+        Route::get('/classes/{classGroup}', [ClassRosterController::class, 'show'])->name('classes.show');
+        Route::post('/classes/{classGroup}/students', [ClassRosterController::class, 'store'])->name('classes.students.store');
+        // A user is not nested under a class by a relation, so no scoped binding.
+        Route::delete('/classes/{classGroup}/students/{user}', [ClassRosterController::class, 'destroy'])
+            ->withoutScopedBindings()->name('classes.students.destroy');
+        Route::put('/classes/{classGroup}/students/{user}/status', [ClassRosterController::class, 'status'])
+            ->withoutScopedBindings()->name('classes.students.status');
         Route::patch('/classes/{classGroup}', [ClassGroupController::class, 'update'])->name('classes.update');
         Route::delete('/classes/{classGroup}', [ClassGroupController::class, 'destroy'])->name('classes.destroy');
         Route::get('/blocks/create', [BlockController::class, 'create'])->name('blocks.create');
         Route::post('/blocks', [BlockController::class, 'store'])->name('blocks.store');
         Route::post('/blocks/{block}/enroll', [BlockController::class, 'enroll'])->name('blocks.enroll');
+        Route::post('/blocks/{block}/enroll-class', [BlockController::class, 'enrollClass'])->name('blocks.enroll-class');
         Route::put('/blocks/{block}/lecturers/{blockLecturer}/classes', [BlockController::class, 'assignClasses'])
             ->name('blocks.lecturers.classes');
         Route::patch('/blocks/{block}/enrollments/{enrollment}/class', [BlockController::class, 'moveClass'])
