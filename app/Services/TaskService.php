@@ -61,7 +61,8 @@ class TaskService
     public function update(Task $task, array $data): Task
     {
         return DB::transaction(function () use ($task, $data) {
-            if (array_key_exists('assigned_to_id', $data)) {
+            // An unchanged assignee is not checked again: they may have left the team since.
+            if (array_key_exists('assigned_to_id', $data) && $data['assigned_to_id'] !== $task->assigned_to_id) {
                 $assigneeId = $data['assigned_to_id'];
                 $this->assign($task, $assigneeId ? User::findOrFail($assigneeId) : null);
             }

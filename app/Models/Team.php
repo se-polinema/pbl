@@ -56,6 +56,12 @@ class Team extends Model
         return $this->hasMany(TeamMember::class);
     }
 
+    /** Members taken out for leave; their work stays with the team. */
+    public function formerMembers(): HasMany
+    {
+        return $this->hasMany(FormerTeamMember::class);
+    }
+
     public function activeMembers(): HasMany
     {
         return $this->hasMany(TeamMember::class);

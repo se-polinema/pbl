@@ -20,6 +20,7 @@ use App\Http\Controllers\DeliverableController;
 use App\Http\Controllers\DeliverableFileController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\MyHistoryController;
 use App\Http\Controllers\MyTeamController;
 use App\Http\Controllers\NewTermRosterController;
 use App\Http\Controllers\NotificationController;
@@ -179,6 +180,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('/my/team', [MyTeamController::class, 'team'])->name('my.team');
     Route::get('/my/logbook', [MyTeamController::class, 'logbook'])->name('my.logbook');
     Route::get('/my/tasks', [MyTeamController::class, 'tasks'])->name('my.tasks');
+    Route::get('/my/history', MyHistoryController::class)->name('my.history');
 
     // PBL Blocks
     Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');

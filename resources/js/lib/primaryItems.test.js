@@ -21,7 +21,7 @@ test('each role gets the dashboard and its own three pages', () => {
 
 test('lecturers and students have their own main menu, in order', () => {
     assert.deepEqual(main(lecturer), ['dashboard', 'review.index', 'blocks.index', 'teams.index', 'projects.index', 'notifications.index']);
-    assert.deepEqual(main(student), ['dashboard', 'my.logbook', 'my.tasks', 'my.team', 'projects.index', 'notifications.index', 'blocks.index']);
+    assert.deepEqual(main(student), ['dashboard', 'my.logbook', 'my.tasks', 'my.team', 'projects.index', 'notifications.index', 'blocks.index', 'my.history']);
     assert.deepEqual(main({}), ['dashboard', 'blocks.index', 'projects.index', 'teams.index', 'notifications.index']);
 });
 

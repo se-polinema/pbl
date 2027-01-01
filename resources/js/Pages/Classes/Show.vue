@@ -40,11 +40,12 @@ const confirmMove = () => moveForm
     .post(route('classes.students.store', moveForm.class_group_id), { ...keep, onSuccess: () => { moving.value = null; } });
 
 const changing = ref(null);
-const statusForm = useForm({ status: 'active', note: '' });
+const statusForm = useForm({ status: 'active', note: '', leaders: {} });
 const change = (student) => {
     statusForm.clearErrors();
     statusForm.status = student.status;
     statusForm.note = student.note ?? '';
+    statusForm.leaders = {};
     changing.value = student;
 };
 const saveStatus = () => statusForm.put(route('classes.students.status', [props.classGroup.id, changing.value.id]), {
@@ -57,6 +58,9 @@ const remove = async (student) => {
         router.delete(route('classes.students.destroy', [props.classGroup.id, student.id]), keep);
     }
 };
+
+// Leave takes the student out of their team and block.
+const withdraws = computed(() => ['on_leave', 'left'].includes(statusForm.status));
 
 const classOptions = computed(() => props.classes.map((c) => ({ value: c.id, label: c.name })));
 const label = (student) => student.name ?? student.nim ?? 'this student';
@@ -114,12 +118,23 @@ const label = (student) => student.name ?? student.nim ?? 'this student';
 
         <Dialog :open="!!changing" :title="changing ? `Status of ${label(changing)}` : ''" size="sm" @update:open="(value) => value || (changing = null)">
             <form id="student-status" class="space-y-3" @submit.prevent="saveStatus">
-                <Field :label="`Status in ${classGroup.term}`" :error="statusForm.errors.status" required>
+                <Field :label="`Status in ${classGroup.term}`" required>
                     <Select v-model="statusForm.status" :options="statuses" />
                 </Field>
                 <Field label="Note" :error="statusForm.errors.note">
                     <Textarea v-model="statusForm.note" :rows="2" maxlength="500" />
                 </Field>
+                <template v-if="withdraws && changing">
+                    <Alert tone="warning">
+                        Saving takes {{ label(changing) }} out of {{ changing.teams.length ? changing.teams.map((t) => t.name).join(', ') + ' and ' : '' }}the unfinished blocks of this term. Logbooks, tasks and grades already given are kept.
+                    </Alert>
+                    <template v-for="team in changing.teams" :key="team.id">
+                        <Field v-if="team.leads && team.others.length" :label="`New leader of ${team.name}`" hint="Left empty, the member who joined first leads.">
+                            <Select v-model="statusForm.leaders[team.id]" :options="team.others" />
+                        </Field>
+                    </template>
+                </template>
+                <Alert v-if="statusForm.errors.status" tone="danger">{{ statusForm.errors.status }}</Alert>
             </form>
             <template #footer>
                 <Button @click="changing = null">Cancel</Button>

@@ -18,6 +18,9 @@ class StudentStatusRequest extends FormRequest
         return [
             'status' => ['required', Rule::enum(StudentStatus::class)],
             'note' => ['nullable', 'string', 'max:500'],
+            // The new leader of a team the student leads; left out, the earliest member.
+            'leaders' => ['sometimes', 'array'],
+            'leaders.*' => ['bail', 'nullable', 'uuid', 'exists:users,id'],
         ];
     }
 }

@@ -131,7 +131,14 @@ class ReviewQueue
     private function waiting(ReviewType $type): Builder
     {
         return match ($type) {
-            ReviewType::Logbooks => Logbook::query()->where('status', LogbookStatus::Submitted),
+            ReviewType::Logbooks => Logbook::query()->where('status', LogbookStatus::Submitted)
+                // Not those of a member who left the team for leave (PRD-17).
+                ->whereNotExists(fn ($former) => $former->from('former_team_members')
+                    ->whereColumn('former_team_members.team_id', 'logbooks.team_id')
+                    ->whereColumn('former_team_members.user_id', 'logbooks.user_id')
+                    ->whereNotExists(fn ($member) => $member->from('team_members')
+                        ->whereColumn('team_members.team_id', 'logbooks.team_id')
+                        ->whereColumn('team_members.user_id', 'logbooks.user_id'))),
             ReviewType::Deliverables => Deliverable::query()->whereIn('status', self::DELIVERABLE_STATUSES),
             ReviewType::Gates => MilestoneGate::query()->where('status', GateStatus::Pending),
         };

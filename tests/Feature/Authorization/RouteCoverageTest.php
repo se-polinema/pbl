@@ -17,6 +17,8 @@ const SELF_SCOPED = [
     'dashboard', 'semester.update',
     // Redirect to the signed-in student's own team.
     'my.team', 'my.logbook', 'my.tasks',
+    // The signed-in user's own classes, teams and work.
+    'my.history',
     'profile.edit', 'profile.update', 'profile.destroy',
     'notifications.index', 'notifications.read', 'notifications.read-all',
     'projects.follow', 'projects.unfollow',

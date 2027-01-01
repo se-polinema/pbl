@@ -32,6 +32,7 @@ final class MorphMap
         'department'                => \App\Models\Department::class,
         'enrollment'                => \App\Models\Enrollment::class,
         'expo_feedback'             => \App\Models\ExpoFeedback::class,
+        'former_team_member'        => \App\Models\FormerTeamMember::class,
         'git_identity'              => \App\Models\GitIdentity::class,
         'logbook'                   => \App\Models\Logbook::class,
         'logbook_evidence'          => \App\Models\LogbookEvidence::class,

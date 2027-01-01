@@ -102,7 +102,7 @@ class TeamService
         return TeamMember::create([
             'team_id'   => $team->id,
             'user_id'   => $student->id,
-            'role'      => TeamRole::Member,
+            'role'      => $this->roleFor($team),
             'joined_at' => now(),
         ]);
     }
@@ -149,7 +149,7 @@ class TeamService
         $member = TeamMember::create([
             'team_id'   => $team->id,
             'user_id'   => $student->id,
-            'role'      => TeamRole::Member,
+            'role'      => $this->roleFor($team),
             'joined_at' => now(),
         ]);
 
@@ -216,6 +216,12 @@ class TeamService
     public function acceptsClassOf(Team $team, User $student): bool
     {
         return $team->class_group_id === null || $team->class_group_id === $this->classOf($team->pbl_block_id, $student);
+    }
+
+    /** The first to join a team that leave emptied leads it. */
+    private function roleFor(Team $team): TeamRole
+    {
+        return ! $team->members()->exists() && $team->formerMembers()->exists() ? TeamRole::Leader : TeamRole::Member;
     }
 
     private function classOf(string $blockId, User $student): ?string

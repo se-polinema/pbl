@@ -32,6 +32,8 @@ class ContributionController extends Controller
 
         $contributions = $team->contributions()
             ->where('scope', ContributionScope::Overall)
+            // A member who left for leave keeps their row, which the team page does not list.
+            ->whereIn('user_id', $team->members()->select('user_id'))
             ->when(! $seesAll, fn ($q) => $q->where('user_id', $own))
             ->with('user')
             ->get();

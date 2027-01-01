@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BlockStatus;
 use App\Enums\StudentStatus;
+use App\Enums\TeamRole;
 use App\Models\ClassGroup;
 use App\Models\ClassMember;
 use App\Models\Enrollment;
@@ -145,7 +146,7 @@ class ClassRosterService
     /**
      * The students of a class with their status in its term, by name.
      *
-     * @return list<array{id: string, name: ?string, nim: ?string, status: string, note: ?string}>
+     * @return list<array{id: string, name: ?string, nim: ?string, status: string, note: ?string, teams: list<array>}>
      */
     public function students(ClassGroup $class): array
     {
@@ -155,6 +156,14 @@ class ClassRosterService
             ->whereIn('user_id', $members->pluck('user_id'))
             ->get()
             ->keyBy('user_id');
+        // The teams that going on leave would take them out of.
+        $teams = Team::with('members.user:id,name')
+            ->whereHas('block', fn ($block) => $block
+                ->where('academic_term_id', $class->academic_term_id)
+                ->where('study_program_id', $class->study_program_id)
+                ->where('status', '!=', BlockStatus::Completed))
+            ->whereHas('members', fn ($q) => $q->whereIn('user_id', $members->pluck('user_id')))
+            ->get();
 
         return $members->sortBy('user.name')
             ->map(fn (ClassMember $member) => [
@@ -163,6 +172,18 @@ class ClassRosterService
                 'nim' => $member->user->nim,
                 'status' => ($statuses->get($member->user_id)?->status ?? StudentStatus::Active)->value,
                 'note' => $statuses->get($member->user_id)?->note,
+                'teams' => $teams->filter(fn (Team $team) => $team->members->contains('user_id', $member->user_id))
+                    ->map(fn (Team $team) => [
+                        'id' => $team->id,
+                        'name' => $team->name,
+                        'leads' => $team->members->firstWhere('user_id', $member->user_id)->role === TeamRole::Leader,
+                        'others' => $team->members->where('user_id', '!=', $member->user_id)
+                            ->map(fn (TeamMember $other) => ['value' => $other->user_id, 'label' => $other->user?->name ?? '(no name yet)'])
+                            ->values()
+                            ->all(),
+                    ])
+                    ->values()
+                    ->all(),
             ])
             ->values()
             ->all();

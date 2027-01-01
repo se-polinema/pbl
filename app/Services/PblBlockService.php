@@ -8,6 +8,7 @@ use App\Models\AcademicTerm;
 use App\Models\ClassGroup;
 use App\Models\Enrollment;
 use App\Models\PblBlock;
+use App\Models\StudentTermStatus;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -100,6 +101,10 @@ class PblBlockService
         return User::role('student')
             ->where(fn ($q) => $q->where('study_program_id', $block->study_program_id)->orWhereNull('study_program_id'))
             ->whereNotIn('id', Enrollment::where('pbl_block_id', $block->id)->select('user_id'))
+            // Nor those on leave or gone in the block's term.
+            ->whereNotIn('id', StudentTermStatus::where('academic_term_id', $block->academic_term_id)
+                ->where('status', '!=', StudentStatus::Active)
+                ->select('user_id'))
             ->orderBy('name')
             ->get(['id', 'name', 'nim'])
             ->map(fn ($user) => $user->only(['id', 'name', 'nim']))

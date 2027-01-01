@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\DB;
 /** What an uploaded class list changes in a term, and the change itself (PRD-17). */
 class RosterPlanService
 {
-    public function __construct(private readonly ClassRosterService $roster) {}
+    public function __construct(
+        private readonly ClassRosterService $roster,
+        private readonly StudentLeaveService $leave,
+    ) {}
 
     /**
      * Compares the rows with the program's lists of the term. Reads only.
@@ -38,6 +41,8 @@ class RosterPlanService
             $account = $accounts->get($row['nim']);
             $class = ClassGroup::normalizeName((string) ($row['class'] ?? ''));
             $status = StudentStatus::tryFrom((string) ($row['status'] ?? ''));
+            // Going on leave or leaving takes them out of their team, which frees the class.
+            $leaves = in_array($status, [StudentStatus::OnLeave, StudentStatus::Left], true);
             $person = ['nim' => $row['nim'], 'name' => $account?->name ?? ($row['name'] ?? '')];
 
             if ($account === null) {
@@ -74,7 +79,7 @@ class RosterPlanService
                 $changed = true;
             }
 
-            if ($class !== '' && $member !== null && $member->classGroup->name !== $class && isset($inTeam[$account->id])) {
+            if ($class !== '' && $member !== null && $member->classGroup->name !== $class && isset($inTeam[$account->id]) && ! $leaves) {
                 $plan['refused'][] = $person + ['reason' => 'In a team: remove them from it before changing class. Their status change, if any, still applies.'];
             } elseif ($class !== '' && $member?->classGroup->name !== $class) {
                 // A new student of the term comes from their class of the term before.
@@ -139,7 +144,7 @@ class RosterPlanService
 
                 // The status first: someone going on leave leaves their team, and can then change class.
                 if ($status !== null && (isset($changing[$row['nim']]) || (in_array($row['nim'], $newNims, true) && $status !== StudentStatus::Active))) {
-                    $this->roster->setStatus($student, $term->id, $status, $actor);
+                    $this->leave->setStatus($student, $program->id, $term->id, $status, $actor);
                     $done['statuses']++;
                 }
 

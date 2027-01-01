@@ -9,6 +9,7 @@ use App\Models\ClassGroup;
 use App\Models\ClassMember;
 use App\Models\User;
 use App\Services\ClassRosterService;
+use App\Services\StudentLeaveService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -64,17 +65,23 @@ class ClassRosterController extends Controller
         return back()->with('success', 'Student removed from the class.');
     }
 
-    public function status(StudentStatusRequest $request, ClassGroup $classGroup, User $user): RedirectResponse
+    public function status(StudentStatusRequest $request, ClassGroup $classGroup, User $user, StudentLeaveService $leave): RedirectResponse
     {
         abort_unless(ClassMember::where('class_group_id', $classGroup->id)->where('user_id', $user->id)->exists(), 404);
 
-        $this->roster->setStatus(
-            $user,
-            $classGroup->academic_term_id,
-            StudentStatus::from($request->validated('status')),
-            $request->user(),
-            $request->validated('note'),
-        );
+        try {
+            $leave->setStatus(
+                $user,
+                $classGroup->study_program_id,
+                $classGroup->academic_term_id,
+                StudentStatus::from($request->validated('status')),
+                $request->user(),
+                $request->validated('note'),
+                $request->validated('leaders') ?? [],
+            );
+        } catch (\DomainException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
+        }
 
         return back()->with('success', 'Status saved.');
     }

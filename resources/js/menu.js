@@ -13,6 +13,7 @@ import {
     NotebookPen,
     ListTodo,
     ListChecks,
+    History,
 } from '@lucide/vue';
 
 const ITEMS = {
@@ -22,6 +23,7 @@ const ITEMS = {
     logbook:       { label: 'Logbook', routeName: 'my.logbook', icon: NotebookPen, match: ['my.logbook', 'logbooks.index'] },
     tasks:         { label: 'Tasks', routeName: 'my.tasks', icon: ListTodo, match: ['my.tasks', 'tasks.index'] },
     myTeam:        { label: 'My team', short: 'Team', routeName: 'my.team', icon: Users, match: ['my.team', 'teams.*', 'milestones.index'] },
+    history:       { label: 'My history', routeName: 'my.history', icon: History },
     blocks:        { label: 'Blocks', routeName: 'blocks.index', icon: Boxes },
     projects:      { label: 'Projects', routeName: 'projects.index', icon: FolderKanban },
     classes:       { label: 'Classes', routeName: 'classes.index', icon: GraduationCap, can: 'manageClasses' },
@@ -36,7 +38,7 @@ function mainItems(can) {
     const coordinator = can.approvals && can.manageClasses && !can.review;
 
     const keys = can.ownTeam
-        ? ['dashboard', 'logbook', 'tasks', 'myTeam', 'projects', 'notifications', 'blocks']
+        ? ['dashboard', 'logbook', 'tasks', 'myTeam', 'projects', 'notifications', 'blocks', 'history']
         : coordinator
             ? ['dashboard', 'approvals', 'blocks', 'classes', 'teams', 'projects', 'notifications', 'moderation']
             : can.review
