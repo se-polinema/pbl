@@ -23,54 +23,54 @@ const poll = (checkId) => {
 };
 
 const statusColors = {
-    pending: 'bg-gray-100 text-gray-600',
-    processing: 'bg-yellow-100 text-yellow-700',
-    completed: 'bg-green-100 text-green-700',
-    failed: 'bg-red-100 text-red-700',
+    pending: 'bg-surface-sunken text-muted',
+    processing: 'bg-warning-subtle text-warning-text',
+    completed: 'bg-success-subtle text-success-text',
+    failed: 'bg-danger-subtle text-danger-text',
 };
 </script>
 
 <template>
     <Head :title="`Originality Check — ${team.name}`" />
     <TeamHubLayout :hub="hub">
-        <div class="max-w-3xl space-y-6 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
+        <div class="max-w-3xl space-y-6 rounded-md p-4 text-text">
             <h2 class="text-lg font-bold">Originality check</h2>
 
-            <div v-if="latest" class="bg-white rounded-lg shadow p-6">
-                <h3 class="font-semibold text-gray-700 mb-3">Hasil Terbaru</h3>
+            <div v-if="latest" class="bg-surface rounded-lg shadow p-6">
+                <h3 class="font-semibold text-text mb-3">Hasil Terbaru</h3>
                 <div class="flex items-center gap-4">
                     <span :class="statusColors[latest.status]" class="px-3 py-1 rounded-full text-sm font-medium">
                         {{ latest.status }}
                     </span>
                     <span v-if="latest.score !== null" class="text-2xl font-bold"
-                        :class="latest.score > 30 ? 'text-red-600' : latest.score > 15 ? 'text-yellow-600' : 'text-green-600'">
+                        :class="latest.score > 30 ? 'text-danger-text' : latest.score > 15 ? 'text-warning-text' : 'text-success-text'">
                         {{ latest.score }}% similarity
                     </span>
                 </div>
                 <a v-if="safeHref(latest.report_url)" :href="safeHref(latest.report_url)" target="_blank" rel="noopener noreferrer"
-                    class="mt-2 inline-block text-indigo-600 text-sm hover:underline">
+                    class="mt-2 inline-block text-accent text-sm hover:underline">
                     Lihat laporan →
                 </a>
                 <button v-if="can.submit && latest.status === 'processing'" @click="poll(latest.id)"
                     :disabled="pollForm.processing"
-                    class="mt-3 block bg-gray-100 text-gray-700 px-4 py-2 rounded text-sm hover:bg-gray-200">
+                    class="mt-3 block bg-surface-sunken text-text px-4 py-2 rounded text-sm hover:bg-border">
                     Refresh status
                 </button>
             </div>
 
-            <div v-if="can.submit" class="bg-white rounded-lg shadow p-6">
-                <h3 class="font-semibold text-gray-700 mb-4">Submit Originality Check</h3>
-                <p class="text-sm text-gray-500 mb-3">Kosongkan deliverable untuk cek keseluruhan proyek.</p>
+            <div v-if="can.submit" class="bg-surface rounded-lg shadow p-6">
+                <h3 class="font-semibold text-text mb-4">Submit Originality Check</h3>
+                <p class="text-sm text-muted mb-3">Kosongkan deliverable untuk cek keseluruhan proyek.</p>
                 <button @click="submit" :disabled="submitForm.processing"
-                    class="bg-indigo-600 text-white px-4 py-2 rounded text-sm hover:bg-indigo-700 disabled:opacity-50">
+                    class="bg-accent text-accent-contrast px-4 py-2 rounded text-sm hover:bg-accent-hover disabled:opacity-50">
                     Submit Check
                 </button>
             </div>
 
-            <div v-if="checks.length" class="bg-white rounded-lg shadow overflow-x-auto">
-                <div class="px-4 py-3 border-b font-semibold text-gray-700">Riwayat</div>
+            <div v-if="checks.length" class="bg-surface rounded-lg shadow overflow-x-auto">
+                <div class="px-4 py-3 border-b font-semibold text-text">Riwayat</div>
                 <table class="w-full text-sm">
-                    <thead class="bg-gray-50 text-gray-600 text-left">
+                    <thead class="bg-surface-sunken text-muted text-left">
                         <tr>
                             <th class="px-4 py-3">ID</th>
                             <th class="px-4 py-3">Provider</th>
@@ -79,7 +79,7 @@ const statusColors = {
                             <th class="px-4 py-3">Diperiksa</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-border">
                         <tr v-for="c in checks" :key="c.id">
                             <td class="px-4 py-3">{{ c.id }}</td>
                             <td class="px-4 py-3">{{ c.provider }}</td>
@@ -87,7 +87,7 @@ const statusColors = {
                                 <span :class="statusColors[c.status]" class="px-2 py-1 rounded-full text-xs">{{ c.status }}</span>
                             </td>
                             <td class="px-4 py-3 text-center">{{ c.score !== null ? c.score + '%' : '—' }}</td>
-                            <td class="px-4 py-3 text-gray-500 text-xs">{{ c.checked_at ?? '—' }}</td>
+                            <td class="px-4 py-3 text-muted text-xs">{{ c.checked_at ?? '—' }}</td>
                         </tr>
                     </tbody>
                 </table>

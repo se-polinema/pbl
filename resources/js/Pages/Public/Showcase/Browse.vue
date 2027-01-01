@@ -3,25 +3,25 @@
         <Head title="Browse Proyek PBL" />
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <h1 class="text-3xl font-bold text-gray-800 mb-8">Browse Proyek PBL</h1>
+            <h1 class="text-3xl font-bold text-text mb-8">Browse Proyek PBL</h1>
 
             <!-- Filters -->
-            <div class="bg-white rounded-xl border border-gray-200 p-4 mb-8 flex flex-wrap gap-4 items-end">
+            <div class="bg-surface rounded-xl border border-border p-4 mb-8 flex flex-wrap gap-4 items-end">
                 <div class="flex-1 min-w-48">
-                    <label class="block text-xs font-medium text-gray-600 mb-1">Cari</label>
+                    <label class="block text-xs font-medium text-muted mb-1">Cari</label>
                     <input
                         v-model="form.search"
                         type="text"
                         placeholder="Nama proyek..."
-                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        class="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-focus focus:border-transparent"
                         @keydown.enter="applyFilters"
                     />
                 </div>
                 <div class="min-w-36">
-                    <label class="block text-xs font-medium text-gray-600 mb-1">Program Studi</label>
+                    <label class="block text-xs font-medium text-muted mb-1">Program Studi</label>
                     <select
                         v-model="form.program_id"
-                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                        class="w-full border border-border-strong rounded-lg px-3 py-2 text-sm"
                         @change="applyFilters"
                     >
                         <option value="">Semua</option>
@@ -29,10 +29,10 @@
                     </select>
                 </div>
                 <div class="min-w-36">
-                    <label class="block text-xs font-medium text-gray-600 mb-1">Urutkan</label>
+                    <label class="block text-xs font-medium text-muted mb-1">Urutkan</label>
                     <select
                         v-model="form.sort"
-                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                        class="w-full border border-border-strong rounded-lg px-3 py-2 text-sm"
                         @change="applyFilters"
                     >
                         <option value="claps">Terpopuler</option>
@@ -42,7 +42,7 @@
                 </div>
                 <button
                     @click="applyFilters"
-                    class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700"
+                    class="bg-accent text-accent-contrast px-4 py-2 rounded-lg text-sm hover:bg-accent-hover"
                 >
                     Cari
                 </button>
@@ -54,9 +54,9 @@
                     v-for="project in projects.data"
                     :key="project.id"
                     :href="route('showcase.show', project.slug)"
-                    class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition overflow-hidden block"
+                    class="bg-surface rounded-xl shadow-sm border border-border hover:shadow-md transition overflow-hidden block"
                 >
-                    <div class="h-36 bg-gradient-to-br from-indigo-50 to-purple-50 flex items-center justify-center overflow-hidden">
+                    <div class="h-36 bg-accent-subtle flex items-center justify-center overflow-hidden">
                         <img
                             v-if="safeHref(project.showcase?.cover_image_url)"
                             :src="safeHref(project.showcase.cover_image_url)"
@@ -68,14 +68,14 @@
                     <div class="p-4">
                         <div class="flex items-center gap-2 mb-1">
                             <span v-if="project.visibility === 'featured'"
-                                class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">Unggulan</span>
-                            <span class="text-xs text-gray-400">{{ project.pbl_block?.study_program?.code }}</span>
+                                class="text-xs bg-warning-subtle text-warning-text px-2 py-0.5 rounded-full">Unggulan</span>
+                            <span class="text-xs text-muted">{{ project.pbl_block?.study_program?.code }}</span>
                         </div>
-                        <h3 class="font-semibold text-gray-800 text-sm line-clamp-2 mb-1">{{ project.title }}</h3>
-                        <p v-if="project.showcase?.tagline" class="text-xs text-gray-500 line-clamp-2">
+                        <h3 class="font-semibold text-text text-sm line-clamp-2 mb-1">{{ project.title }}</h3>
+                        <p v-if="project.showcase?.tagline" class="text-xs text-muted line-clamp-2">
                             {{ project.showcase.tagline }}
                         </p>
-                        <div class="flex gap-3 mt-3 text-xs text-gray-400">
+                        <div class="flex gap-3 mt-3 text-xs text-muted">
                             <span>👏 {{ project.showcase?.clap_count ?? 0 }}</span>
                             <span>👁 {{ project.showcase?.view_count ?? 0 }}</span>
                         </div>
@@ -83,7 +83,7 @@
                 </a>
             </div>
 
-            <div v-else class="text-center py-20 text-gray-400">
+            <div v-else class="text-center py-20 text-muted">
                 Tidak ada proyek yang ditemukan.
             </div>
 
@@ -95,7 +95,7 @@
                     :href="link.url"
                     :class="[
                         'px-3 py-1 rounded border text-sm',
-                        link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 border-gray-300 hover:bg-gray-50',
+                        link.active ? 'bg-accent text-accent-contrast border-accent' : 'text-muted border-border-strong hover:bg-surface-sunken',
                         !link.url ? 'opacity-40 pointer-events-none' : '',
                     ]">{{ paginationLabel(link.label) }}</a>
             </div>

@@ -20,11 +20,11 @@ defineProps({
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between">
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">Tim PBL</h2>
+                <h2 class="text-xl font-semibold leading-tight text-text">Tim PBL</h2>
                 <Link
                     v-if="can.create"
                     :href="route('teams.create', { block_id: createBlockId })"
-                    class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                    class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast hover:bg-accent-hover"
                 >
                     Buat Tim
                 </Link>
@@ -33,7 +33,7 @@ defineProps({
 
         <div class="py-12">
             <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                <div v-if="teams.data.length === 0" class="rounded-lg bg-white p-6 text-center text-gray-500 shadow">
+                <div v-if="teams.data.length === 0" class="rounded-lg bg-surface p-6 text-center text-muted shadow">
                     Belum ada tim.
                 </div>
 
@@ -41,18 +41,18 @@ defineProps({
                     <div
                         v-for="team in teams.data"
                         :key="team.id"
-                        class="rounded-lg bg-white p-5 shadow transition hover:shadow-md"
+                        class="rounded-lg bg-surface p-5 shadow transition hover:shadow-md"
                     >
                         <div class="flex items-start justify-between">
                             <div>
-                                <h3 class="font-semibold text-gray-900">{{ team.name }}</h3>
-                                <p v-if="team.code" class="text-xs text-gray-500">{{ team.code }}</p>
+                                <h3 class="font-semibold text-text">{{ team.name }}</h3>
+                                <p v-if="team.code" class="text-xs text-muted">{{ team.code }}</p>
                             </div>
                             <span
                                 :class="{
-                                    'bg-yellow-100 text-yellow-800': team.status === 'forming',
-                                    'bg-green-100 text-green-800': team.status === 'active',
-                                    'bg-gray-100 text-gray-700': team.status === 'completed',
+                                    'bg-warning-subtle text-warning-text': team.status === 'forming',
+                                    'bg-success-subtle text-success-text': team.status === 'active',
+                                    'bg-surface-sunken text-text': team.status === 'completed',
                                 }"
                                 class="rounded-full px-2 py-0.5 text-xs font-medium capitalize"
                             >
@@ -60,10 +60,10 @@ defineProps({
                             </span>
                         </div>
 
-                        <p v-if="team.project" class="mt-2 text-sm text-indigo-600">{{ team.project.title }}</p>
-                        <p v-else class="mt-2 text-sm text-gray-400 italic">Belum ada proyek</p>
+                        <p v-if="team.project" class="mt-2 text-sm text-accent">{{ team.project.title }}</p>
+                        <p v-else class="mt-2 text-sm text-muted italic">Belum ada proyek</p>
 
-                        <div class="mt-3 flex items-center justify-between text-xs text-gray-500">
+                        <div class="mt-3 flex items-center justify-between text-xs text-muted">
                             <span>{{ team.join_mode === 'open' ? 'Terbuka' : 'Ditugaskan dosen' }}</span>
                         </div>
 
@@ -71,14 +71,14 @@ defineProps({
                             v-if="team.can.join"
                             :disabled="joinForm.processing"
                             @click="joinForm.post(route('teams.join', team.id))"
-                            class="mt-3 block w-full text-center text-sm font-medium text-indigo-600 hover:underline disabled:opacity-50"
+                            class="mt-3 block w-full text-center text-sm font-medium text-accent hover:underline disabled:opacity-50"
                         >
                             Gabung Tim
                         </button>
                         <Link
                             v-if="team.can.view"
                             :href="route('teams.show', team.id)"
-                            class="mt-3 block text-center text-sm font-medium text-indigo-600 hover:underline"
+                            class="mt-3 block text-center text-sm font-medium text-accent hover:underline"
                         >
                             Lihat Detail →
                         </Link>
@@ -93,8 +93,8 @@ defineProps({
                         :href="link.url ?? '#'"
                         :class="[
                             'rounded px-3 py-1 text-sm',
-                            link.active ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50',
-                            !link.url ? 'cursor-default opacity-50' : '',
+                            link.active ? 'bg-accent text-accent-contrast' : 'bg-surface text-text hover:bg-surface-sunken',
+                            !link.url ? 'cursor-default !text-subtle' : '',
                         ]">{{ paginationLabel(link.label) }}</Link>
                 </div>
             </div>

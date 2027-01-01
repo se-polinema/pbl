@@ -70,15 +70,15 @@ const submitReflection = () => {
 <template>
     <Head :title="`Peer Assessment — ${milestone.label}`" />
     <TeamHubLayout :hub="hub">
-        <div class="max-w-4xl space-y-8 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
+        <div class="max-w-4xl space-y-8 rounded-md p-4 text-text">
             <h2 class="text-lg font-bold">360 assessment, {{ milestone.label }}</h2>
 
             <!-- Completion status -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="font-semibold text-gray-700 mb-3">Status Penyelesaian</h3>
+            <div class="bg-surface rounded-lg shadow p-6">
+                <h3 class="font-semibold text-text mb-3">Status Penyelesaian</h3>
                 <table class="w-full text-sm">
                     <thead>
-                        <tr class="text-left text-gray-500 border-b">
+                        <tr class="text-left text-muted border-b">
                             <th class="pb-2">Anggota</th>
                             <th class="pb-2 text-center">Peer</th>
                             <th class="pb-2 text-center">Self</th>
@@ -97,22 +97,22 @@ const submitReflection = () => {
             </div>
 
             <!-- Peer assessments per member -->
-            <div v-for="member in (can.submit ? members : [])" :key="member.id" class="bg-white rounded-lg shadow p-6">
+            <div v-for="member in (can.submit ? members : [])" :key="member.id" class="bg-surface rounded-lg shadow p-6">
                 <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-semibold text-gray-700">Nilai untuk: {{ member.name }}</h3>
-                    <span v-if="peerAlreadyGiven(member.id)" class="text-green-600 text-sm font-medium">✅ Sudah dinilai</span>
+                    <h3 class="font-semibold text-text">Nilai untuk: {{ member.name }}</h3>
+                    <span v-if="peerAlreadyGiven(member.id)" class="text-success-text text-sm font-medium">✅ Sudah dinilai</span>
                 </div>
                 <div v-if="!peerAlreadyGiven(member.id)">
                     <div v-for="(label, key) in criteriaLabels" :key="key" class="mb-3">
-                        <label class="block text-sm text-gray-600 mb-1">{{ label }}</label>
+                        <label class="block text-sm text-muted mb-1">{{ label }}</label>
                         <div class="flex gap-2">
                             <button v-for="n in [1,2,3,4]" :key="n"
                                 type="button"
                                 @click="peerForms[member.id].responses[key] = n"
                                 :class="peerForms[member.id].responses[key] === n
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'bg-gray-100 text-gray-700'"
-                                class="w-10 h-10 rounded font-medium text-sm hover:bg-indigo-500 hover:text-white transition">
+                                    ? 'bg-accent text-accent-contrast'
+                                    : 'bg-surface-sunken text-text'"
+                                class="w-10 h-10 rounded font-medium text-sm hover:bg-accent-hover hover:text-accent-contrast transition">
                                 {{ n }}
                             </button>
                         </div>
@@ -123,27 +123,27 @@ const submitReflection = () => {
                     <button type="button"
                         @click="submitPeer(member.id)"
                         :disabled="peerForms[member.id].processing"
-                        class="mt-3 bg-indigo-600 text-white px-4 py-2 rounded text-sm hover:bg-indigo-700 disabled:opacity-50">
+                        class="mt-3 bg-accent text-accent-contrast px-4 py-2 rounded text-sm hover:bg-accent-hover disabled:opacity-50">
                         Kirim Penilaian
                     </button>
                 </div>
             </div>
 
             <!-- Self assessment -->
-            <div v-if="can.submit" class="bg-white rounded-lg shadow p-6">
-                <h3 class="font-semibold text-gray-700 mb-4">Self Assessment</h3>
-                <div v-if="mySelf" class="text-green-600 text-sm">✅ Sudah disubmit (skor: {{ mySelf.total_score }})</div>
+            <div v-if="can.submit" class="bg-surface rounded-lg shadow p-6">
+                <h3 class="font-semibold text-text mb-4">Self Assessment</h3>
+                <div v-if="mySelf" class="text-success-text text-sm">✅ Sudah disubmit (skor: {{ mySelf.total_score }})</div>
                 <div v-else>
                     <div v-for="(label, key) in criteriaLabels" :key="key" class="mb-3">
-                        <label class="block text-sm text-gray-600 mb-1">{{ label }}</label>
+                        <label class="block text-sm text-muted mb-1">{{ label }}</label>
                         <div class="flex gap-2">
                             <button v-for="n in [1,2,3,4]" :key="n"
                                 type="button"
                                 @click="selfForm.responses[key] = n"
                                 :class="selfForm.responses[key] === n
-                                    ? 'bg-teal-600 text-white'
-                                    : 'bg-gray-100 text-gray-700'"
-                                class="w-10 h-10 rounded font-medium text-sm hover:bg-teal-500 hover:text-white transition">
+                                    ? 'bg-info text-accent-contrast'
+                                    : 'bg-surface-sunken text-text'"
+                                class="w-10 h-10 rounded font-medium text-sm hover:bg-info/90 hover:text-accent-contrast transition">
                                 {{ n }}
                             </button>
                         </div>
@@ -153,42 +153,42 @@ const submitReflection = () => {
                     <button type="button"
                         @click="submitSelf"
                         :disabled="selfForm.processing"
-                        class="mt-3 bg-teal-600 text-white px-4 py-2 rounded text-sm hover:bg-teal-700 disabled:opacity-50">
+                        class="mt-3 bg-info text-accent-contrast px-4 py-2 rounded text-sm hover:bg-info/90 disabled:opacity-50">
                         Kirim Self Assessment
                     </button>
                 </div>
             </div>
 
             <!-- Reflection -->
-            <div v-if="can.submit" class="bg-white rounded-lg shadow p-6">
-                <h3 class="font-semibold text-gray-700 mb-4">Refleksi Pembelajaran</h3>
-                <div v-if="myReflection" class="text-green-600 text-sm mb-2">✅ Sudah disubmit</div>
+            <div v-if="can.submit" class="bg-surface rounded-lg shadow p-6">
+                <h3 class="font-semibold text-text mb-4">Refleksi Pembelajaran</h3>
+                <div v-if="myReflection" class="text-success-text text-sm mb-2">✅ Sudah disubmit</div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-600 mb-1">Apa yang berjalan baik?</label>
+                    <label class="block text-sm font-medium text-muted mb-1">Apa yang berjalan baik?</label>
                     <textarea v-model="reflectionForm.responses.what_went_well"
                         class="w-full border rounded p-2 text-sm mb-3" rows="3" />
-                    <label class="block text-sm font-medium text-gray-600 mb-1">Apa yang perlu diperbaiki?</label>
+                    <label class="block text-sm font-medium text-muted mb-1">Apa yang perlu diperbaiki?</label>
                     <textarea v-model="reflectionForm.responses.what_to_improve"
                         class="w-full border rounded p-2 text-sm mb-3" rows="3" />
-                    <label class="block text-sm font-medium text-gray-600 mb-1">Capaian pembelajaran</label>
+                    <label class="block text-sm font-medium text-muted mb-1">Capaian pembelajaran</label>
                     <textarea v-model="reflectionForm.responses.learning_outcome"
                         class="w-full border rounded p-2 text-sm mb-3" rows="3" />
-                    <label class="block text-sm font-medium text-gray-600 mb-1">Rating keseluruhan (1–5)</label>
+                    <label class="block text-sm font-medium text-muted mb-1">Rating keseluruhan (1–5)</label>
                     <div class="flex gap-2 mb-3">
                         <button v-for="n in [1,2,3,4,5]" :key="n"
                             type="button"
                             @click="reflectionForm.responses.rating = n"
                             :class="reflectionForm.responses.rating === n
-                                ? 'bg-amber-500 text-white'
-                                : 'bg-gray-100 text-gray-700'"
-                            class="w-10 h-10 rounded font-medium text-sm hover:bg-amber-400 hover:text-white transition">
+                                ? 'bg-warning text-accent-contrast'
+                                : 'bg-surface-sunken text-text'"
+                            class="w-10 h-10 rounded font-medium text-sm hover:bg-warning/90 hover:text-accent-contrast transition">
                             {{ n }}
                         </button>
                     </div>
                     <button type="button"
                         @click="submitReflection"
                         :disabled="reflectionForm.processing"
-                        class="bg-amber-500 text-white px-4 py-2 rounded text-sm hover:bg-amber-600 disabled:opacity-50">
+                        class="bg-warning text-accent-contrast px-4 py-2 rounded text-sm hover:bg-warning/90 disabled:opacity-50">
                         Kirim Refleksi
                     </button>
                 </div>

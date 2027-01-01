@@ -27,6 +27,8 @@ export default {
 
     theme: {
         extend: {
+            // A bare `border` or `divide-y` takes the token, not the default light gray.
+            borderColor: { DEFAULT: token('border') },
             fontSize: {
                 // The smallest step never goes below 12px (PRD-06 DS-8).
                 xs: [`max(0.75rem, ${scaled(0.75)})`, { lineHeight: `max(1rem, ${scaled(1)})` }],

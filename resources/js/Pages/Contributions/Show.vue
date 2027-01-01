@@ -23,16 +23,16 @@ function recalculate() {
     <Head :title="`Kontribusi — ${team.name}`" />
     <TeamHubLayout :hub="hub">
 
-        <div class="max-w-5xl space-y-6 rounded-md bg-gray-100 p-4 text-gray-900 [color-scheme:light]">
+        <div class="max-w-5xl space-y-6 rounded-md p-4 text-text">
 
             <div v-if="can.recalculate" class="flex justify-end">
                 <PrimaryButton :disabled="form.processing" @click="recalculate">Hitung Ulang</PrimaryButton>
             </div>
 
-            <div class="bg-white rounded-lg shadow overflow-x-auto">
-                <div class="px-4 py-3 border-b font-semibold text-gray-700">Data Aktivitas Anggota</div>
+            <div class="bg-surface rounded-lg shadow overflow-x-auto">
+                <div class="px-4 py-3 border-b font-semibold text-text">Data Aktivitas Anggota</div>
                 <table class="w-full text-sm">
-                    <thead class="bg-gray-50 text-gray-600 text-left">
+                    <thead class="bg-surface-sunken text-muted text-left">
                         <tr>
                             <th class="px-4 py-3">Anggota</th>
                             <th class="px-4 py-3 text-center">Jam Logbook</th>
@@ -46,8 +46,8 @@ function recalculate() {
                             <th class="px-4 py-3 text-center">Faktor</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="c in contributions" :key="c.id" class="hover:bg-gray-50">
+                    <tbody class="divide-y divide-border">
+                        <tr v-for="c in contributions" :key="c.id" class="hover:bg-surface-sunken">
                             <td class="px-4 py-3 font-medium">{{ c.user?.name ?? '—' }}</td>
                             <td class="px-4 py-3 text-center">{{ c.logbook_hours }}</td>
                             <td class="px-4 py-3 text-center">{{ logbook[c.user_id]?.onTimeHours ?? 0 }}</td>
@@ -59,25 +59,25 @@ function recalculate() {
                             <td class="px-4 py-3 text-center">{{ c.self_score ?? '—' }}</td>
                             <td class="px-4 py-3 text-center">
                                 <span :class="{
-                                    'text-green-600': c.contribution_factor >= 1.0,
-                                    'text-yellow-600': c.contribution_factor >= 0.8 && c.contribution_factor < 1.0,
-                                    'text-red-600': c.contribution_factor < 0.8,
+                                    'text-success-text': c.contribution_factor >= 1.0,
+                                    'text-warning-text': c.contribution_factor >= 0.8 && c.contribution_factor < 1.0,
+                                    'text-danger-text': c.contribution_factor < 0.8,
                                 }" class="font-semibold">
                                     {{ parseFloat(c.contribution_factor).toFixed(2) }}
                                 </span>
                             </td>
                         </tr>
                         <tr v-if="!contributions.length">
-                            <td colspan="10" class="px-4 py-6 text-center text-gray-400">Belum ada data kontribusi.</td>
+                            <td colspan="10" class="px-4 py-6 text-center text-muted">Belum ada data kontribusi.</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div class="bg-white rounded-lg shadow overflow-x-auto">
-                <div class="px-4 py-3 border-b font-semibold text-gray-700">Nilai Individual</div>
+            <div class="bg-surface rounded-lg shadow overflow-x-auto">
+                <div class="px-4 py-3 border-b font-semibold text-text">Nilai Individual</div>
                 <table class="w-full text-sm">
-                    <thead class="bg-gray-50 text-gray-600 text-left">
+                    <thead class="bg-surface-sunken text-muted text-left">
                         <tr>
                             <th class="px-4 py-3">Anggota</th>
                             <th class="px-4 py-3 text-center">Nilai Proyek</th>
@@ -85,12 +85,12 @@ function recalculate() {
                             <th class="px-4 py-3 text-center">Nilai Individual</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="g in individualGrades" :key="g.user_id" class="hover:bg-gray-50">
+                    <tbody class="divide-y divide-border">
+                        <tr v-for="g in individualGrades" :key="g.user_id" class="hover:bg-surface-sunken">
                             <td class="px-4 py-3 font-medium">{{ g.name }}</td>
                             <td class="px-4 py-3 text-center">{{ g.project_grade }}</td>
                             <td class="px-4 py-3 text-center">{{ g.contribution_factor }}</td>
-                            <td class="px-4 py-3 text-center font-bold text-indigo-700">{{ g.individual_grade }}</td>
+                            <td class="px-4 py-3 text-center font-bold text-accent">{{ g.individual_grade }}</td>
                         </tr>
                     </tbody>
                 </table>

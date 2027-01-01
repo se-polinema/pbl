@@ -2,70 +2,70 @@
     <Head title="Audit Log" />
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold text-gray-800">Audit Log</h2>
+            <h2 class="text-xl font-semibold text-text">Audit Log</h2>
         </template>
 
         <div class="py-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
 
             <!-- Filters -->
             <form @submit.prevent="applyFilters"
-                class="bg-white rounded-xl shadow p-4 mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                class="bg-surface rounded-xl shadow p-4 mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                    <label class="text-xs text-gray-500 block mb-1">Causer ID</label>
+                    <label class="text-xs text-muted block mb-1">Causer ID</label>
                     <input v-model="form.causer_id" type="text"
-                        class="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                        class="w-full border border-border-strong rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-focus focus:outline-none"
                         placeholder="User ID" />
                 </div>
                 <div>
-                    <label class="text-xs text-gray-500 block mb-1">Tipe Model</label>
+                    <label class="text-xs text-muted block mb-1">Tipe Model</label>
                     <input v-model="form.subject_type"
-                        class="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                        class="w-full border border-border-strong rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-focus focus:outline-none"
                         placeholder="cth: Project, Team" />
                 </div>
                 <div>
-                    <label class="text-xs text-gray-500 block mb-1">Dari Tanggal</label>
+                    <label class="text-xs text-muted block mb-1">Dari Tanggal</label>
                     <input v-model="form.date_from" type="date"
-                        class="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                        class="w-full border border-border-strong rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-focus focus:outline-none" />
                 </div>
                 <div>
-                    <label class="text-xs text-gray-500 block mb-1">Sampai Tanggal</label>
+                    <label class="text-xs text-muted block mb-1">Sampai Tanggal</label>
                     <input v-model="form.date_to" type="date"
-                        class="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                        class="w-full border border-border-strong rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-focus focus:outline-none" />
                 </div>
                 <div class="col-span-2 sm:col-span-4 flex gap-2 justify-end">
                     <button type="button" @click="clearFilters"
-                        class="text-sm text-gray-500 px-3 py-1.5 border border-gray-300 rounded-md hover:bg-gray-50">
+                        class="text-sm text-muted px-3 py-1.5 border border-border-strong rounded-md hover:bg-surface-sunken">
                         Reset
                     </button>
                     <button type="submit"
-                        class="text-sm bg-indigo-600 text-white px-4 py-1.5 rounded-md hover:bg-indigo-700">
+                        class="text-sm bg-accent text-accent-contrast px-4 py-1.5 rounded-md hover:bg-accent-hover">
                         Filter
                     </button>
                 </div>
             </form>
 
             <!-- Log table -->
-            <div class="bg-white rounded-xl shadow overflow-hidden">
-                <div v-if="logs.data.length === 0" class="text-center text-gray-400 py-12 text-sm">
+            <div class="bg-surface rounded-xl shadow overflow-hidden">
+                <div v-if="logs.data.length === 0" class="text-center text-muted py-12 text-sm">
                     Tidak ada log ditemukan.
                 </div>
-                <table v-else class="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead class="bg-gray-50">
+                <table v-else class="min-w-full divide-y divide-border text-sm">
+                    <thead class="bg-surface-sunken">
                         <tr>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Waktu</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pelaku</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Model</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase">Waktu</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase">Pelaku</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase">Aksi</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase">Model</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase">ID</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="log in logs.data" :key="log.id" class="hover:bg-gray-50">
-                            <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ formatDate(log.created_at) }}</td>
-                            <td class="px-4 py-3 font-medium text-gray-800">{{ log.causer?.name ?? '—' }}</td>
-                            <td class="px-4 py-3 text-gray-700">{{ log.description }}</td>
-                            <td class="px-4 py-3 text-gray-500">{{ shortType(log.subject_type) }}</td>
-                            <td class="px-4 py-3 text-gray-400">{{ log.subject_id ?? '—' }}</td>
+                    <tbody class="divide-y divide-border">
+                        <tr v-for="log in logs.data" :key="log.id" class="hover:bg-surface-sunken">
+                            <td class="px-4 py-3 text-muted whitespace-nowrap">{{ formatDate(log.created_at) }}</td>
+                            <td class="px-4 py-3 font-medium text-text">{{ log.causer?.name ?? '—' }}</td>
+                            <td class="px-4 py-3 text-text">{{ log.description }}</td>
+                            <td class="px-4 py-3 text-muted">{{ shortType(log.subject_type) }}</td>
+                            <td class="px-4 py-3 text-muted">{{ log.subject_id ?? '—' }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -76,7 +76,7 @@
                 <Link v-for="link in logs.links" :key="link.label"
                     :href="link.url || '#'"
                     class="px-3 py-1 border rounded text-sm"
-                    :class="link.active ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-600 hover:bg-gray-50'">{{ paginationLabel(link.label) }}</Link>
+                    :class="link.active ? 'bg-accent text-accent-contrast border-accent' : 'text-muted hover:bg-surface-sunken'">{{ paginationLabel(link.label) }}</Link>
             </div>
 
         </div>

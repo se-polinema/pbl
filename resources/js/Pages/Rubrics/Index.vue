@@ -1,18 +1,18 @@
 <template>
-  <div class="min-h-screen bg-gray-100 p-6">
+  <div class="min-h-screen bg-canvas p-6">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-gray-900">Rubrik — {{ block.name }}</h1>
+      <h1 class="text-2xl font-bold text-text">Rubrik — {{ block.name }}</h1>
       <button v-if="can.create" @click="showCreateForm = !showCreateForm"
-        class="bg-indigo-600 text-white px-4 py-2 rounded text-sm hover:bg-indigo-700">
+        class="bg-accent text-accent-contrast px-4 py-2 rounded text-sm hover:bg-accent-hover">
         + Tambah Rubrik
       </button>
     </div>
 
-    <div v-if="showCreateForm" class="mb-6 bg-white rounded-lg shadow p-4">
+    <div v-if="showCreateForm" class="mb-6 bg-surface rounded-lg shadow p-4">
       <h2 class="font-semibold mb-3">Buat Rubrik Baru</h2>
       <form @submit.prevent="createRubric">
         <div class="mb-3">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Mata Kuliah</label>
+          <label class="block text-sm font-medium text-text mb-1">Mata Kuliah</label>
           <select v-model="createForm.course_id" class="w-full border rounded px-3 py-2 text-sm" required>
             <option value="">Pilih mata kuliah...</option>
             <option v-for="c in block.block_courses" :key="c.course.id" :value="c.course.id">
@@ -21,48 +21,48 @@
           </select>
         </div>
         <div class="mb-3">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nama Rubrik</label>
+          <label class="block text-sm font-medium text-text mb-1">Nama Rubrik</label>
           <input v-model="createForm.name" type="text" class="w-full border rounded px-3 py-2 text-sm" required />
         </div>
         <div class="mb-3">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Definisi (JSON)</label>
+          <label class="block text-sm font-medium text-text mb-1">Definisi (JSON)</label>
           <textarea v-model="definitionJson" rows="6" class="w-full border rounded px-3 py-2 text-sm font-mono text-xs"></textarea>
-          <p v-if="jsonError" class="text-xs text-red-600 mt-1">{{ jsonError }}</p>
-          <p v-for="(message, field) in createForm.errors" :key="field" class="text-xs text-red-600 mt-1">{{ message }}</p>
+          <p v-if="jsonError" class="text-xs text-danger-text mt-1">{{ jsonError }}</p>
+          <p v-for="(message, field) in createForm.errors" :key="field" class="text-xs text-danger-text mt-1">{{ message }}</p>
         </div>
         <button type="submit" :disabled="createForm.processing"
-          class="bg-indigo-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50">
+          class="bg-accent text-accent-contrast px-4 py-2 rounded text-sm disabled:opacity-50">
           Simpan
         </button>
       </form>
     </div>
 
-    <div class="bg-white rounded-lg shadow overflow-hidden">
-      <table class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-gray-50">
+    <div class="bg-surface rounded-lg shadow overflow-hidden">
+      <table class="min-w-full divide-y divide-border">
+        <thead class="bg-surface-sunken">
           <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama Rubrik</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mata Kuliah</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Nama Rubrik</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Mata Kuliah</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Status</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Aksi</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-200">
+        <tbody class="divide-y divide-border">
           <tr v-if="!rubrics.length">
-            <td colspan="4" class="px-6 py-4 text-sm text-gray-500 text-center">Belum ada rubrik.</td>
+            <td colspan="4" class="px-6 py-4 text-sm text-muted text-center">Belum ada rubrik.</td>
           </tr>
           <tr v-for="r in rubrics" :key="r.id">
-            <td class="px-6 py-4 font-medium text-gray-900 text-sm">{{ r.name }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ r.course?.name }}</td>
+            <td class="px-6 py-4 font-medium text-text text-sm">{{ r.name }}</td>
+            <td class="px-6 py-4 text-sm text-muted">{{ r.course?.name }}</td>
             <td class="px-6 py-4">
-              <span :class="r.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'"
+              <span :class="r.is_active ? 'bg-success-subtle text-success-text' : 'bg-surface-sunken text-muted'"
                 class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium">
                 {{ r.is_active ? 'Aktif' : 'Tidak Aktif' }}
               </span>
             </td>
             <td class="px-6 py-4">
               <Link :href="route('rubrics.show', r.id)"
-                class="text-indigo-600 hover:text-indigo-900 text-sm">Lihat</Link>
+                class="text-accent hover:text-accent-hover text-sm">Lihat</Link>
             </td>
           </tr>
         </tbody>
