@@ -16,19 +16,13 @@ class AssessmentPolicy extends Policy
             || ($this->scope->gradesReleased($block) && $this->studentMember($user, $team)));
     }
 
-    /** Without a rubric this only asks whether the user lectures in the block. */
+    /** Without a rubric this only asks whether the user lectures the team's class. */
     public function create(User $user, Team $team, ?Rubric $rubric = null): bool
     {
-        $block = $team->block;
-
-        if ($block === null) {
-            return false;
-        }
-
         if ($rubric === null) {
-            return $this->scope->isBlockLecturer($user, $block);
+            return $this->scope->teachesTeam($user, $team);
         }
 
-        return $rubric->pbl_block_id === $block->id && $this->scope->teachesCourse($user, $block, $rubric->course_id);
+        return $rubric->pbl_block_id === $team->pbl_block_id && $this->scope->teachesTeam($user, $team, $rubric->course_id);
     }
 }

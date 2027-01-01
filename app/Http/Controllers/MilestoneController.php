@@ -50,10 +50,12 @@ class MilestoneController extends Controller
             return [$team->id => $this->milestoneService->checklistProgress($milestone, $team)];
         });
 
+        // Per gate: a lecturer decides only for the teams of their classes.
+        $milestone->gates->each(fn (MilestoneGate $gate) => $gate->setAttribute('can', ['decide' => Gate::allows('decide', $gate)]));
+
         $can = [
             'open'        => Gate::allows('open', $milestone),
             'close'       => Gate::allows('close', $milestone),
-            'decideGate'  => app(Scope::class)->manages($user, $block),
             'addFeedback' => Gate::allows('addFeedback', $milestone),
         ];
 

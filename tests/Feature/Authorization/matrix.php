@@ -61,6 +61,8 @@ function authorizationMatrix(): array
             'academic_term_id' => App\Models\AcademicTerm::factory()->create()->id,
         ]),
 
+        'blocks.lecturers.classes' => $row('PUT', fn ($w) => route('blocks.lecturers.classes', [$w->block, $w->block->blockLecturers()->firstOrFail()]), $blockSetup, fn () => ['class_group_ids' => []]),
+
         // Class
         'classes.index' => $get(fn () => route('classes.index'), ['admin', 'coordinator', 'otherCoordinator']),
         'classes.store' => $post(fn () => route('classes.store'), ['admin', 'coordinator'], fn ($w) => [

@@ -23,16 +23,20 @@ class ReportController extends Controller
         $pblBlock->load(['studyProgram', 'academicTerm', 'teams']);
         $report = ObeReport::where('pbl_block_id', $pblBlock->id)->first();
 
-        // Every team is of this block, so one team answers for all.
-        $team = $pblBlock->teams->first()?->setRelation('block', $pblBlock->withoutRelations());
+        // A lecturer exports the logbooks of their own classes only.
+        $block = $pblBlock->withoutRelations();
+        $exportable = $pblBlock->teams
+            ->filter(fn (Team $team) => Gate::allows('report.logbook', $team->setRelation('block', $block)))
+            ->map(fn (Team $team) => $team->only(['id', 'name']))
+            ->values();
 
         return Inertia::render('Reports/Index', [
             'block'     => $pblBlock,
             'obeReport' => app(ObeReportService::class)->visibleTo($report, $pblBlock, $request->user()),
-            'teams'     => $pblBlock->teams,
+            'teams'     => $exportable,
             'can'       => [
                 'grades'  => Gate::allows('report.grades', $pblBlock),
-                'logbook' => $team !== null && Gate::allows('report.logbook', $team),
+                'logbook' => $exportable->isNotEmpty(),
             ],
         ]);
     }

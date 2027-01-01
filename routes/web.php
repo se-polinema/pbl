@@ -85,6 +85,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::get('/blocks/create', [BlockController::class, 'create'])->name('blocks.create');
         Route::post('/blocks', [BlockController::class, 'store'])->name('blocks.store');
         Route::post('/blocks/{block}/enroll', [BlockController::class, 'enroll'])->name('blocks.enroll');
+        Route::put('/blocks/{block}/lecturers/{blockLecturer}/classes', [BlockController::class, 'assignClasses'])
+            ->name('blocks.lecturers.classes');
         Route::patch('/blocks/{block}/enrollments/{enrollment}/class', [BlockController::class, 'moveClass'])
             ->scopeBindings()->name('blocks.enrollments.class');
         Route::post('/proposals/{proposal}/approve', [ProjectController::class, 'approve'])->name('proposals.approve');

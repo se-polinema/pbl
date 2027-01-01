@@ -9,8 +9,6 @@ class MilestoneGatePolicy extends Policy
 {
     public function decide(User $user, MilestoneGate $gate): bool
     {
-        $block = $gate->milestone?->pblBlock;
-
-        return $block !== null && $this->scope->manages($user, $block);
+        return $gate->team !== null && $this->scope->decidesGates($user, $gate->team);
     }
 }

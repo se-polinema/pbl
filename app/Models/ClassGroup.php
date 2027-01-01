@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -64,9 +65,15 @@ class ClassGroup extends Model
             ->where('academic_term_id', $block->academic_term_id);
     }
 
-    /** Whether enrollments or teams, removed ones included, refer to it. */
+    public function blockLecturers(): BelongsToMany
+    {
+        return $this->belongsToMany(BlockLecturer::class, 'block_lecturer_class_groups');
+    }
+
+    /** Whether enrollments or teams, removed ones included, or a lecturer's assignment refer to it. */
     public function isInUse(): bool
     {
-        return $this->enrollments()->withTrashed()->exists() || $this->teams()->withTrashed()->exists();
+        return $this->enrollments()->withTrashed()->exists() || $this->teams()->withTrashed()->exists()
+            || $this->blockLecturers()->exists();
     }
 }

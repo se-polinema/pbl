@@ -52,7 +52,7 @@
             </td>
             <td class="py-2 text-gray-500">{{ gateFor(team)?.approved_by?.name || '—' }}</td>
             <td class="py-2">
-              <div v-if="can.decideGate && gateFor(team)" class="flex gap-2">
+              <div v-if="gateFor(team)?.can?.decide" class="flex gap-2">
                 <button
                   @click="approveGate(gateFor(team))"
                   class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200"

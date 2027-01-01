@@ -40,6 +40,11 @@ class BlockPolicy extends Policy
         return $this->configures($user, $block);
     }
 
+    public function assignClasses(User $user, PblBlock $block): bool
+    {
+        return $this->configures($user, $block);
+    }
+
     public function import(User $user, PblBlock $block): bool
     {
         return $this->configures($user, $block);

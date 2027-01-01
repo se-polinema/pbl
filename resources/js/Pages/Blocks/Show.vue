@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import LecturerClasses from '@/Components/Blocks/LecturerClasses.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -129,7 +130,7 @@ function submitEnroll(blockId) {
                         </ul>
                     </div>
 
-                    <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                    <div class="rounded-md border border-border bg-surface text-text">
                         <div class="border-b px-6 py-4">
                             <h3 class="font-medium">Lecturers</h3>
                         </div>
@@ -138,6 +139,7 @@ function submitEnroll(blockId) {
                                 {{ bl.user?.name }}
                                 <span class="ml-2 text-gray-500">{{ bl.course?.code }}</span>
                                 <span v-if="bl.is_coordinator" class="ml-2 rounded bg-indigo-100 px-1 text-xs text-indigo-700">coord</span>
+                                <LecturerClasses :block-id="block.id" :assignment="bl" :class-groups="classGroups" :editable="can.assignClasses" />
                             </li>
                         </ul>
                     </div>

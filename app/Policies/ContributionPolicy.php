@@ -22,7 +22,7 @@ class ContributionPolicy extends Policy
      */
     public function viewAll(User $user, Team $team): bool
     {
-        return $team->block !== null && ($user->isAdmin() || $this->teaches($user, $team->block));
+        return $team->block !== null && ($user->isAdmin() || $this->scope->teachesTeam($user, $team));
     }
 
     public function recalculate(User $user, Team $team): bool

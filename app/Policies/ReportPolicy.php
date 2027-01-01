@@ -26,6 +26,6 @@ class ReportPolicy extends Policy
     /** The export carries logbook text (OVS-1). */
     public function logbook(User $user, Team $team): bool
     {
-        return $this->teaches($user, $team->block);
+        return $this->scope->teachesTeam($user, $team);
     }
 }

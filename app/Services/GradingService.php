@@ -44,8 +44,8 @@ class GradingService
     ): Assessment {
         $scope = app(Scope::class);
 
-        if ($rubric->pbl_block_id !== $team->pbl_block_id || ! $scope->teachesCourse($evaluator, $team->block, $rubric->course_id)) {
-            throw new \DomainException('Only the lecturer of the rubric\'s course in this block can grade with it.');
+        if ($rubric->pbl_block_id !== $team->pbl_block_id || ! $scope->teachesTeam($evaluator, $team, $rubric->course_id)) {
+            throw new \DomainException('Only a lecturer of the rubric\'s course for the team\'s class can grade with it.');
         }
 
         if ($deliverable->team_id !== $team->id) {

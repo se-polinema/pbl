@@ -63,7 +63,7 @@ class MilestoneService
 
     public function approveGate(MilestoneGate $gate, User $approver, ?string $notes = null): MilestoneGate
     {
-        if (!app(Scope::class)->manages($approver, $gate->milestone->pblBlock)) {
+        if (!app(Scope::class)->decidesGates($approver, $gate->team)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menyetujui gate milestone.');
         }
 
@@ -79,7 +79,7 @@ class MilestoneService
 
     public function rejectGate(MilestoneGate $gate, User $approver, ?string $notes = null): MilestoneGate
     {
-        if (!app(Scope::class)->manages($approver, $gate->milestone->pblBlock)) {
+        if (!app(Scope::class)->decidesGates($approver, $gate->team)) {
             throw new \DomainException('Hanya dosen atau koordinator yang dapat menolak gate milestone.');
         }
 

@@ -16,6 +16,7 @@ use App\Models\Team;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The scope rules of PRD-02 (AUTH-9 to AUTH-14), in one place for policies,
@@ -116,6 +117,47 @@ class Scope
         return $this->isBlockLecturer($user, $block) || $this->isBlockCoordinator($user, $block);
     }
 
+    /**
+     * Whether the user reviews this team's work as a lecturer: its logbooks,
+     * deliverables, gates and individual results. The block's coordinator
+     * lecturer and a lecturer without chosen classes have every class; a team
+     * without a class belongs to all of them. With a course, the assignment for
+     * that course must be the one that reaches the class.
+     */
+    public function teachesTeam(User $user, Team $team, ?string $courseId = null): bool
+    {
+        $block = $team->block;
+
+        if ($block === null || ! $user->isLecturer() || ($courseId !== null && ! $this->teachesCourse($user, $block, $courseId))) {
+            return false;
+        }
+
+        if ($this->isBlockCoordinator($user, $block)) {
+            return true;
+        }
+
+        return $this->assignments($user, $block)
+            ->when($courseId, fn ($assignments) => $assignments->where('course_id', $courseId))
+            ->contains(fn (BlockLecturer $assignment) => $team->class_group_id === null
+                || $assignment->classGroups->isEmpty()
+                || $assignment->classGroups->contains('id', $team->class_group_id));
+    }
+
+    /** Gates are decided by the team's lecturers and by those who coordinate the block. */
+    public function decidesGates(User $user, Team $team): bool
+    {
+        return $team->block !== null && ($this->coordinates($user, $team->block) || $this->teachesTeam($user, $team));
+    }
+
+    /** @return Collection<int, BlockLecturer> */
+    private function assignments(User $user, PblBlock $block): Collection
+    {
+        return $this->memo("assignments:{$user->id}:{$block->id}", fn () => BlockLecturer::with('classGroups:id')
+            ->where('pbl_block_id', $block->id)
+            ->where('user_id', $user->id)
+            ->get());
+    }
+
     /** Lecturers and coordinators, the program coordinator included: those who manage team work. */
     public function manages(User $user, PblBlock $block): bool
     {
@@ -135,6 +177,28 @@ class Scope
     }
 
     // ── List queries ────────────────────────────────────────────────────────
+
+    /** Restricts a teams query to the teams of teachesTeam(). */
+    public function reviewableTeams(Builder $query, User $user): Builder
+    {
+        if (! $user->isLecturer()) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereHas('block')->where(function (Builder $scope) use ($user) {
+            $scope->whereHas('block', fn ($block) => $block->where('coordinator_id', $user->id))
+                ->orWhereExists(fn ($assignment) => $assignment->from('block_lecturers')
+                    ->whereColumn('block_lecturers.pbl_block_id', 'teams.pbl_block_id')
+                    ->where('block_lecturers.user_id', $user->id)
+                    ->where(fn ($reach) => $reach->where('block_lecturers.is_coordinator', true)
+                        ->orWhereNull('teams.class_group_id')
+                        ->orWhereNotExists(fn ($chosen) => $chosen->from('block_lecturer_class_groups')
+                            ->whereColumn('block_lecturer_id', 'block_lecturers.id'))
+                        ->orWhereExists(fn ($chosen) => $chosen->from('block_lecturer_class_groups')
+                            ->whereColumn('block_lecturer_id', 'block_lecturers.id')
+                            ->whereColumn('class_group_id', 'teams.class_group_id'))));
+        });
+    }
 
     /** Restricts a pbl_blocks query to the blocks whose team work the user reads. */
     public function readableBlocks(Builder $query, User $user): Builder
@@ -260,7 +324,7 @@ class Scope
     }
 
     /** Memoized for the duration of one routed request; console and queue code always reads fresh. */
-    private function memo(string $key, Closure $resolve): bool
+    private function memo(string $key, Closure $resolve): mixed
     {
         $request = request();
 

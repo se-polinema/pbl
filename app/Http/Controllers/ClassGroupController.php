@@ -52,7 +52,7 @@ class ClassGroupController extends Controller
         Gate::authorize('delete', $classGroup);
 
         if ($classGroup->isInUse()) {
-            return back()->withErrors(['class' => 'This class has students or teams and cannot be deleted.']);
+            return back()->withErrors(['class' => 'This class has students, teams or lecturers and cannot be deleted.']);
         }
 
         $classGroup->delete();

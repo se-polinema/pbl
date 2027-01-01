@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\User\MemberUserResource;
 use App\Http\Resources\User\UserPresenter;
+use App\Http\Requests\AssignLecturerClassesRequest;
 use App\Http\Requests\EnrollStudentsRequest;
+use App\Models\BlockLecturer;
 use App\Http\Requests\StoreBlockRequest;
 use App\Models\AcademicTerm;
 use App\Http\Requests\MoveEnrollmentClassRequest;
@@ -86,6 +88,7 @@ class BlockController extends Controller
             'blockCourses.course',
             'blockLecturers.user',
             'blockLecturers.course',
+            'blockLecturers.classGroups:id,name',
             'milestones',
         ], $seesEnrollments ? ['enrollments.user', 'enrollments.classGroup'] : []));
 
@@ -97,6 +100,7 @@ class BlockController extends Controller
         $can = Abilities::of([
             'viewEnrollments' => ['viewEnrollments', $block],
             'enroll'          => ['enroll', $block],
+            'assignClasses'   => ['assignClasses', $block],
             'import'          => ['import', $block],
             'clone'           => ['clone', $block],
             'propose'         => ['propose', [Project::class, $block]],
@@ -111,6 +115,13 @@ class BlockController extends Controller
             'can'         => $can,
             'candidates'  => $can['enroll'] ? $this->blockService->enrollCandidates($block) : [],
         ]);
+    }
+
+    public function assignClasses(AssignLecturerClassesRequest $request, PblBlock $block, BlockLecturer $blockLecturer): \Illuminate\Http\RedirectResponse
+    {
+        $blockLecturer->classGroups()->sync($request->validated('class_group_ids'));
+
+        return back()->with('success', 'Classes saved.');
     }
 
     public function enroll(EnrollStudentsRequest $request, PblBlock $block): \Illuminate\Http\RedirectResponse

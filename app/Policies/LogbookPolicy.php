@@ -6,18 +6,18 @@ use App\Models\Logbook;
 use App\Models\Team;
 use App\Models\User;
 
-/** Logbook text is for its author and the lecturers of the block only (PRD-16, OVS-1). */
+/** Logbook text is for its author and the lecturers of the team's class only (PRD-16, OVS-1). */
 class LogbookPolicy extends Policy
 {
     public function viewAny(User $user, Team $team): bool
     {
-        return $this->studentMember($user, $team) || $this->teaches($user, $team->block);
+        return $this->studentMember($user, $team) || $this->scope->teachesTeam($user, $team);
     }
 
     /** Entries of other members, as opposed to their weekly status. */
     public function viewAll(User $user, Team $team): bool
     {
-        return $this->teaches($user, $team->block);
+        return $this->scope->teachesTeam($user, $team);
     }
 
     public function create(User $user, Team $team): bool
@@ -31,11 +31,9 @@ class LogbookPolicy extends Policy
             && $this->studentMember($user, $logbook->team);
     }
 
-    /** Only lecturers of the block; a coordinator reviews only as one of them. */
+    /** Only lecturers of the team's class; a program coordinator reviews only as one of them. */
     public function review(User $user, Logbook $logbook): bool
     {
-        $block = $logbook->team?->block;
-
-        return $block !== null && $this->scope->isBlockLecturer($user, $block);
+        return $logbook->team !== null && $this->scope->teachesTeam($user, $logbook->team);
     }
 }
