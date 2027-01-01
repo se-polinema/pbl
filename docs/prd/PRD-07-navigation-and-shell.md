@@ -67,12 +67,12 @@ Student, lecturer, program_coordinator, kaprodi, kajur, admin, industry partner 
 |---|---|
 | Student | Dashboard; Logbook (today, own team); Tasks (own team board); My team (hub: deliverables, milestones, consultations, assessment, closing); Pending obligations (PRD-13); Projects; Notifications |
 | Lecturer | Dashboard; Review queue (weekly logbooks, deliverables and gates awaiting review across own blocks); Blocks; Teams; Consultations; Pending obligations; Projects; Notifications; collapsed: Reporting (reports and exports, own lecturer activity, survey results) |
-| Program coordinator | Dashboard; Approvals (proposals, waiver requests, blocked teams); Blocks; Teams; Projects; Partners (PRD-11); Notifications; collapsed: Reporting (analytics, reports and exports, OBE reports, lecturer activity, survey results), Curriculum (PRD-10), Showcase moderation, Student import |
+| Program coordinator | Dashboard; Approvals (with its count); Blocks; Classes; Teams; Projects; Notifications; Moderation. Bottom bar: Home, Approvals, Blocks, Classes. A block's coordinator lecturer has Approvals after the Review queue. Later, with their PRDs: waiver requests and blocked teams in Approvals, Partners (PRD-11), collapsed Reporting (analytics, reports and exports, OBE reports, lecturer activity, survey results), Curriculum (PRD-10), Student import |
 | Kaprodi, kajur | Dashboard; Analytics (program or department); Blocks; OBE reports; Lecturer activity; Survey results; Notifications; collapsed: Projects, Teams, Reports and exports, Curriculum (kaprodi), Showcase moderation |
 | Admin | Dashboard; Users (staff accounts); Settings; Student import; Audit log; Notifications; collapsed: Reference data, Curriculum, Partners, Showcase moderation, read-only Blocks, Teams and Projects |
 | Partner (active) | Dashboard; My briefs; Teams on my briefs; Notifications |
 
-Route targets are unchanged from the existing routes (`dashboard`, `blocks.index`, `projects.index`, `teams.index`, `notifications.index`, `reports.index`, `showcase.moderation`, `admin.settings`, `audit-log.index`); Review queue and Approvals are new pages that list the same items as the corresponding dashboard sections in full, with filters by block and type.
+Route targets are unchanged from the existing routes (`dashboard`, `blocks.index`, `projects.index`, `teams.index`, `notifications.index`, `reports.index`, `showcase.moderation`, `admin.settings`, `audit-log.index`); Review queue and Approvals are pages that list the same items as the corresponding dashboard sections in full, with filters by type and class (D71).
 
 ### Hubs
 

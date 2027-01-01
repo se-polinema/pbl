@@ -67,14 +67,16 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 |---|---|---|---|---|---|---|---|---|
 | **Block** | List (`BlockController@index`) | E | BL | P | P | D | Y | - |
 | | View with enrollment list (`@show`) | E (no enrollment list) | BL | P | P | D | Y | - |
-| | Create form and store (`@create`, `@store`) | - | - | P | P | - | Y | - |
-| | Enroll students (`@enroll`) | - | - | P | P | - | Y | - |
-| | Import students (`StudentImportController@show`, `@import`) | - | - | P | P | - | Y | - |
-| | Clone (`BlockCloneController@store`) | - | - | P | P | - | Y | - |
+| | Create form and store (`@create`, `@store`) | - | - | P | - | - | Y | - |
+| | Enroll students (`@enroll`) | - | - | P | - | - | Y | - |
+| | Import students (`StudentImportController@show`, `@import`) | - | - | P | - | - | Y | - |
+| | Assign classes to a lecturer, move a student's class (`@assignClasses`, `@moveClass`) | - | - | P | - | - | Y | - |
+| | Clone (`BlockCloneController@store`) | - | - | P | - | - | Y | - |
 | **Project** | List and view (`ProjectController@index`, `@show`) | E (approved, or own proposal) | BL | P | P | D | Y | PR |
 | | Propose (`@create`, `@store`) | E | BL | P | - | - | Y | PR |
 | | Enter brief for passive partner | - | - | P | - | - | Y | - |
-| | Approve or reject proposal (`@approve`, `@reject`) | - | - | P | P | - | Y | - |
+| | Approve or reject proposal (`@approve`, `@reject`) | - | - | P | - | - | - | - |
+| | Request a proposal revision (`@requestRevision`) | - | - | P | - | - | - | - |
 | | Follow, unfollow (`ProjectFollowController`) | own | own | own | own | own | own | own |
 | **Team** | List (`TeamController@index`) | T, plus forming teams of own block in self-formed mode | BL | P | P | D | Y | PR |
 | | View (`@show`) | T | BL | P | P | D | Y | PR |
@@ -149,11 +151,12 @@ Legend: `Y` allowed within the stated scope, `-` denied, `own` own record only. 
 | **Public showcase** | View home, browse, project | public | public | public | public | public | public | public |
 | | Clap (`ClapController@store`) | public, throttled (PRD-03) | | | | | | |
 | | Comment (`CommentController@store`) | any logged-in user, moderated | Y | Y | Y | Y | Y | Y |
+| **Approvals** | List (`ApprovalController@index`) | - | coordinator lecturer | P | - | - | - | - |
 | **Audit log** | View (`AuditLogController@index`) | - | - | - | - | - | Y | - |
 | **Settings** | View, update (`Admin/SettingsController`) | - | - | - | - | - | Y | - |
 | **Self-scoped** | Profile, notifications, semester switch, dashboard | own | own | own | own | own | own | own |
 
-Confirmed by the owner: logbook verification, gate decisions and deliverable review by any block lecturer; grading by the course lecturer only; kaprodi and kajur read-only on team work; only kaprodi finalizes an OBE report; only a coordinator opens and closes milestones and sets a defense verdict; partner and expo scores never affect grades. What a student sees of others in the block: own team in full; teammates' name, avatar and NIM (no phone or email); other teams' names and project titles only.
+Confirmed by the owner: logbook verification, gate decisions and deliverable review by any block lecturer; grading by the course lecturer only; kaprodi and kajur read-only on team work; blocks and project approval belong to the coordinator, not the kaprodi (D70); only kaprodi finalizes an OBE report; only a coordinator opens and closes milestones and sets a defense verdict; partner and expo scores never affect grades. What a student sees of others in the block: own team in full; teammates' name, avatar and NIM (no phone or email); other teams' names and project titles only.
 
 ## Acceptance criteria
 

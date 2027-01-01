@@ -125,6 +125,19 @@ Added 2027-01-01.
 
 D68 narrows D6 and D62: "lecturers of the block" means the lecturers whose assignment covers the team's class.
 
+## Hierarchy and coordinator work
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D69 | The application follows department, study program, level (Tingkat), class and team, and the overview groups its figures that way. A class stores its level (1 to 4), taken from its name and correctable by the program coordinator. | 16 |
+| D70 | Creating, configuring, cloning and enrolling blocks, assigning classes and approving or rejecting project proposals belong to the coordinator (and, for their block, the coordinator lecturer). Kaprodi no longer does any of them. | 02, 16 |
+| D71 | The coordinator works from one Approvals list of what needs a decision. | 16, 07 |
+| D72 | Kaprodi and kajur need to see, first, who is behind, then lecturer activity and attainment (CPL, CPMK). | 16 |
+
+D70 narrows D7: kaprodi keeps reading, analytics, reports, finalizing OBE reports, showcase curation and defense panel seats.
+
 ## Still open
 
 Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.
