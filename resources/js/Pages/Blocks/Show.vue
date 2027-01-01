@@ -171,9 +171,14 @@ function submitEnroll(blockId) {
                 <div v-if="can.viewEnrollments" class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="flex items-center justify-between border-b px-6 py-4">
                         <h3 class="font-medium">Enrolled Students ({{ block.enrollments?.length ?? 0 }})</h3>
-                        <button v-if="can.enroll" @click="showEnrollForm = !showEnrollForm" class="text-sm text-indigo-600 hover:text-indigo-800">
+                        <div class="flex items-center gap-4">
+                            <Link v-if="can.import" :href="route('students.import', block.id)" class="focus-ring inline-flex items-center rounded text-sm font-semibold text-accent underline-offset-2 hover:underline touch:min-h-11">
+                                Import students
+                            </Link>
+                            <button v-if="can.enroll" @click="showEnrollForm = !showEnrollForm" class="text-sm text-indigo-600 hover:text-indigo-800">
                             + Enroll
                         </button>
+                        </div>
                     </div>
                     <div v-if="showEnrollForm" class="border-b p-6">
                         <p class="mb-2 text-sm text-gray-600">Pick the students and their class. For a whole class at once, use the import.</p>

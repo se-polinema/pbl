@@ -24,20 +24,25 @@ const ITEMS = {
     myTeam:        { label: 'My team', short: 'Team', routeName: 'my.team', icon: Users, match: ['my.team', 'teams.*', 'milestones.index'] },
     blocks:        { label: 'Blocks', routeName: 'blocks.index', icon: Boxes },
     projects:      { label: 'Projects', routeName: 'projects.index', icon: FolderKanban },
+    classes:       { label: 'Classes', routeName: 'classes.index', icon: GraduationCap, can: 'manageClasses' },
+    moderation:    { label: 'Moderation', routeName: 'showcase.moderation', icon: ShieldCheck, can: 'moderateShowcase' },
     teams:         { label: 'Teams', routeName: 'teams.index', icon: Users },
     notifications: { label: 'Notifications', routeName: 'notifications.index', icon: Bell },
 };
 
-/** The main menu by what the viewer does here: review, work in a team, or neither. */
+/** The main menu by what the viewer does here: review, work in a team, coordinate, or neither. */
 function mainItems(can) {
+    // A program coordinator: decisions first, then the blocks and classes they set up.
+    const coordinator = can.approvals && can.manageClasses && !can.review;
+
     const keys = can.ownTeam
         ? ['dashboard', 'logbook', 'tasks', 'myTeam', 'projects', 'notifications', 'blocks']
-        : can.review
-            ? ['dashboard', 'review', 'blocks', 'teams', 'projects', 'notifications']
-            : ['dashboard', 'blocks', 'projects', 'teams', 'notifications'];
-
-    // Those who coordinate find what waits on them right after their first pages.
-    if (can.approvals) keys.splice(keys[1] === 'review' ? 2 : 1, 0, 'approvals');
+        : coordinator
+            ? ['dashboard', 'approvals', 'blocks', 'classes', 'teams', 'projects', 'notifications', 'moderation']
+            : can.review
+                // A block coordinator lecturer decides things too, after reviewing.
+                ? ['dashboard', 'review', ...(can.approvals ? ['approvals'] : []), 'blocks', 'teams', 'projects', 'notifications']
+                : ['dashboard', 'blocks', 'projects', 'teams', 'notifications'];
 
     return keys.map((key) => ITEMS[key]);
 }
@@ -46,8 +51,8 @@ const OTHER_GROUPS = [
     {
         heading: 'Staff',
         items: [
-            { label: 'Classes',    routeName: 'classes.index',       icon: GraduationCap, can: 'manageClasses' },
-            { label: 'Moderation', routeName: 'showcase.moderation', icon: ShieldCheck, can: 'moderateShowcase' },
+            ITEMS.classes,
+            ITEMS.moderation,
             { label: 'Audit Log',  routeName: 'audit-log.index',     icon: ScrollText,  can: 'viewAuditLog' },
         ],
     },
@@ -66,15 +71,18 @@ const OTHER_GROUPS = [
  * @returns {Array}
  */
 export function visibleGroups(can) {
-    return [{ heading: 'Main', items: mainItems(can) }, ...OTHER_GROUPS]
-        .map(g => ({ ...g, items: g.items.filter(i => !i.can || can[i.can]) }))
+    const main = mainItems(can);
+
+    return [{ heading: 'Main', items: main }, ...OTHER_GROUPS]
+        // An item the main menu already has is not offered twice.
+        .map(g => ({ ...g, items: g.items.filter(i => (!i.can || can[i.can]) && (g.heading === 'Main' || !main.includes(i))) }))
         .filter(g => g.items.length > 0);
 }
 
 /** The three pages beside Home in the bottom bar; the first matching role wins. */
 const PRIMARY = [
     ['admin', ['blocks.index', 'admin.staff.index', 'admin.settings']],
-    ['program_coordinator', ['blocks.index', 'classes.index', 'projects.index']],
+    ['program_coordinator', ['approvals.index', 'blocks.index', 'classes.index']],
     ['kaprodi', ['blocks.index', 'projects.index', 'teams.index']],
     ['kajur', ['blocks.index', 'projects.index', 'teams.index']],
     ['lecturer', ['review.index', 'blocks.index', 'teams.index']],

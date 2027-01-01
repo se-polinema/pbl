@@ -6,6 +6,7 @@ import RecentNotifications from '@/Components/Dashboard/RecentNotifications.vue'
 import SummaryStrip from '@/Components/Dashboard/SummaryStrip.vue';
 import OversightOverview from '@/Components/OversightOverview.vue';
 import { EmptyState, PageHeader, Panel, Progress } from '@/Components/ui';
+import { APPROVAL_TYPES } from '@/lib/approvals';
 
 const props = defineProps({
     roleLabel: { type: String, required: true },
@@ -18,8 +19,9 @@ const props = defineProps({
 const page = usePage();
 const subtitle = computed(() => [page.props.auth?.user?.name, props.roleLabel].filter(Boolean).join(', '));
 
-// A lecturer's rows open the Review queue already filtered; without a queue
-// only gates are waiting, and those are decided from the blocks.
+// A lecturer's rows open the Review queue already filtered, a coordinator's the
+// Approvals list. Without a review queue only gates wait besides those, and they
+// are decided from the blocks.
 const queued = (type, otherwise) => (page.props.auth?.can?.review ? route('review.index', { type }) : otherwise);
 
 const queues = computed(() => {
@@ -29,12 +31,19 @@ const queues = computed(() => {
         { label: 'Logbooks to verify', count: a.logbooksToVerify, href: queued('logbooks', route('teams.index')), urgent: a.logbooksToVerify > 5 },
         { label: 'Milestone gates to approve', count: a.gatesToApprove, href: queued('gates', route('blocks.index')), urgent: true },
         { label: 'Deliverables to review', count: a.deliverablesUnderReview, href: queued('deliverables', route('teams.index')) },
-        { label: 'Proposals to review', count: a.proposalsToReview, href: route('projects.index') },
+        ...APPROVAL_TYPES.map((type) => ({ label: type.row, count: a.approvals?.[type.key], href: route('approvals.index', { type: type.key }) })),
     ].filter((queue) => queue.count > 0);
 });
 
+// What the pending figure counts: the menu badge the viewer works from.
+const pendingNote = computed(() => {
+    if (page.props.auth?.can?.review) return 'in your review queue';
+
+    return page.props.auth?.can?.approvals ? 'in your Approvals list' : 'waiting for you';
+});
+
 const totals = computed(() => [
-    { label: 'Pending actions', value: props.approver?.pendingActions ?? 0, note: page.props.auth?.can?.review ? 'in your review queue' : 'across all queues' },
+    { label: 'Pending actions', value: props.approver?.pendingActions ?? 0, note: pendingNote.value },
     { label: 'Blocks', value: props.approver?.blocksCount ?? 0, note: 'coordinated or taught', href: route('blocks.index') },
     { label: 'Teams', value: props.approver?.teamsCount ?? 0, note: page.props.auth?.can?.review ? 'in your classes' : 'in your blocks', href: route('teams.index') },
     { label: 'Mentored projects', value: props.approver?.mentoredProjectsCount ?? 0, note: 'as mentor', href: route('projects.index') },

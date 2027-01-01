@@ -15,12 +15,12 @@ const REACHED_OTHERWISE = [
 ];
 
 /**
- * No menu or page leads to these yet: the analytics, reports and import pages of
+ * No menu or page leads to these yet: the analytics and reports pages of
  * coordinator, heads and admin, rubrics, teaching evaluation, and the download
  * of deliverable files, which have no upload form before PRD-11.
  */
 const NOT_LINKED_YET = [
-    'analytics.block', 'analytics.program', 'analytics.department', 'reports.index', 'students.import',
+    'analytics.block', 'analytics.program', 'analytics.department', 'reports.index',
     'rubrics.index', 'teaching-evaluations.index', 'deliverables.files.show',
 ];
 
@@ -39,6 +39,7 @@ it('has a link to every page', function () {
             app_path('Support/TeamHub.php'),
             app_path('Http/Controllers/MilestoneController.php'),
             app_path('Http/Controllers/ReviewQueueController.php'),
+            app_path('Services/ApprovalQueue.php'),
         ]))->implode("\n");
 
     $linked = fn (string $name) => preg_match('/(?:route\(\s*|routeName:\s*|\[\'[\w ]+\',\s*)[\'"]'.preg_quote($name, '/').'[\'"]/', $sources) === 1;
