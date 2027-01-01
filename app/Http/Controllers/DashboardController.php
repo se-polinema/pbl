@@ -137,16 +137,25 @@ class DashboardController extends Controller
                 'gates' => MilestoneGate::whereIn('team_id', $teamIds)->where('status', GateStatus::Pending)->count(),
             ];
 
+            // A lecturer decides proposals only where they coordinate the block; the
+            // other proposals they can read are not theirs to act on.
+            $proposals = ProjectProposal::whereIn('status', [ProposalStatus::Submitted, ProposalStatus::UnderReview])
+                ->whereIn('project_id', Project::query()
+                    ->tap(fn ($q) => app(Scope::class)->visibleProjects($q, $user))
+                    ->select('projects.id'))
+                ->with('project.pblBlock')
+                ->get()
+                ->filter(fn (ProjectProposal $proposal) => $user->can('review', $proposal))
+                ->count();
+
             $payload += [
                 'approver' => [
                     'logbooksToVerify'     => $waiting['logbooks'],
                     'gatesToApprove'       => $waiting['gates'],
                     'deliverablesUnderReview' => $waiting['deliverables'],
-                    'proposalsToReview'    => ProjectProposal::whereIn('status', [ProposalStatus::Submitted, ProposalStatus::UnderReview])
-                        ->whereIn('project_id', Project::query()
-                            ->tap(fn ($q) => app(Scope::class)->visibleProjects($q, $user))
-                            ->select('projects.id'))
-                        ->count(),
+                    'proposalsToReview'    => $proposals,
+                    // For a lecturer this is the Review queue's menu badge, nothing more.
+                    'pendingActions'       => $user->isLecturer() ? $waiting['total'] : $waiting['gates'] + $proposals,
                     'upcomingConsultations' => Consultation::where('lecturer_id', $user->id)
                         ->where('scheduled_at', '>=', now())
                         ->orderBy('scheduled_at')
@@ -160,7 +169,9 @@ class DashboardController extends Controller
                         ]),
                     'mentoredProjectsCount' => $user->mentoredProjects()->count(),
                     'blocksCount'           => $allBlockIds->count(),
-                    'teamsCount'            => $teamIds->count(),
+                    'teamsCount'            => $user->isLecturer()
+                        ? app(ReviewQueue::class)->teamCount($user)
+                        : $teamIds->count(),
                 ],
             ];
         }

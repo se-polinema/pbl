@@ -5,7 +5,7 @@
     <div class="mb-6 flex items-center justify-between">
       <div>
         <p v-if="milestone" class="text-sm text-gray-600 mt-1">
-          {{ milestone.label }} — Tenggat: {{ milestone.due_date }}
+          {{ milestone.label }} — Tenggat: {{ formatDate(milestone.due_date) }}
           <span v-if="milestone.is_gate" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">Gate</span>
         </p>
       </div>
@@ -61,7 +61,7 @@
               <span v-if="task.assigned_to" class="text-xs text-gray-500">
                 {{ task.assigned_to.name }}
               </span>
-              <span v-if="task.due_date" class="text-xs text-gray-400">{{ task.due_date }}</span>
+              <span v-if="task.due_date" class="text-xs text-gray-400">{{ formatDate(task.due_date) }}</span>
             </div>
             <!-- Move Buttons -->
             <div v-if="can.manage" class="flex gap-1 mt-2">
@@ -130,6 +130,7 @@
 
 <script setup>
 import TeamHubLayout from '@/Layouts/TeamHubLayout.vue'
+import { formatDate } from '@/lib/formatDate'
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 

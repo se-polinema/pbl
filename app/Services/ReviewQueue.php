@@ -46,6 +46,12 @@ class ReviewQueue
         return $counts + ['total' => array_sum($counts)];
     }
 
+    /** The teams of the user's classes in the selected semester. */
+    public function teamCount(User $user): int
+    {
+        return $this->teams($user)->count();
+    }
+
     /**
      * The teams with waiting work, by class and name.
      *

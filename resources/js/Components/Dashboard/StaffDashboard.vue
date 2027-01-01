@@ -34,9 +34,9 @@ const queues = computed(() => {
 });
 
 const totals = computed(() => [
-    { label: 'Pending actions', value: queues.value.reduce((sum, q) => sum + q.count, 0), note: 'across all queues' },
+    { label: 'Pending actions', value: props.approver?.pendingActions ?? 0, note: page.props.auth?.can?.review ? 'in your review queue' : 'across all queues' },
     { label: 'Blocks', value: props.approver?.blocksCount ?? 0, note: 'coordinated or taught', href: route('blocks.index') },
-    { label: 'Teams', value: props.approver?.teamsCount ?? 0, note: 'in your blocks', href: route('teams.index') },
+    { label: 'Teams', value: props.approver?.teamsCount ?? 0, note: page.props.auth?.can?.review ? 'in your classes' : 'in your blocks', href: route('teams.index') },
     { label: 'Mentored projects', value: props.approver?.mentoredProjectsCount ?? 0, note: 'as mentor', href: route('projects.index') },
 ]);
 
