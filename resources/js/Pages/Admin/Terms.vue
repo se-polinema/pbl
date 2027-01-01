@@ -19,11 +19,8 @@ const blank = { semester_type: 'odd', academic_year: '', start_date: '', end_dat
 const form = useForm({ ...blank });
 const editing = ref(null);
 
-const columns = [
-    { key: 'label', label: 'Term', class: 'min-w-40' },
-    { key: 'dates', label: 'Dates' },
-    { key: 'state', label: 'State' },
-];
+// One column, so that the row actions stay on the screen of a phone.
+const columns = [{ key: 'label', label: 'Term' }];
 
 const edit = (term) => {
     editing.value = term;
@@ -140,11 +137,13 @@ const remove = async (term) => {
 
             <Panel v-else title="Terms" padding="none">
                 <DataTable label="Academic terms" :columns="columns" :rows="terms">
-                    <template #cell-label="{ row }"><span class="font-semibold">{{ row.label }}</span></template>
-                    <template #cell-dates="{ row }">{{ formatDate(row.start_date) }} to {{ formatDate(row.end_date) }}</template>
-                    <template #cell-state="{ row }">{{ row.is_active ? 'Active' : row.is_closed ? 'Closed' : '' }}</template>
+                    <template #cell-label="{ row }">
+                        <span class="font-semibold">{{ row.label }}</span>
+                        <span v-if="row.is_active || row.is_closed" class="ml-2 text-xs font-semibold text-muted">{{ row.is_active ? 'Active' : 'Closed' }}</span>
+                        <p class="text-xs text-muted">{{ formatDate(row.start_date) }} to {{ formatDate(row.end_date) }}</p>
+                    </template>
                     <template #actions="{ row }">
-                        <div class="flex justify-end gap-1">
+                        <div class="flex flex-wrap justify-end gap-1">
                             <Button v-if="row.can.activate" variant="ghost" :aria-label="`Activate ${row.label}`" @click="askToActivate(row)">Activate</Button>
                             <Button v-if="row.can.close" variant="ghost" :aria-label="`Close ${row.label}`" @click="close(row)">Close</Button>
                             <Button v-if="row.can.reopen" variant="ghost" :aria-label="`Reopen ${row.label}`" @click="askToReopen(row)">Reopen</Button>
