@@ -310,8 +310,8 @@ it('flags each logbook row and shares the menu abilities', function () {
 
     expect($rows($w->lecturer)[$w->submittedLogbook->id]['can'])->toBe(['update' => false, 'review' => true])
         ->and($rows($w->student)[$w->draftLogbook->id]['can'])->toBe(['update' => true, 'review' => false])
-        ->and(propsFor($this, $w->admin, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => true, 'viewAuditLog' => true, 'manageSettings' => true, 'manageStaff' => true, 'manageClasses' => true])
-        ->and(propsFor($this, $w->lecturer, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => false, 'viewAuditLog' => false, 'manageSettings' => false, 'manageStaff' => false, 'manageClasses' => false]);
+        ->and(propsFor($this, $w->admin, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => true, 'viewAuditLog' => true, 'manageSettings' => true, 'manageStaff' => true, 'manageClasses' => true, 'review' => false, 'ownTeam' => false])
+        ->and(propsFor($this, $w->lecturer, route('dashboard'))['auth']['can'])->toBe(['moderateShowcase' => false, 'viewAuditLog' => false, 'manageSettings' => false, 'manageStaff' => false, 'manageClasses' => false, 'review' => true, 'ownTeam' => false]);
 });
 
 it('keeps the named regressions closed', function () {
