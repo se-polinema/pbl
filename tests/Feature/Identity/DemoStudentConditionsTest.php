@@ -131,9 +131,10 @@ function isInCondition(DemoCondition $condition, Models\User $user): bool
     };
 }
 
-it('puts every labelled demo student in the situation of the label', function () {
+it('puts every labelled demo student in the situation of the label', function (bool $bulk) {
     Storage::fake('public');
     Storage::fake('deliverables');
+    config(['demo.bulk' => $bulk]);
     $this->seed();
 
     $wrong = [];
@@ -146,7 +147,7 @@ it('puts every labelled demo student in the situation of the label', function ()
     }
 
     expect($wrong)->toBe([]);
-});
+})->with(['scenario only' => false, 'with the bulk classes' => true]);
 
 it('refuses the other-class student a place in an open team', function () {
     Storage::fake('public');

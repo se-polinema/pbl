@@ -48,16 +48,17 @@ class ConditionDemoSeeder extends Seeder
             // A notification that was read would mean they had signed in.
             if (isset($unsigned[$number])) {
                 unset($world->users['student'.$number]);
-                $this->enroll($blocks, $world->blocks['new'], $student, '3I-TI');
+                $this->enroll($blocks, $world->blocks['new'], $student, 'TI-3I');
             }
         }
 
         $student = fn (DemoCondition $condition) => $world->student($condition->student());
 
-        $this->enroll($blocks, $world->blocks['finished'], $student(DemoCondition::FinishedAndRunningBlock), '3B-TI');
-        $this->enroll($blocks, $world->blocks['running'], $student(DemoCondition::FinishedAndRunningBlock), '3A-TI');
-        $this->enroll($blocks, $world->blocks['setup'], $student(DemoCondition::BlockSetup), '3B-SIB');
-        $this->enroll($blocks, $world->blocks['new'], $student(DemoCondition::OtherClass), '3J-TI');
+        $this->enroll($blocks, $world->blocks['finished'], $student(DemoCondition::FinishedAndRunningBlock), 'TI-3B');
+        $this->enroll($blocks, $world->blocks['running'], $student(DemoCondition::FinishedAndRunningBlock), 'TI-3A');
+        $this->enroll($blocks, $world->blocks['setup'], $student(DemoCondition::BlockSetup), 'SIB-3B');
+        // A regular class in the international block, so the open teams there refuse them.
+        $this->enroll($blocks, $world->blocks['new'], $student(DemoCondition::OtherClass), 'TI-3H');
 
         // Accounts are deactivated by soft deletion; no screen does that to a student yet.
         activity()->withoutLogging(fn () => $student(DemoCondition::Deactivated)->delete());

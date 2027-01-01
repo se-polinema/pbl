@@ -20,6 +20,10 @@ const matches = computed(() => {
     });
 });
 
+// A row for each of several hundred students would slow the sign-in page.
+const LIMIT = 50;
+const shown = computed(() => matches.value.slice(0, LIMIT));
+
 const form = useForm({ nim: '' });
 
 const signIn = (nim) => {
@@ -34,11 +38,14 @@ const signIn = (nim) => {
             <Field label="Filter students" hint="By NIM, name, class or condition.">
                 <Input v-model="search" type="search" />
             </Field>
-            <p class="mt-2 text-xs text-muted" aria-live="polite">{{ matches.length }} of {{ students.length }} students</p>
+            <p class="mt-2 text-xs text-muted" aria-live="polite">
+                <template v-if="matches.length > shown.length">Showing {{ shown.length }} of {{ matches.length }} students. Filter to narrow the list.</template>
+                <template v-else>{{ matches.length }} of {{ students.length }} students</template>
+            </p>
         </div>
 
         <ul v-if="matches.length" class="max-h-96 divide-y divide-border overflow-y-auto">
-            <li v-for="student in matches" :key="student.nim" class="flex items-start justify-between gap-3 px-4 py-2">
+            <li v-for="student in shown" :key="student.nim" class="flex items-start justify-between gap-3 px-4 py-2">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold text-text">{{ student.name || 'No name yet' }}</p>
                     <p class="text-xs tabular-nums text-muted">{{ student.nim }} · {{ student.classes.join(', ') || 'No class' }}</p>

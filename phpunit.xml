@@ -27,6 +27,8 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <!-- Password of factory and demo users in tests. -->
         <env name="DEMO_PASSWORD" value="password" force="true"/>
+        <!-- The hundreds of bulk demo students make the seed slow; the tests about them switch it on. -->
+        <env name="DEMO_BULK" value="false" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>

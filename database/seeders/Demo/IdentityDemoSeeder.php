@@ -12,9 +12,9 @@ class IdentityDemoSeeder extends Seeder
 {
     use GuardsEnvironment;
 
-    private const FIRST_NAMES = ['Andi', 'Bunga', 'Cahya', 'Dimas', 'Eka', 'Fajar', 'Gita', 'Hendra', 'Intan', 'Joko', 'Kartika', 'Lukman', 'Mega', 'Nanda', 'Oki', 'Putri', 'Rizky', 'Sari', 'Taufik', 'Wulan'];
+    public const FIRST_NAMES = ['Andi', 'Bunga', 'Cahya', 'Dimas', 'Eka', 'Fajar', 'Gita', 'Hendra', 'Intan', 'Joko', 'Kartika', 'Lukman', 'Mega', 'Nanda', 'Oki', 'Putri', 'Rizky', 'Sari', 'Taufik', 'Wulan'];
 
-    private const LAST_NAMES = ['Pratama', 'Lestari', 'Nugraha', 'Permata', 'Saputra', 'Maharani', 'Wibowo', 'Anggraini'];
+    public const LAST_NAMES = ['Pratama', 'Lestari', 'Nugraha', 'Permata', 'Saputra', 'Maharani', 'Wibowo', 'Anggraini'];
 
     public function run(DemoWorld $world): void
     {
@@ -32,6 +32,8 @@ class IdentityDemoSeeder extends Seeder
             'lecturer3'   => ['Dosen Web Demo', 'lecturer'],
             'lecturer4'   => ['Dosen Pendamping Demo', 'lecturer'],
             'lecturer5'   => ['Dosen Sistem Informasi Demo', 'lecturer'],
+            'kaprodi.sib'     => ['Ketua Prodi SIB Demo', 'kaprodi'],
+            'coordinator.sib' => ['Koordinator PBL SIB Demo', 'program_coordinator'],
         ];
 
         $number = 0;

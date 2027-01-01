@@ -36,7 +36,7 @@ it('lists the demo students with class and condition labels', function () {
         $students = collect($page->toArray()['props']['demoStudents'])->keyBy('nim');
 
         expect($students)->toHaveCount(User::withTrashed()->role('student')->count())
-            ->and($students[DemoWorld::nim(1)]['classes'])->toBe(['3A-TI'])
+            ->and($students[DemoWorld::nim(1)]['classes'])->toBe(['TI-3A'])
             ->and($students[DemoWorld::nim(1)]['conditions'])->toContain(DemoCondition::TeamLeader->label())
             ->and($students[DemoWorld::nim(DemoCondition::Deactivated->student())]['conditions'])->toContain(DemoCondition::Deactivated->label())
             ->and($students->pluck('nim')->reject(fn ($nim) => str_starts_with($nim, '99'))->all())->toBe([]);

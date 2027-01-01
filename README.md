@@ -59,7 +59,16 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## Demo data
 
-`php artisan migrate:fresh --seed` creates roles and default settings everywhere. In `local` and `testing` it also builds the demo scenario (finished, running and new PBL blocks) with accounts under `@demo.test`: `admin`, `kajur`, `kaprodi`, `coordinator`, `lecturer1` to `lecturer5` and `student1` to `student69`. They share the password in `DEMO_PASSWORD`; when it is empty the seeder generates one and prints it. To try the SIAKAD login as a demo student (NIM `9900000001` for `student1`), set `SIAKAD_DRIVER=demo`. Demo staff have no Google account: set `DEMO_STAFF_LOGIN=true` and sign in at `/login/partner` (the demo admin can use that form without it). To try the Google button offline, set `DEMO_GOOGLE_LOGIN=true`: it opens a local account chooser instead of Google. All three switches are ignored outside `local` and `testing`. Run `php artisan storage:link` to see the seeded files and covers.
+`php artisan migrate:fresh --seed` creates roles and default settings everywhere. In `local` and `testing` it also builds the demo scenario (finished, running and new PBL blocks) with accounts under `@demo.test`: `admin`, the staff below and `student1` to `student69`, plus the class students from `student101`. They share the password in `DEMO_PASSWORD`; when it is empty the seeder generates one and prints it. To try the SIAKAD login as a demo student (NIM `9900000001` for `student1`), set `SIAKAD_DRIVER=demo`. Demo staff have no Google account: set `DEMO_STAFF_LOGIN=true` and sign in at `/login/partner` (the demo admin can use that form without it). To try the Google button offline, set `DEMO_GOOGLE_LOGIN=true`: it opens a local account chooser instead of Google. All three switches are ignored outside `local` and `testing`. Run `php artisan storage:link` to see the seeded files and covers.
+
+| Role | TI | SIB |
+| --- | --- | --- |
+| Kajur (both programs) | `kajur` | `kajur` |
+| Kaprodi | `kaprodi` | `kaprodi.sib` |
+| Program coordinator | `coordinator` | `coordinator.sib` |
+| Lecturers | `lecturer1` to `lecturer4` | `lecturer1` to `lecturer5` |
+
+The current term has 24 classes: `TI-2A` to `TI-2I`, `TI-3A` to `TI-3I`, `SIB-2A` to `SIB-2C` and `SIB-3A` to `SIB-3C`; `TI-2I` and `TI-3I` are the international ones. Each has five teams at different stages of their work, some 550 students in all. Set `DEMO_BULK=false` to seed only the small scenario (the situations below), which is much faster.
 
 ### Demo students by situation
 
