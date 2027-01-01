@@ -23,6 +23,17 @@ use App\Services\MilestoneService;
 use App\Services\PblBlockService;
 use App\Services\ProposalService;
 use App\Services\TeamService;
+use App\Enums\NoActivityReason;
+use App\Enums\ReviewDecision;
+use App\Enums\ReviewState;
+use App\Models\LogbookActivity;
+use App\Models\LogbookDayMark;
+use App\Models\LogbookReview;
+use App\Models\LogbookReviewExpectation;
+use App\Models\LogbookSubmission;
+use App\Support\Access\Scope;
+use App\Support\BlockCalendar;
+use Carbon\CarbonImmutable;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -99,6 +110,9 @@ class ClassDemoSeeder extends Seeder
 
     private int $team = 0;
 
+    /** @var array<string, BlockCalendar> */
+    private array $calendars = [];
+
     public function run(DemoWorld $world, PblBlockService $blocks, TeamService $teams, ProposalService $proposals, DeliverableService $deliverables, MilestoneService $milestones): void
     {
         $this->guardEnvironment();
@@ -129,13 +143,32 @@ class ClassDemoSeeder extends Seeder
             if ($key !== 'new') {
                 $this->progress($key, $block, $added, $deliverables, $milestones);
             }
-        }
 
+            $this->analyze();
+        }
+    }
+
+    /**
+     * Statistics for the tables this seeder fills. A seed inside a transaction
+     * gets none from PostgreSQL itself, and the inserts then scan their parents.
+     */
+    private function analyze(): void
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::statement('ANALYZE');
+        }
+    }
+
+    /** Inserts the waiting rows, parents before children; held for one team, as all of them outgrow the memory limit. */
+    private function flush(): void
+    {
         foreach ($this->rows as $model => $rows) {
             foreach (array_chunk($rows, 200) as $chunk) {
                 DB::table((new $model)->getTable())->insert($chunk);
             }
         }
+
+        $this->rows = [];
     }
 
     /** @return list<User> */
@@ -240,8 +273,9 @@ class ClassDemoSeeder extends Seeder
                 }
             }
 
-            $this->logbooks($key, $team, $members, $all, $profile, $number);
+            $this->logbooks($key, $team, $members, $profile, $number);
             $this->tasks($key, $team, $members, $all, $profile);
+            $this->flush();
         }
     }
 
@@ -273,48 +307,121 @@ class ClassDemoSeeder extends Seeder
 
     /**
      * On track: every week verified. Waiting for review: every week handed in,
-     * the last two not yet looked at. Behind: stopped after a few weeks, then
-     * one returned. Just started: two weeks and a draft.
+     * the last two not yet looked at by everyone. Behind: stopped after a few
+     * weeks, then one returned. Just started: two weeks and a draft.
      */
-    private function logbooks(string $key, Team $team, array $members, Collection $milestones, string $profile, int $number): void
+    private function logbooks(string $key, Team $team, array $members, string $profile, int $number): void
     {
+        $block = $this->world->blocks[$key];
+        $calendar = $this->calendars[$key] ??= BlockCalendar::for($block);
+        $reviewers = app(Scope::class)->reviewersOf($team->setRelation('block', $block));
+
         foreach ($members as $position => $member) {
             $weeks = match ($profile) {
                 'on_track'       => array_fill_keys(range(1, self::WEEKS), LogbookStatus::Verified),
                 'waiting_review' => array_fill_keys(range(1, self::WEEKS - 2), LogbookStatus::Verified)
                     + [self::WEEKS - 1 => LogbookStatus::Submitted, self::WEEKS => LogbookStatus::Submitted],
                 'behind'         => array_fill_keys(range(1, $last = 2 + $number % 3 + $position % 3), LogbookStatus::Verified)
-                    + [$last + 1 => LogbookStatus::Rejected],
+                    + [$last + 1 => LogbookStatus::NeedsRevision],
                 'just_started'   => [1 => LogbookStatus::Verified, 2 => LogbookStatus::Submitted, self::WEEKS => LogbookStatus::Draft],
             };
 
             foreach ($weeks as $week => $status) {
-                $written = $this->world->startOf($key)->addWeeks($week - 1)->addDays(4)->setTime(16, 0)->min($this->world->now);
-                $reviewed = in_array($status, [LogbookStatus::Verified, LogbookStatus::Rejected], true);
-                $handedIn = $status !== LogbookStatus::Draft;
+                $monday = CarbonImmutable::parse($this->world->startOf($key)->addWeeks($week - 1)->toDateString());
+                $this->week($team, $member, $calendar, $monday, $week, $position, $status, $reviewers, $number);
+            }
+        }
+    }
 
-                $id = $this->row(Logbook::class, $written, [
-                    'team_id'          => $team->id,
-                    'user_id'          => $member->id,
-                    // Week 1-4 belongs to the proposal, 5-8 to the first milestone and so on.
-                    'milestone_id'     => $milestones[min(3, intdiv($week - 1, 4))]->id,
-                    'week'             => $week,
-                    'activity'         => 'Mengerjakan '.Str::lower(self::TASK_TITLES[($week + $position) % count(self::TASK_TITLES)]).' dan mencatat hasilnya.',
-                    'hours'            => 3 + ($week + $position) % 4,
-                    'status'           => $status->value,
-                    'submitted_at'     => $handedIn ? $written : null,
-                    'locked_at'        => $handedIn ? $written : null,
-                    'verified_at'      => $status === LogbookStatus::Verified ? $written->copy()->addDays(3)->min($this->world->now) : null,
-                    'verified_by_id'   => $reviewed ? $this->reviewer($team, $number)->id : null,
-                    'rejection_reason' => $status === LogbookStatus::Rejected ? 'Uraian kegiatan belum menjelaskan hasil yang dicapai.' : null,
+    private function week(Team $team, User $member, BlockCalendar $calendar, CarbonImmutable $monday, int $week, int $position, LogbookStatus $status, Collection $reviewers, int $number): void
+    {
+        $written = Carbon::parse($monday->addDays(4)->setTime(16, 0))->min($this->world->now);
+        $handedIn = $status !== LogbookStatus::Draft;
+
+        $id = $this->row(Logbook::class, $written, [
+            'team_id'      => $team->id,
+            'user_id'      => $member->id,
+            'milestone_id' => $calendar->milestoneFor($monday)?->id,
+            'week_start'   => $monday->toDateString(),
+            'status'       => $status->value,
+            'submitted_at' => $handedIn ? $written : null,
+            'locked_at'    => $handedIn ? $written : null,
+        ]);
+
+        $hours = 3 + ($week + $position) % 4;
+        $part = floor($hours * 2 / 3) / 2;
+        $description = 'Mengerjakan '.Str::lower(self::TASK_TITLES[($week + $position) % count(self::TASK_TITLES)]).' dan mencatat hasilnya.';
+        $snapshot = ['activities' => [], 'marks' => []];
+
+        foreach ([$part, null, $part, null, $hours - 2 * $part] as $offset => $worked) {
+            $day = $monday->addDays($offset)->toDateString();
+            $when = Carbon::parse($monday->addDays($offset)->setTime(16, 0))->min($this->world->now);
+
+            if ($worked === null) {
+                $this->row(LogbookDayMark::class, $when, ['logbook_id' => $id, 'mark_date' => $day, 'reason' => NoActivityReason::FullClassDay->value]);
+                $snapshot['marks'][] = ['date' => $day, 'reason' => NoActivityReason::FullClassDay->value, 'note' => null, 'is_late' => false];
+
+                continue;
+            }
+
+            $activity = $this->row(LogbookActivity::class, $when, [
+                'logbook_id' => $id, 'activity_date' => $day, 'description' => $description, 'hours' => $worked,
+            ]);
+            $evidences = [];
+
+            if ($offset === 0) {
+                $ref = 'https://docs.demo.test/'.$team->code.'/minggu-'.$week;
+                $evidence = $this->row(LogbookEvidence::class, $when, [
+                    'logbook_id' => $id, 'logbook_activity_id' => $activity, 'type' => EvidenceType::Url->value, 'ref' => $ref,
                 ]);
+                $evidences[] = ['id' => $evidence, 'type' => EvidenceType::Url->value, 'ref' => $ref];
+            }
 
-                $this->row(LogbookEvidence::class, $written, [
+            $snapshot['activities'][] = ['id' => $activity, 'date' => $day, 'description' => $description, 'hours' => (float) $worked, 'task_id' => null, 'is_late' => false, 'evidences' => $evidences];
+        }
+
+        if (! $handedIn) {
+            return;
+        }
+
+        $this->row(LogbookSubmission::class, $written, [
+            'logbook_id' => $id, 'version' => 1, 'submitted_at' => $written, 'snapshot' => json_encode($snapshot),
+        ]);
+
+        // One lecturer of the class asks for a revision, or has looked at a waiting week.
+        $one = $reviewers[($number + $week) % $reviewers->count()];
+        $due = $written->copy()->addDays(7);
+
+        foreach ($reviewers as $reviewer) {
+            $decision = match (true) {
+                $status === LogbookStatus::Verified => ReviewDecision::Approve,
+                $status === LogbookStatus::NeedsRevision && $reviewer->is($one) => ReviewDecision::RequestRevision,
+                default => null,
+            };
+            $reviewed = $decision !== null || ($status === LogbookStatus::Submitted && $week % 2 === 0 && $reviewer->is($one));
+            $at = $written->copy()->addDays(3)->min($this->world->now);
+
+            if ($reviewed) {
+                $this->row(LogbookReview::class, $at, [
                     'logbook_id' => $id,
-                    'type'       => EvidenceType::Url->value,
-                    'ref'        => 'https://docs.demo.test/'.$team->code.'/minggu-'.$week,
+                    'reviewer_id' => $reviewer->id,
+                    'version' => 1,
+                    'decision' => $decision?->value,
+                    'comment' => match ($decision) {
+                        ReviewDecision::RequestRevision => 'Uraian kegiatan belum menjelaskan hasil yang dicapai.',
+                        null => 'Sudah dibaca.',
+                        default => null,
+                    },
                 ]);
             }
+
+            $this->row(LogbookReviewExpectation::class, $written, [
+                'logbook_id' => $id,
+                'lecturer_id' => $reviewer->id,
+                'due_at' => $due,
+                'state' => ($reviewed ? ReviewState::ReviewedOnTime : ($due->lt($this->world->now) ? ReviewState::Missed : ReviewState::Pending))->value,
+                'reviewed_at' => $reviewed ? $at : null,
+            ]);
         }
     }
 

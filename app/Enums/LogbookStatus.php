@@ -9,5 +9,4 @@ enum LogbookStatus: string
     case Submitted = 'submitted';
     case NeedsRevision = 'needs_revision';
     case Verified = 'verified';
-    case Rejected = 'rejected';
 }

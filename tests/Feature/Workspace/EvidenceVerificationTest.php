@@ -21,7 +21,7 @@ function evidenceFor(object $w, string $url, ?string $token = null): LogbookEvid
 {
     Repository::create(['team_id' => $w->team->id, 'provider' => GitHost::Github, 'url' => $url, 'token' => $token]);
 
-    return app(LogbookService::class)->addEvidence($w->draftLogbook, [
+    return app(LogbookService::class)->addEvidence($w->activity, [
         'type' => EvidenceType::GitCommit, 'commit_hash' => str_repeat('a', 40),
     ]);
 }
@@ -29,7 +29,10 @@ function evidenceFor(object $w, string $url, ?string $token = null): LogbookEvid
 it('queues verification on submit and sends nothing during the request', function () {
     Queue::fake();
     Http::fake();
+    // Submitting takes every working day of the week: this one is a holiday week except the recorded days.
     $w = authWorld();
+    $monday = Carbon\CarbonImmutable::parse(($w->week)(2));
+    $w->block->calendarExceptions()->create(['date_from' => $monday->addDays(2), 'date_to' => $monday->addDays(4), 'label' => 'Holiday']);
     evidenceFor($w, 'https://github.com/pbl/app');
 
     $this->actingAs($w->student)->post(route('logbooks.submit', $w->draftLogbook))->assertSessionHasNoErrors();
@@ -44,7 +47,7 @@ it('verifies the commit when the job runs', function () {
     Http::fake(['api.github.com/repos/pbl/app/commits/*' => Http::response([
         'sha' => str_repeat('a', 40),
         'commit' => ['message' => 'm', 'author' => [
-            'email' => $w->student->email, 'name' => 'S', 'date' => $w->milestone->due_date->toIso8601String(),
+            'email' => $w->student->email, 'name' => 'S', 'date' => Carbon\CarbonImmutable::parse(($w->week)(2))->addHours(10)->toIso8601String(),
         ]],
     ])]);
     GitIdentity::create(['user_id' => $w->student->id, 'provider' => GitHost::Github, 'email' => $w->student->email]);
@@ -101,7 +104,7 @@ it('accepts gitlab.com only for the gitlab provider', function () {
 it('rejects a commit hash that is not hexadecimal', function () {
     $w = authWorld();
 
-    $this->actingAs($w->student)->post(route('logbooks.evidence', $w->draftLogbook), [
+    $this->actingAs($w->student)->post(route('logbooks.evidence.store', [$w->draftLogbook, $w->activity]), [
         'type' => 'git_commit', 'commit_hash' => str_pad('../../../user', 40, 'a'),
     ])->assertSessionHasErrors('commit_hash');
 });

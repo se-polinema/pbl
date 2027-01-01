@@ -128,7 +128,7 @@ With `SIAKAD_DRIVER=demo` and SIAKAD sign-in switched on, `/login/siakad` also l
 | Logbook draft | 9900000002 |
 | Logbook submitted | 9900000001 |
 | Logbooks verified | 9900000004 |
-| Logbook rejected | 9900000003 |
+| Logbook revision requested | 9900000003 |
 
 **Work**
 
@@ -193,6 +193,7 @@ Start from `.env.production.example`. The application refuses to boot with `APP_
 
 - **Trusted proxies.** `TRUSTED_PROXIES` is empty by default, so forwarded headers are ignored. With cloudflared on the same host set `TRUSTED_PROXIES=127.0.0.1,::1`; with a proxy elsewhere, its address. Without it the application sees plain HTTP and one client address, so URLs and rate limits are wrong. Keep the origin reachable only through the proxy.
 - **Queue worker.** Run `php artisan queue:work --tries=3` under a process supervisor (systemd, Supervisor) and run `php artisan queue:restart` after each release. Commit evidence of logbooks stays unverified without it.
+- **Scheduler.** Run `php artisan schedule:run` every minute from cron. Logbook reviews not given within 7 days are recorded as missed only by this daily job.
 - **Scheduler.** Add the cron entry `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1`. No task is scheduled yet; reminders will depend on it.
 - **Files.** `storage/app/deliverables` holds student submissions: back it up and never serve it from the web server. Run `php artisan storage:link` for public files.
 - **Build.** `npm ci && npm run build`. Never run the Vite dev server on a production host.

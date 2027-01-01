@@ -104,6 +104,7 @@ class BlockController extends Controller
             'assignClasses'   => ['assignClasses', $block],
             'import'          => ['import', $block],
             'clone'           => ['clone', $block],
+            'logbookWeeks'    => ['viewLogbookWeeks', $block],
             'propose'         => ['propose', [Project::class, $block]],
         ]);
 

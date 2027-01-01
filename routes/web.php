@@ -19,6 +19,7 @@ use App\Http\Controllers\PeerAssessmentController;
 use App\Http\Controllers\DeliverableController;
 use App\Http\Controllers\DeliverableFileController;
 use App\Http\Controllers\LogbookController;
+use App\Http\Controllers\LogbookWeekController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\MyHistoryController;
 use App\Http\Controllers\MyTeamController;
@@ -126,8 +127,14 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::post('/blocks/{block}/rubrics', [RubricController::class, 'store'])->name('rubrics.store');
         Route::put('/rubrics/{rubric}', [RubricController::class, 'update'])->name('rubrics.update');
         Route::post('/teams/{team}/assessments', [AssessmentController::class, 'store'])->name('assessments.store');
-        Route::post('/logbooks/{logbook}/verify', [LogbookController::class, 'verify'])->name('logbooks.verify');
-        Route::post('/logbooks/{logbook}/reject', [LogbookController::class, 'reject'])->name('logbooks.reject');
+        Route::post('/logbooks/{logbook}/reviews', [LogbookController::class, 'storeReview'])->name('logbooks.reviews.store');
+        Route::patch('/logbooks/{logbook}/reviews/{review}', [LogbookController::class, 'updateReview'])->name('logbooks.reviews.update');
+        Route::post('/logbooks/{logbook}/reviews/{review}/resolve', [LogbookController::class, 'resolveRevision'])->name('logbooks.reviews.resolve');
+        Route::post('/teams/{team}/logbooks/reopen', [LogbookController::class, 'reopen'])->name('logbooks.reopen');
+        Route::get('/blocks/{pblBlock}/logbook-weeks', [LogbookWeekController::class, 'show'])->name('logbook-weeks.show');
+        Route::put('/blocks/{pblBlock}/logbook-weeks/settings', [LogbookWeekController::class, 'updateSettings'])->name('logbook-weeks.settings');
+        Route::post('/blocks/{pblBlock}/logbook-weeks/exceptions', [LogbookWeekController::class, 'storeException'])->name('logbook-weeks.exceptions.store');
+        Route::delete('/blocks/{pblBlock}/logbook-weeks/exceptions/{exception}', [LogbookWeekController::class, 'destroyException'])->name('logbook-weeks.exceptions.destroy')->withoutScopedBindings();
         Route::post('/consultations/{consultation}/hold', [ConsultationController::class, 'markHeld'])->name('consultations.hold');
         Route::post('/teams/{team}/contributions/recalculate', [ContributionController::class, 'recalculate'])->name('contributions.recalculate');
         Route::get('/analytics/blocks/{pblBlock}', [AnalyticsController::class, 'block'])->name('analytics.block');
@@ -247,8 +254,13 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     // Logbook
     Route::get('/teams/{team}/logbooks', [LogbookController::class, 'index'])->name('logbooks.index');
-    Route::post('/teams/{team}/logbooks', [LogbookController::class, 'store'])->name('logbooks.store');
-    Route::post('/logbooks/{logbook}/evidence', [LogbookController::class, 'addEvidence'])->name('logbooks.evidence');
+    Route::post('/teams/{team}/logbooks/activities', [LogbookController::class, 'storeActivity'])->name('logbooks.activities.store');
+    Route::patch('/logbooks/{logbook}/activities/{activity}', [LogbookController::class, 'updateActivity'])->name('logbooks.activities.update');
+    Route::delete('/logbooks/{logbook}/activities/{activity}', [LogbookController::class, 'destroyActivity'])->name('logbooks.activities.destroy');
+    Route::post('/logbooks/{logbook}/activities/{activity}/evidence', [LogbookController::class, 'storeEvidence'])->name('logbooks.evidence.store');
+    Route::delete('/logbooks/{logbook}/evidence/{evidence}', [LogbookController::class, 'destroyEvidence'])->name('logbooks.evidence.destroy')->withoutScopedBindings();
+    Route::post('/teams/{team}/logbooks/marks', [LogbookController::class, 'storeMark'])->name('logbooks.marks.store');
+    Route::delete('/logbooks/{logbook}/marks/{mark}', [LogbookController::class, 'destroyMark'])->name('logbooks.marks.destroy');
     Route::post('/logbooks/{logbook}/submit', [LogbookController::class, 'submit'])->name('logbooks.submit');
 
     // Consultations

@@ -14,7 +14,8 @@ const DOMAINS = {
     evidenceVerification: { pending: 'warning', verified: 'success', failed: 'danger', manual: 'info' },
     feedback: { open: 'warning', acknowledged: 'info', resolved: 'success' },
     gate: { pending: 'warning', approved: 'success', rejected: 'danger' },
-    logbook: { draft: 'neutral', submitted: 'info', needs_revision: 'warning', verified: 'success', rejected: 'danger' },
+    logbook: { draft: 'neutral', submitted: 'info', needs_revision: 'warning', verified: 'success' },
+    logbookWeek: { empty: 'neutral', draft: 'neutral', submitted: 'info', needs_revision: 'warning', verified: 'success', no_activity: 'neutral' },
     milestone: { upcoming: 'neutral', open: 'info', closed: 'neutral' },
     obeReport: { draft: 'neutral', finalized: 'success' },
     originality: { pending: 'neutral', processing: 'info', completed: 'success', failed: 'danger' },
@@ -27,7 +28,7 @@ const DOMAINS = {
     team: { forming: 'info', active: 'success', completed: 'neutral' },
 };
 
-const LABELS = { todo: 'To do', in_progress: 'In progress' };
+const LABELS = { todo: 'To do', in_progress: 'In progress', empty: 'Empty', no_activity: 'No activity planned' };
 
 const sentence = (value) => LABELS[value] ?? value.charAt(0).toUpperCase() + value.slice(1).replaceAll('_', ' ');
 

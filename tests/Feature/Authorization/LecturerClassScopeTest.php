@@ -40,8 +40,8 @@ it('keeps a lecturer out of the logbooks of classes they do not teach', function
 
     requestAs($this, $w->lecturer, 'GET', route('logbooks.index', $w->team))->assertForbidden();
     requestAs($this, $w->lecturer, 'GET', route('logbooks.index', $w->otherTeam))->assertOk();
-    requestAs($this, $w->lecturer, 'POST', route('logbooks.verify', $w->submittedLogbook))->assertForbidden();
-    requestAs($this, $w->lecturer, 'POST', route('logbooks.reject', $w->submittedLogbook), ['reason' => 'r'])->assertForbidden();
+    requestAs($this, $w->lecturer, 'POST', route('logbooks.reviews.store', $w->submittedLogbook), ['version' => 1, 'decision' => 'approve'])->assertForbidden();
+    requestAs($this, $w->lecturer, 'POST', route('logbooks.reviews.resolve', [$w->revisedLogbook, $w->request]))->assertForbidden();
     requestAs($this, $w->lecturer, 'GET', route('reports.logbook', $w->team))->assertForbidden();
 });
 
@@ -68,19 +68,19 @@ it('lets a lecturer with the class, with all classes, or coordinating the block 
 
     foreach (['lecturer2', 'blockCoordinator'] as $actor) {
         requestAs($this, $w->{$actor}, 'GET', route('logbooks.index', $w->team))->assertOk();
-        requestAs($this, $w->{$actor}, 'POST', route('logbooks.verify', $w->submittedLogbook))->assertRedirect();
+        requestAs($this, $w->{$actor}, 'POST', route('logbooks.reviews.store', $w->submittedLogbook), ['version' => 1, 'decision' => 'approve'])->assertRedirect();
         requestAs($this, $w->{$actor}, 'POST', route('milestone-gates.approve', $w->gate))->assertRedirect();
     }
 
     assignClasses($w, $w->lecturer, [$w->classGroup->id, $w->class3B->id]);
-    requestAs($this, $w->lecturer, 'POST', route('logbooks.verify', $w->submittedLogbook))->assertRedirect();
+    requestAs($this, $w->lecturer, 'POST', route('logbooks.reviews.store', $w->submittedLogbook), ['version' => 1, 'decision' => 'approve'])->assertRedirect();
 });
 
 it('lets every lecturer of the block review a team without a class', function () {
     $w = classWorld();
     $w->team->update(['class_group_id' => null]);
 
-    requestAs($this, $w->lecturer, 'POST', route('logbooks.verify', $w->submittedLogbook))->assertRedirect();
+    requestAs($this, $w->lecturer, 'POST', route('logbooks.reviews.store', $w->submittedLogbook), ['version' => 1, 'decision' => 'approve'])->assertRedirect();
 });
 
 it('does not change what the program coordinator may do', function () {

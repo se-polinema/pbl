@@ -28,7 +28,7 @@ const queues = computed(() => {
     const a = props.approver ?? {};
 
     return [
-        { label: 'Logbooks to verify', count: a.logbooksToVerify, href: queued('logbooks', route('teams.index')), urgent: a.logbooksToVerify > 5 },
+        { label: 'Logbooks to review', count: a.logbooksToVerify, href: queued('logbooks', route('teams.index')), urgent: a.logbooksToVerify > 5 },
         { label: 'Milestone gates to approve', count: a.gatesToApprove, href: queued('gates', route('blocks.index')), urgent: true },
         { label: 'Deliverables to review', count: a.deliverablesUnderReview, href: queued('deliverables', route('teams.index')) },
         ...APPROVAL_TYPES.map((type) => ({ label: type.row, count: a.approvals?.[type.key], href: route('approvals.index', { type: type.key }) })),

@@ -3,8 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronDown, ChevronRight } from '@lucide/vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import EvidenceList from '@/Components/Logbook/EvidenceList.vue';
-import ReviewActions from '@/Components/Logbook/ReviewActions.vue';
+import WeekReview from '@/Components/Logbook/WeekReview.vue';
 import { EmptyState, Field, PageHeader, Pagination, Panel, Select, StatusBadge, Tabs } from '@/Components/ui';
 
 const props = defineProps({
@@ -76,14 +75,17 @@ const linkClass = 'focus-ring inline-flex items-center rounded font-semibold tex
                                     @click="toggle(item.id)"
                                 >
                                     <component :is="open.has(item.id) ? ChevronDown : ChevronRight" :size="16" class="shrink-0 text-muted" aria-hidden="true" />
-                                    <span class="min-w-0 flex-1">Logbook week {{ item.week }}, {{ item.student }}</span>
+                                    <span class="min-w-0 flex-1">Logbook week {{ item.week.number }}, {{ item.week.student }}</span>
                                     <span class="shrink-0 tabular-nums text-muted">{{ item.date }}</span>
                                 </button>
-                                <div v-if="open.has(item.id)" class="space-y-3 border-t border-border bg-surface-sunken px-4 py-3">
-                                    <p class="max-w-prose whitespace-pre-line break-words text-sm text-text">{{ item.activity }}</p>
-                                    <p class="text-xs text-muted">{{ item.hours }} hours<template v-if="item.milestone">, {{ item.milestone }}</template></p>
-                                    <EvidenceList :evidences="item.evidences" />
-                                    <ReviewActions :logbook-id="item.id" :subject="`week ${item.week} of ${item.student}`" />
+                                <div v-if="open.has(item.id)" class="border-t border-border bg-surface-sunken">
+                                    <WeekReview
+                                        :week="item.week"
+                                        :subject="`week ${item.week.number} of ${item.week.student}`"
+                                        can-review
+                                        :can-request-revision="item.week.canRequestRevision"
+                                        :level="4"
+                                    />
                                 </div>
                             </template>
 

@@ -41,7 +41,7 @@ enum DemoCondition: string
     case LogbookDraft = 'logbook_draft';
     case LogbookSubmitted = 'logbook_submitted';
     case LogbookVerified = 'logbook_verified';
-    case LogbookRejected = 'logbook_rejected';
+    case LogbookNeedsRevision = 'logbook_needs_revision';
 
     case TasksEveryColumn = 'tasks_every_column';
     case TasksNone = 'tasks_none';
@@ -82,7 +82,7 @@ enum DemoCondition: string
             self::DeliverableSubmitted, self::GatePending, self::AssessmentDone, self::ContributionHigh,
             self::ConsultationScheduled, self::DefenseScheduled, self::UnreadNotifications => 1,
             self::TeamMember, self::ProposalApproved, self::LogbookDraft, self::GradesHidden => 2,
-            self::LogbookRejected => 3,
+            self::LogbookNeedsRevision => 3,
             self::LogbookVerified, self::TasksNone => 4,
             self::ContributionLow => 5,
             self::ConsultationHeld => 6,
@@ -141,7 +141,7 @@ enum DemoCondition: string
             self::LogbookDraft => 'Logbook draft',
             self::LogbookSubmitted => 'Logbook submitted',
             self::LogbookVerified => 'Logbooks verified',
-            self::LogbookRejected => 'Logbook rejected',
+            self::LogbookNeedsRevision => 'Logbook revision requested',
             self::TasksEveryColumn => 'Tasks in every column',
             self::TasksNone => 'No task assigned',
             self::DeliverableNotSubmitted => 'Deliverable not submitted',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ class BlockCalendarException extends Model
 
     protected $fillable = ['pbl_block_id', 'date_from', 'date_to', 'label', 'created_by_id'];
 
-    protected $casts = ['date_from' => 'date', 'date_to' => 'date'];
+    protected $casts = ['date_from' => DateOnly::class, 'date_to' => DateOnly::class];
 
     public function block(): BelongsTo
     {

@@ -135,12 +135,27 @@ function authWorld(): object
     $w->deliverable = Models\Deliverable::factory()->create([
         'team_id' => $w->team->id, 'milestone_id' => $w->milestone->id, 'status' => DeliverableStatus::Submitted,
     ]);
-    $logbook = fn (LogbookStatus $status) => Models\Logbook::factory()->create([
+    // Weeks of the block, one logbook per week (LOG-1).
+    $w->week = fn (int $number) => App\Support\BlockCalendar::monday($w->term->start_date)->addWeeks($number - 1)->toDateString();
+    $logbook = fn (int $number, LogbookStatus $status, array $attributes = []) => Models\Logbook::factory()->create($attributes + [
         'team_id' => $w->team->id, 'user_id' => $w->student->id,
-        'milestone_id' => $w->milestone->id, 'status' => $status,
+        'milestone_id' => $w->milestone->id, 'status' => $status, 'week_start' => ($w->week)($number),
+        'submitted_at' => $status === LogbookStatus::Draft ? null : now(),
     ]);
-    $w->draftLogbook = $logbook(LogbookStatus::Draft);
-    $w->submittedLogbook = $logbook(LogbookStatus::Submitted);
+    $w->draftLogbook = $logbook(2, LogbookStatus::Draft);
+    $w->activity = $w->draftLogbook->activities()->create(['activity_date' => ($w->week)(2), 'description' => 'SecretActivityText', 'hours' => 2]);
+    $w->evidence = $w->activity->evidences()->create(['logbook_id' => $w->draftLogbook->id, 'type' => 'url', 'ref' => 'https://example.test']);
+    $w->mark = $w->draftLogbook->marks()->create([
+        'mark_date' => Carbon\CarbonImmutable::parse(($w->week)(2))->addDay(), 'reason' => 'sick',
+    ]);
+    $w->submittedLogbook = $logbook(3, LogbookStatus::Submitted);
+    $w->submittedActivity = $w->submittedLogbook->activities()->create(['activity_date' => ($w->week)(3), 'description' => 'SecretActivityText', 'hours' => 3]);
+    $w->review = $w->submittedLogbook->reviews()->create(['reviewer_id' => $w->lecturer->id, 'version' => 1, 'comment' => 'SecretReviewText']);
+    // Resubmitted after a request, which its author has not closed.
+    $w->revisedLogbook = $logbook(4, LogbookStatus::Submitted, ['version' => 2]);
+    $w->request = $w->revisedLogbook->reviews()->create([
+        'reviewer_id' => $w->lecturer->id, 'version' => 1, 'decision' => 'request_revision', 'comment' => 'SecretReviewText',
+    ]);
 
     $w->consultation = Models\Consultation::factory()->create([
         'team_id' => $w->team->id, 'milestone_id' => $w->milestone->id,

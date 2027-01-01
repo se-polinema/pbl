@@ -18,11 +18,12 @@ class PblBlock extends Model
 
     protected $fillable = [
         'study_program_id', 'academic_term_id', 'schedule_template_id', 'coordinator_id',
-        'name', 'description', 'status', 'max_teams_per_project',
+        'name', 'description', 'status', 'max_teams_per_project', 'logbook_settings',
     ];
 
     protected $casts = [
         'status' => BlockStatus::class,
+        'logbook_settings' => 'array',
     ];
 
     public function studyProgram(): BelongsTo
@@ -53,6 +54,11 @@ class PblBlock extends Model
     public function blockLecturers(): HasMany
     {
         return $this->hasMany(BlockLecturer::class);
+    }
+
+    public function calendarExceptions(): HasMany
+    {
+        return $this->hasMany(BlockCalendarException::class);
     }
 
     public function enrollments(): HasMany

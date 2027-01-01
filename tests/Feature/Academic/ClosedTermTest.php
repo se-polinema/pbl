@@ -221,7 +221,8 @@ describe('around a closed term', function () {
     });
 
     it('is left alone by the evidence check and the attainment recomputation', function () {
-        $evidence = $this->w->submittedLogbook->evidences()->create(['type' => 'git_commit', 'commit_hash' => str_repeat('a', 40)]);
+        $evidence = $this->w->submittedActivity->evidences()->create(['logbook_id' => $this->w->submittedLogbook->id, 'type' => 'git_commit', 'commit_hash' => str_repeat('a', 40)]);
+        $expected = $this->w->submittedLogbook->expectations()->create(['lecturer_id' => $this->w->lecturer->id, 'due_at' => now()->subDay(), 'state' => 'pending']);
         Models\CpmkAttainment::create([
             'team_id' => $this->w->team->id, 'cpmk_id' => Models\Cpmk::factory()->create()->id, 'score' => 80, 'computed_at' => now(),
         ]);
@@ -230,6 +231,8 @@ describe('around a closed term', function () {
 
         app()->call([new VerifyLogbookEvidence($this->w->submittedLogbook), 'handle']);
         $this->artisan('attainments:recompute')->assertSuccessful();
+        $this->artisan('logbooks:mark-missed-reviews')->assertSuccessful();
+        expect($expected->fresh()->state->value)->toBe('pending');
 
         expect($evidence->fresh()->verification_status->value)->toBe('pending')
             ->and(Models\CpmkAttainment::where('team_id', $this->w->team->id)->count())->toBe(1);

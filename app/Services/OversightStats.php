@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Enums\BlockStatus;
 use App\Enums\DeliverableStatus;
 use App\Enums\GateStatus;
-use App\Enums\LogbookStatus;
 use App\Enums\ProposalStatus;
+use App\Models\BlockCalendarException;
 use App\Models\ClassGroup;
 use App\Models\Deliverable;
 use App\Models\Enrollment;
@@ -20,7 +20,8 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Support\Access\Scope;
-use Carbon\Carbon;
+use App\Support\BlockCalendar;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -33,14 +34,14 @@ use Illuminate\Support\Collection;
  * answers or scores. The number of queries does not depend on the data.
  *
  * Definitions:
- * - A week is a seven-day period counted from the term's start date, as the
- *   milestone dates are. It is expected once it has ended, up to the length of
- *   the block's schedule, and only while the block is active, grading or
+ * - A week is a week of the block calendar (Monday to Sunday). It is expected
+ *   once it has ended, unless the coordinator marked all its days as without
+ *   scheduled activity, and only while the block is active, grading or
  *   completed.
- * - A student's week is submitted when it has a submitted or verified entry. A
- *   returned (rejected) entry and a draft do not count.
- * - A week is without review when it has a submitted entry that no lecturer has
- *   verified or returned.
+ * - A student's week is submitted when its logbook is submitted or verified. One
+ *   awaiting revision and a draft do not count.
+ * - A week is without review when it is submitted and no lecturer has reviewed
+ *   its current version.
  * - A member is behind when at least one expected week is not submitted.
  * - A milestone is done for a team when its gate is approved or, for a
  *   milestone without a gate, its deliverable is accepted.
@@ -85,12 +86,17 @@ class OversightStats
         $blockIds = $blocks->modelKeys();
         $rows = $this->rows($blockIds);
 
+        $exceptions = BlockCalendarException::whereIn('pbl_block_id', $blockIds)->get()->groupBy('pbl_block_id')
+            ->map(fn (Collection $ofBlock) => $ofBlock->map(fn ($e) => [
+                'from' => $e->date_from->toDateString(), 'to' => $e->date_to->toDateString(), 'label' => $e->label,
+            ]));
+
         $teamRows = [];
         $nodes = [];
         $outside = [];
 
         foreach ($blocks as $block) {
-            $weeks = $this->expectedWeeks($block);
+            $weeks = $this->expectedWeeks($block, $exceptions->get($block->id, collect()));
             $students = $rows['students']->get($block->id, collect())->keyBy('user_id');
             $milestones = $rows['milestones']->get($block->id, collect());
             $proposers = $rows['proposals']->get($block->id, collect())->countBy('proposer_id');
@@ -180,10 +186,15 @@ class OversightStats
             'milestones' => Milestone::query()->whereIn('pbl_block_id', $blockIds)->toBase()->get(['id', 'pbl_block_id', 'is_gate'])->groupBy('pbl_block_id'),
             'logbooks' => Logbook::query()
                 ->whereIn('team_id', $teamIds())
-                ->whereIn('status', [LogbookStatus::Submitted, LogbookStatus::Verified])
-                ->distinct()
+                ->whereIn('status', LogbookStats::COUNTED)
                 ->toBase()
-                ->get(['team_id', 'user_id', 'week', 'status'])
+                ->get(['team_id', 'user_id', 'week_start'])
+                ->groupBy('team_id'),
+            'unreviewed' => Logbook::query()
+                ->awaitingFirstReview()
+                ->whereIn('team_id', $teamIds())
+                ->toBase()
+                ->get(['team_id', 'user_id'])
                 ->groupBy('team_id'),
             'deliverables' => Deliverable::query()->whereIn('team_id', $teamIds())->toBase()->get(['team_id', 'milestone_id', 'status'])->groupBy('team_id'),
             'gates' => MilestoneGate::query()->whereIn('team_id', $teamIds())->toBase()->get(['team_id', 'milestone_id', 'status'])->groupBy('team_id'),
@@ -198,23 +209,28 @@ class OversightStats
         ];
     }
 
-    private function expectedWeeks(PblBlock $block): int
+    /** @return array<string, int> the Mondays (Y-m-d) of the weeks expected by now, as keys */
+    private function expectedWeeks(PblBlock $block, Collection $exceptions): array
     {
         if (! in_array($block->status, self::LOGBOOK_BLOCKS, true)) {
-            return 0;
+            return [];
         }
 
         // start_date comes from the joined term, so it has no cast here.
-        $days = Carbon::parse($block->start_date)->startOfDay()->diffInDays(today(), false);
+        $calendar = new BlockCalendar(CarbonImmutable::parse(substr($block->start_date, 0, 10)), (int) $block->total_weeks, $exceptions, collect());
+        $today = CarbonImmutable::today();
 
-        return max(0, min((int) $block->total_weeks, intdiv((int) $days, 7)));
+        return collect($calendar->weeks())
+            ->filter(fn (CarbonImmutable $monday) => $monday->addDays(6)->lt($today) && $calendar->isRequired($monday))
+            ->mapWithKeys(fn (CarbonImmutable $monday, int $i) => [$monday->toDateString() => $i])
+            ->all();
     }
 
-    private function teamRow(object $team, Collection $members, int $weeks, Collection $milestones, Collection $proposers, array $rows): array
+    private function teamRow(object $team, Collection $members, array $weeks, Collection $milestones, Collection $proposers, array $rows): array
     {
         $ids = $members->pluck('user_id')->all();
         $logbooks = $rows['logbooks']->get($team->id, collect())->whereIn('user_id', $ids);
-        $handedIn = $logbooks->where('week', '<=', $weeks)->unique(fn ($l) => "{$l->user_id}:{$l->week}");
+        $handedIn = $logbooks->filter(fn ($l) => isset($weeks[substr($l->week_start, 0, 10)]));
         $perMember = $handedIn->countBy('user_id');
 
         $deliverables = $rows['deliverables']->get($team->id, collect());
@@ -229,18 +245,16 @@ class OversightStats
             'stats' => $this->stats([
                 'students' => count($ids),
                 'logbookSubmitted' => $handedIn->count(),
-                'logbookExpected' => count($ids) * $weeks,
-                'weeksWithoutReview' => $logbooks->where('status', LogbookStatus::Submitted->value)
-                    ->unique(fn ($l) => "{$l->user_id}:{$l->week}")
-                    ->count(),
+                'logbookExpected' => count($ids) * count($weeks),
+                'weeksWithoutReview' => $rows['unreviewed']->get($team->id, collect())->whereIn('user_id', $ids)->count(),
                 'deliverables' => $deliverables->countBy('status')->all(),
                 'milestonesDone' => $milestones->filter(fn ($m) => $m->is_gate ? $approved->has($m->id) : $accepted->has($m->id))->count(),
                 'milestonesTotal' => $milestones->count(),
                 'gatesPending' => $gates->where('status', GateStatus::Pending->value)->count(),
                 'proposalsWaiting' => $proposers->only($ids)->sum(),
             ]),
-            'behind' => $weeks === 0 ? [] : $members
-                ->filter(fn ($member) => $perMember->get($member->user_id, 0) < $weeks)
+            'behind' => $weeks === [] ? [] : $members
+                ->filter(fn ($member) => $perMember->get($member->user_id, 0) < count($weeks))
                 ->pluck('name')
                 ->all(),
         ];

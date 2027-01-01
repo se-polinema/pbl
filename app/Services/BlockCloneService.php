@@ -26,6 +26,8 @@ class BlockCloneService
                 'name'                  => $newName ?? $source->name . ' (Clone)',
                 'status'                => BlockStatus::Setup,
                 'max_teams_per_project' => $source->max_teams_per_project,
+                // The calendar exceptions are dates of one term and are not copied.
+                'logbook_settings'      => $source->logbook_settings,
             ]);
 
             foreach ($source->blockCourses as $blockCourse) {

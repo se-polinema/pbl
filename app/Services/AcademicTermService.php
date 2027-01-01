@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\BlockStatus;
 use App\Enums\DeliverableStatus;
-use App\Enums\LogbookStatus;
 use App\Enums\SemesterType;
 use App\Models\AcademicTerm;
 use App\Models\Defense;
@@ -93,7 +92,7 @@ class AcademicTermService
             'Deliverables not graded' => $ofTerm(Deliverable::whereIn('status', [
                 DeliverableStatus::Submitted, DeliverableStatus::UnderReview, DeliverableStatus::Accepted,
             ])->whereDoesntHave('assessments')),
-            'Logbooks waiting for review' => $ofTerm(Logbook::where('status', LogbookStatus::Submitted)),
+            'Logbooks waiting for review' => $ofTerm(Logbook::awaitingFirstReview()),
         ];
 
         $unfinished = [['label' => 'Blocks not completed', 'count' => $open->count(), 'items' => $open->pluck('name')->values()->all()]];

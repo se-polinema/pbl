@@ -32,8 +32,8 @@ defineProps({
                         <summary class="focus-ring cursor-pointer rounded font-semibold text-text touch:min-h-11">Logbook ({{ team.logbooks.length }})</summary>
                         <ul class="divide-y divide-border">
                             <li v-for="entry in team.logbooks" :key="entry.id" class="py-1">
-                                <p class="flex flex-wrap items-center gap-2 text-muted">Week {{ entry.week }}, {{ entry.hours }} h <StatusBadge domain="logbook" :value="entry.status" /></p>
-                                <p class="whitespace-pre-line break-words text-text">{{ entry.activity }}</p>
+                                <p class="flex flex-wrap items-center gap-2 text-muted">Week of {{ entry.week }}, {{ entry.hours }} h<template v-if="entry.markedDays">, {{ entry.markedDays }} days without PBL activity</template> <StatusBadge domain="logbook" :value="entry.status" /></p>
+                                <p v-for="(activity, index) in entry.activities" :key="index" class="whitespace-pre-line break-words text-text"><span class="tabular-nums text-muted">{{ activity.date }}, {{ activity.hours }} h.</span> {{ activity.description }}</p>
                             </li>
                         </ul>
                     </details>

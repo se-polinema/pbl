@@ -61,13 +61,19 @@ function markedWorld(): object
 
     // As in the demo data, the program coordinator is recorded as the block's coordinator.
     $w->block->update(['coordinator_id' => $w->coordinator->id]);
-    $w->draftLogbook->update(['activity' => LOGBOOK_MARKER]);
-    $w->submittedLogbook->update(['activity' => LOGBOOK_MARKER]);
+    $w->activity->update(['description' => LOGBOOK_MARKER]);
+    $w->submittedActivity->update(['description' => LOGBOOK_MARKER]);
+    $w->review->update(['comment' => LOGBOOK_MARKER]);
+    $w->mark->update(['note' => LOGBOOK_MARKER]);
 
+    // A week through the real flow, with the other working days out of the calendar.
+    $monday = Carbon\CarbonImmutable::parse(($w->week)(6));
+    $w->block->calendarExceptions()->create(['date_from' => $monday->addDay(), 'date_to' => $monday->addDays(4), 'label' => 'Holiday']);
     $service = app(LogbookService::class);
-    $logbook = $service->create($w->team, $w->student, $w->milestone, ['week' => 3, 'activity' => LOGBOOK_MARKER, 'hours' => 2]);
-    $service->addEvidence($logbook, ['type' => 'url', 'ref' => 'https://example.test/'.LOGBOOK_MARKER]);
-    $service->verify($service->submit($logbook), $w->lecturer);
+    $activity = $service->addActivity($w->team, $w->student, ['activity_date' => $monday->toDateString(), 'description' => LOGBOOK_MARKER, 'hours' => 2]);
+    $service->addEvidence($activity, ['type' => 'url', 'ref' => 'https://example.test/'.LOGBOOK_MARKER]);
+    $logbook = $service->submitWeek($activity->logbook);
+    $service->addReview($logbook, $w->lecturer, ['decision' => 'request_revision', 'comment' => LOGBOOK_MARKER, 'remarks' => [$activity->id => LOGBOOK_MARKER]]);
 
     return $w;
 }
@@ -123,7 +129,7 @@ it('sends no logbook text to program coordinator, kaprodi, kajur or admin', func
 it('does find the logbook text in what a block lecturer receives', function () {
     $w = markedWorld();
 
-    foreach ([route('logbooks.index', $w->team), route('reports.logbook', $w->team)] as $url) {
+    foreach ([route('logbooks.index', ['team' => $w->team, 'member' => $w->student->id, 'week' => ($w->week)(6)]), route('reports.logbook', $w->team)] as $url) {
         expect(sentText(requestAs($this, $w->lecturer, 'GET', $url)))->toContain(LOGBOOK_MARKER);
     }
 });
@@ -139,7 +145,7 @@ it('lets a head or program coordinator who also lectures the block keep the lect
     }
     expect(requestAs($this, $user, 'GET', route('reports.grades', $w->block))->getStatusCode())->toBe(200)
         ->and(requestAs($this, $user, 'POST', route('deliverables.accept', $w->deliverable))->getStatusCode())->toBe(302)
-        ->and(requestAs($this, $user, 'POST', route('logbooks.verify', $w->submittedLogbook))->getStatusCode())->toBe(302);
+        ->and(requestAs($this, $user, 'POST', route('logbooks.reviews.store', $w->submittedLogbook), ['version' => 1, 'decision' => 'approve'])->getStatusCode())->toBe(302);
 })->with(['coordinator', 'kaprodi']);
 
 it('gives the verdict to a block coordinator recorded on the block only', function () {

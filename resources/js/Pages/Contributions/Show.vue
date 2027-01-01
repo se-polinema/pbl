@@ -7,6 +7,7 @@ const props = defineProps({
     hub: Object,
     team: Object,
     contributions: Array,
+    logbook: Object,
     individualGrades: Array,
     can: Object,
 });
@@ -35,6 +36,9 @@ function recalculate() {
                         <tr>
                             <th class="px-4 py-3">Anggota</th>
                             <th class="px-4 py-3 text-center">Jam Logbook</th>
+                            <th class="px-4 py-3 text-center">Tepat Waktu</th>
+                            <th class="px-4 py-3 text-center">Terlambat</th>
+                            <th class="px-4 py-3 text-center">Minggu Tidak Dikirim</th>
                             <th class="px-4 py-3 text-center">Commit Terverifikasi</th>
                             <th class="px-4 py-3 text-center">Tugas Selesai</th>
                             <th class="px-4 py-3 text-center">Skor Peer</th>
@@ -46,6 +50,9 @@ function recalculate() {
                         <tr v-for="c in contributions" :key="c.id" class="hover:bg-gray-50">
                             <td class="px-4 py-3 font-medium">{{ c.user?.name ?? '—' }}</td>
                             <td class="px-4 py-3 text-center">{{ c.logbook_hours }}</td>
+                            <td class="px-4 py-3 text-center">{{ logbook[c.user_id]?.onTimeHours ?? 0 }}</td>
+                            <td class="px-4 py-3 text-center">{{ logbook[c.user_id]?.lateHours ?? 0 }}</td>
+                            <td class="px-4 py-3 text-center">{{ logbook[c.user_id]?.weeksMissing ?? 0 }}</td>
                             <td class="px-4 py-3 text-center">{{ c.verified_commits }}</td>
                             <td class="px-4 py-3 text-center">{{ c.tasks_completed }}</td>
                             <td class="px-4 py-3 text-center">{{ c.peer_score ?? '—' }}</td>
@@ -61,7 +68,7 @@ function recalculate() {
                             </td>
                         </tr>
                         <tr v-if="!contributions.length">
-                            <td colspan="7" class="px-4 py-6 text-center text-gray-400">Belum ada data kontribusi.</td>
+                            <td colspan="10" class="px-4 py-6 text-center text-gray-400">Belum ada data kontribusi.</td>
                         </tr>
                     </tbody>
                 </table>

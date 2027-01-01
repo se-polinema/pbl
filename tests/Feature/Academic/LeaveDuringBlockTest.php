@@ -47,7 +47,7 @@ it('takes the student out of their team and block and keeps their work', functio
     expect($this->w->team->members()->pluck('user_id')->all())->toBe([$this->w->mate->id])
         ->and($this->w->team->members()->value('role'))->toBe(TeamRole::Leader)
         ->and(Models\Enrollment::where('user_id', $this->w->student->id)->exists())->toBeFalse()
-        ->and(Models\Logbook::where('user_id', $this->w->student->id)->count())->toBe(2)
+        ->and(Models\Logbook::where('user_id', $this->w->student->id)->count())->toBe(3)
         ->and(Models\FormerTeamMember::where('user_id', $this->w->student->id)->value('team_id'))->toBe($this->w->team->id);
 })->with([StudentStatus::OnLeave, StudentStatus::Left]);
 
@@ -136,8 +136,8 @@ it('lets the student read their own history', function () {
     setStatusOf($this, $this->w->student, 'on_leave', ['note' => 'Cuti']);
     Models\Logbook::factory()->create([
         'team_id' => $this->w->team->id, 'user_id' => $this->w->mate->id, 'milestone_id' => $this->w->milestone->id,
-        'status' => LogbookStatus::Verified, 'activity' => 'Not theirs',
-    ]);
+        'status' => LogbookStatus::Verified, 'week_start' => '2025-10-06',
+    ])->activities()->create(['activity_date' => '2025-10-06', 'description' => 'Not theirs', 'hours' => 1]);
 
     app()->forgetScopedInstances();
     $props = json_decode(json_encode($this->actingAs($this->w->student)->get(route('my.history'))->assertOk()->viewData('page')['props']), true);
@@ -146,7 +146,7 @@ it('lets the student read their own history', function () {
     expect($term['status'])->toBe('on_leave')
         ->and($term['teams'][0]['name'])->toBe('Team T')
         ->and($term['teams'][0]['teammates'])->toBe(['mate'])
-        ->and($term['teams'][0]['logbooks'])->toHaveCount(2)
+        ->and($term['teams'][0]['logbooks'])->toHaveCount(3)
         ->and($term['teams'][0]['tasks'])->toBeArray()
         ->and(json_encode($props))->not->toContain('Not theirs');
 });

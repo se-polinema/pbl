@@ -149,11 +149,23 @@ function authorizationMatrix(): array
 
         // Logbook
         'logbooks.index' => $get(fn ($w) => route('logbooks.index', $w->team), [...$bl, ...$team]),
-        'logbooks.store' => $post(fn ($w) => route('logbooks.store', $w->team), $team, fn ($w) => ['milestone_id' => $w->milestone->id, 'week' => 2, 'activity' => 'a', 'hours' => 2]),
-        'logbooks.evidence' => $post(fn ($w) => route('logbooks.evidence', $w->draftLogbook), ['student'], fn () => ['type' => 'url', 'ref' => 'https://example.test']),
-        'logbooks.submit' => $post(fn ($w) => route('logbooks.submit', $w->draftLogbook), ['student'], null, fn ($w) => $w->draftLogbook->evidences()->create(['type' => 'url', 'ref' => 'https://example.test'])),
-        'logbooks.verify' => $post(fn ($w) => route('logbooks.verify', $w->submittedLogbook), $bl),
-        'logbooks.reject' => $post(fn ($w) => route('logbooks.reject', $w->submittedLogbook), $bl, fn () => ['reason' => 'r']),
+        'logbooks.activities.store' => $post(fn ($w) => route('logbooks.activities.store', $w->team), $team, fn ($w) => ['activity_date' => ($w->week)(1), 'description' => 'a', 'hours' => 2]),
+        'logbooks.activities.update' => $row('PATCH', fn ($w) => route('logbooks.activities.update', [$w->draftLogbook, $w->activity]), ['student'], fn () => ['description' => 'b', 'hours' => 1]),
+        'logbooks.activities.destroy' => $row('DELETE', fn ($w) => route('logbooks.activities.destroy', [$w->draftLogbook, $w->activity]), ['student']),
+        'logbooks.marks.store' => $post(fn ($w) => route('logbooks.marks.store', $w->team), $team, fn ($w) => ['mark_date' => ($w->week)(1), 'reason' => 'sick']),
+        'logbooks.marks.destroy' => $row('DELETE', fn ($w) => route('logbooks.marks.destroy', [$w->draftLogbook, $w->mark]), ['student']),
+        'logbooks.evidence.store' => $post(fn ($w) => route('logbooks.evidence.store', [$w->draftLogbook, $w->activity]), ['student'], fn () => ['type' => 'url', 'ref' => 'https://example.test']),
+        'logbooks.evidence.destroy' => $row('DELETE', fn ($w) => route('logbooks.evidence.destroy', [$w->draftLogbook, $w->evidence]), ['student']),
+        'logbooks.submit' => $post(fn ($w) => route('logbooks.submit', $w->draftLogbook), ['student']),
+        'logbooks.reviews.store' => $post(fn ($w) => route('logbooks.reviews.store', $w->submittedLogbook), $bl, fn () => ['version' => 1, 'comment' => 'c']),
+        // One's own review only, and whoever asked for a revision or coordinates closes it.
+        'logbooks.reviews.update' => $row('PATCH', fn ($w) => route('logbooks.reviews.update', [$w->submittedLogbook, $w->review]), ['lecturer'], fn () => ['comment' => 'd']),
+        'logbooks.reviews.resolve' => $post(fn ($w) => route('logbooks.reviews.resolve', [$w->revisedLogbook, $w->request]), ['lecturer', ...$coord], fn () => ['reason' => 'r']),
+        'logbooks.reopen' => $post(fn ($w) => route('logbooks.reopen', $w->team), $coord, fn ($w) => ['user_id' => $w->student->id, 'week_start' => ($w->week)(5), 'reason' => 'r']),
+        'logbook-weeks.show' => $get(fn ($w) => route('logbook-weeks.show', $w->block), $coord),
+        'logbook-weeks.settings' => $row('PUT', fn ($w) => route('logbook-weeks.settings', $w->block), $coord, fn () => ['late_after_days' => 2, 'daily_cap' => 12, 'due_days' => 1, 'stale_revision_days' => 7]),
+        'logbook-weeks.exceptions.store' => $post(fn ($w) => route('logbook-weeks.exceptions.store', $w->block), $coord, fn ($w) => ['date_from' => ($w->week)(6), 'date_to' => ($w->week)(6), 'label' => 'Holiday']),
+        'logbook-weeks.exceptions.destroy' => $row('DELETE', fn ($w) => route('logbook-weeks.exceptions.destroy', [$w->block, $w->block->calendarExceptions()->firstOrFail()]), $coord, null, fn ($w) => $w->block->calendarExceptions()->create(['date_from' => ($w->week)(6), 'date_to' => ($w->week)(6), 'label' => 'Holiday'])),
 
         'milestones.index' => $get(fn ($w) => route('milestones.index', $w->team), [...$reads, ...$team]),
 

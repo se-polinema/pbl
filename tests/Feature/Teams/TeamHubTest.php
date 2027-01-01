@@ -123,17 +123,20 @@ it('offers only approved projects with room, and the choice is accepted', functi
     expect($w->team->refresh()->project_id)->toBe($free->id);
 });
 
-it('explains why a logbook cannot be submitted without evidence instead of failing', function () {
+it('explains which days are missing instead of failing to submit a week', function () {
     $w = authWorld();
 
     $this->actingAs($w->student)->post(route('logbooks.submit', $w->draftLogbook))->assertSessionHasErrors('logbook');
 });
 
-it('shows the author why an entry was rejected', function () {
+it('shows the author what a lecturer asked to revise', function () {
     $w = authWorld();
-    $this->actingAs($w->lecturer)->post(route('logbooks.reject', $w->submittedLogbook), ['reason' => 'Say what you built']);
+    $this->actingAs($w->lecturer)->post(route('logbooks.reviews.store', $w->submittedLogbook), [
+        'version' => 1, 'decision' => 'request_revision', 'comment' => 'Say what you built',
+    ])->assertSessionHasNoErrors();
 
-    $entries = collect(pageProps($this, $w->student, route('logbooks.index', $w->team))['logbooks']['data'])->keyBy('id');
+    $week = pageProps($this, $w->student, route('logbooks.index', ['team' => $w->team, 'week' => ($w->week)(3)]))['week'];
 
-    expect($entries[$w->submittedLogbook->id]['rejection_reason'])->toBe('Say what you built');
+    expect($week['status'])->toBe('needs_revision')
+        ->and(collect($week['reviews'])->pluck('comment'))->toContain('Say what you built');
 });

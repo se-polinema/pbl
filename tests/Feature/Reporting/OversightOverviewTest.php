@@ -49,17 +49,20 @@ function overviewWorld(): object
     Models\Deliverable::factory()->create(['team_id' => $w->team->id, 'milestone_id' => $w->defenseMilestone->id, 'status' => DeliverableStatus::Accepted]);
 
     Models\Logbook::query()->forceDelete();
-    $logbook = fn ($user, int $week, LogbookStatus $status) => Models\Logbook::factory()->create([
-        'team_id' => $w->team->id, 'user_id' => $user->id, 'milestone_id' => $w->milestone->id,
-        'week' => $week, 'status' => $status, 'activity' => 'SecretActivityText',
-    ]);
-    // Ana handed in all three ended weeks, week 1 twice.
-    $logbook($w->student, 1, LogbookStatus::Verified);
+    // Week 1 starts with the term, on Monday 21 September.
+    $logbook = function ($user, int $week, LogbookStatus $status) use ($w) {
+        $monday = Carbon::parse('2026-09-21')->addWeeks($week - 1);
+        Models\Logbook::factory()->create([
+            'team_id' => $w->team->id, 'user_id' => $user->id, 'milestone_id' => $w->milestone->id,
+            'week_start' => $monday->toDateString(), 'status' => $status, 'submitted_at' => $status === LogbookStatus::Draft ? null : now(),
+        ])->activities()->create(['activity_date' => $monday->toDateString(), 'description' => 'SecretActivityText', 'hours' => 2]);
+    };
+    // Ana handed in all three ended weeks.
     $logbook($w->student, 1, LogbookStatus::Verified);
     $logbook($w->student, 2, LogbookStatus::Submitted);
     $logbook($w->student, 3, LogbookStatus::Verified);
     // Budi: a returned week, a draft, and the running week.
-    $logbook($w->mate, 1, LogbookStatus::Rejected);
+    $logbook($w->mate, 1, LogbookStatus::NeedsRevision);
     $logbook($w->mate, 2, LogbookStatus::Draft);
     $logbook($w->mate, 4, LogbookStatus::Submitted);
 

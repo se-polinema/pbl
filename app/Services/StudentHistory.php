@@ -34,7 +34,8 @@ class StudentHistory
             ->filter(fn (Team $team) => $team->block !== null);
         $classes = ClassMember::with('classGroup:id,name')->where('user_id', $student->id)->get()->keyBy('academic_term_id');
         $statuses = StudentTermStatus::where('user_id', $student->id)->get()->keyBy('academic_term_id');
-        $logbooks = Logbook::where('user_id', $student->id)->whereIn('team_id', $teamIds)->orderBy('week')->get()->groupBy('team_id');
+        $logbooks = Logbook::where('user_id', $student->id)->whereIn('team_id', $teamIds)->whereNotNull('week_start')
+            ->with(['activities', 'marks'])->orderBy('week_start')->get()->groupBy('team_id');
         $tasks = Task::where('assigned_to_id', $student->id)->whereIn('team_id', $teamIds)->orderBy('title')->get()->groupBy('team_id');
         $factors = Contribution::where('user_id', $student->id)->whereIn('team_id', $teamIds)
             ->where('scope', ContributionScope::Overall)->get()->keyBy('team_id');
@@ -57,9 +58,14 @@ class StudentHistory
                     ->filter()->unique()->sort()->values()->all(),
                 'logbooks' => $logbooks->get($team->id, collect())->map(fn (Logbook $logbook) => [
                     'id' => $logbook->id,
-                    'week' => $logbook->week,
-                    'activity' => $logbook->activity,
-                    'hours' => (float) $logbook->hours,
+                    'week' => $logbook->week_start->format('j M Y'),
+                    'activities' => $logbook->activities->sortBy('activity_date')->map(fn ($activity) => [
+                        'date' => $activity->activity_date->format('D j M'),
+                        'description' => $activity->description,
+                        'hours' => (float) $activity->hours,
+                    ])->values()->all(),
+                    'markedDays' => $logbook->marks->count(),
+                    'hours' => (float) $logbook->activities->sum('hours'),
                     'status' => $logbook->status->value,
                 ])->values()->all(),
                 'tasks' => $tasks->get($team->id, collect())->map(fn (Task $task) => [

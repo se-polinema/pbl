@@ -29,19 +29,20 @@ function firstSheet(object $export): Worksheet
 
 it('writes student text that looks like a formula as text', function (string $text) {
     $team = Team::factory()->create(['name' => 'Tim A']);
-    Logbook::factory()->create([
+    $logbook = Logbook::factory()->create([
         'team_id' => $team->id, 'user_id' => User::factory()->create(['name' => '@SUM(A1)'])->id,
-        'activity' => $text,
     ]);
+    $logbook->activities()->create(['activity_date' => $logbook->week_start, 'description' => $text, 'hours' => 2]);
 
     $sheet = firstSheet(new LogbookReportExport($team));
 
-    expect($sheet->getCell('C2')->getDataType())->toBe(DataType::TYPE_STRING)
-        ->and($sheet->getCell('C2')->getValue())->toStartWith("'")
+    // Student, week, date, activity, hours, late days, week status, sent on.
+    expect($sheet->getCell('D2')->getDataType())->toBe(DataType::TYPE_STRING)
+        ->and($sheet->getCell('D2')->getValue())->toStartWith("'")
         ->and($sheet->getCell('A2')->getValue())->toBe("'@SUM(A1)")
         // Numbers stay numbers and the placeholder for a missing date stays as it is.
-        ->and($sheet->getCell('D2')->getDataType())->toBe(DataType::TYPE_NUMERIC)
-        ->and($sheet->getCell('F2')->getValue())->toBe('-');
+        ->and($sheet->getCell('E2')->getDataType())->toBe(DataType::TYPE_NUMERIC)
+        ->and($sheet->getCell('H2')->getValue())->toBe('-');
 })->with([
     '=HYPERLINK("http://x","y")', '+1+1', '-1+cmd', '@SUM(A1)', "\t=1+1", "\r=1+1",
 ]);

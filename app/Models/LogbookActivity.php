@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ class LogbookActivity extends Model
 
     protected $fillable = ['logbook_id', 'activity_date', 'description', 'hours', 'task_id', 'is_late', 'late_days'];
 
-    protected $casts = ['activity_date' => 'date', 'hours' => 'decimal:1', 'is_late' => 'boolean'];
+    protected $casts = ['activity_date' => DateOnly::class, 'hours' => 'decimal:1', 'is_late' => 'boolean'];
 
     public function logbook(): BelongsTo
     {

@@ -200,7 +200,7 @@ it('seeds the whole scenario', function () {
         [route('teams.show', $team), 'members'],
         [route('tasks.index', $team), 'tasks'],
         [route('deliverables.index', $team), 'milestones'],
-        [route('logbooks.index', $team), 'logbooks.data'],
+        [route('logbooks.index', $team), 'strip'],
         [route('consultations.index', $team), 'consultations'],
         [route('originality.show', $team), 'checks'],
     ];

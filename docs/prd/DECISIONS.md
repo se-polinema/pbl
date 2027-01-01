@@ -175,6 +175,22 @@ Added 2027-01-01.
 
 To confirm: publishing and featuring on the public showcase, and moderating its comments, were left possible for projects of a closed term, as they go on after the semester.
 
+## Daily logbook as built
+
+Added 2027-01-01 while implementing PRD-14. Choices the PRD left open; each can be changed.
+
+| # | Decision | PRD |
+|---|---|---|
+| D85 | A week verified before the change stays verified although one lecturer approved it. The mark that says so is cleared when the student resubmits. | 14 |
+| D86 | The old logbook columns stay, nullable and unread, until the converted data has been checked on a real installation. Rows merged into one week are soft-deleted with their old values. The old rows had no activity date, so it is the day the row was made when that falls in its week, else that Friday; converted entries are not flagged late and nobody is recorded as having missed an old week. | 14 |
+| D87 | Evidence is no longer required to submit a week. | 14 |
+| D88 | A revision request holds the week in `needs_revision` until the student resubmits. It stays open until its author approves or closes it, and while one is open the week cannot be verified. A coordinator closes only a request the student has answered and its author has left for the threshold, with a reason. | 14 |
+| D89 | Once a block is in grading, writing needs a reopened week, also for a week in `needs_revision`. | 14 |
+| D90 | Only the lecturers assigned to the team's class are expected to review (D68). A change of assignment does not re-derive the status of weeks until something else happens to them. | 14 |
+| D91 | The Review queue lists weeks in `submitted` that the lecturer has not reviewed at their current version. A week another lecturer sent back is not listed until it is resubmitted, so a lecturer who had not read it by then can be recorded as having missed it. | 14 |
+| D92 | Coordinators see status, coverage, reviewer names and dates; no activity text, marks or review comments (D62). | 14, 16 |
+| D93 | Week 1 of a block is the Monday-to-Sunday week holding the term's start date, and the block has as many weeks as its schedule template. A commit used as evidence must fall in the week it is attached to. | 14 |
+
 ## Still open
 
 Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.

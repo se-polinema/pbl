@@ -3,6 +3,7 @@
 namespace App\Support\Access;
 
 use App\Models\AcademicTerm;
+use App\Models\BlockCalendarException;
 use App\Models\ClassGroup;
 use App\Models\Consultation;
 use App\Models\Defense;
@@ -69,6 +70,7 @@ class ClosedTerms
             $subject instanceof Logbook, $subject instanceof MilestoneFeedback, $subject instanceof MilestoneGate,
             $subject instanceof OriginalityCheck, $subject instanceof Task => $this->ofBlock(
                 Team::withTrashed()->whereKey($subject->team_id)->value('pbl_block_id')),
+            $subject instanceof BlockCalendarException => $this->ofBlock($subject->pbl_block_id),
             $subject instanceof ProjectProposal, $subject instanceof ProjectComment => $this->ofBlock(
                 Project::withTrashed()->whereKey($subject->project_id)->value('pbl_block_id')),
             default => null,

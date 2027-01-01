@@ -12,6 +12,7 @@ use App\Models\Logbook;
 use App\Models\MilestoneGate;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\LogbookPresenter;
 use App\Support\Access\ClosedTerms;
 use App\Support\Access\Scope;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -40,7 +41,7 @@ class ReviewQueue
 
         foreach (ReviewType::cases() as $type) {
             $counts[$type->value] = $user->isLecturer()
-                ? $this->waiting($type)->whereIn('team_id', $this->open($teams()))->count()
+                ? $this->waiting($type, $user)->whereIn('team_id', $this->open($teams()))->count()
                 : 0;
         }
 
@@ -60,7 +61,7 @@ class ReviewQueue
      */
     public function page(User $user, ?ReviewType $type, ?string $classGroupId, int $page = 1): LengthAwarePaginator
     {
-        $query = $this->withWaiting($this->teams($user), $type)
+        $query = $this->withWaiting($this->teams($user), $type, $user)
             ->leftJoin('class_groups', 'class_groups.id', '=', 'teams.class_group_id')
             ->when($classGroupId, fn ($q) => $q->where('teams.class_group_id', $classGroupId))
             // Teams without a class last, on SQLite and PostgreSQL alike.
@@ -82,7 +83,7 @@ class ReviewQueue
     public function classes(User $user, ?ReviewType $type): Collection
     {
         return ClassGroup::query()
-            ->whereIn('id', $this->withWaiting($this->teams($user), $type)->select('teams.class_group_id'))
+            ->whereIn('id', $this->withWaiting($this->teams($user), $type, $user)->select('teams.class_group_id'))
             ->orderBy('name')
             ->get(['id', 'name']);
     }
@@ -93,18 +94,18 @@ class ReviewQueue
      * @param  list<string>  $teamIds
      * @return Collection<string, Collection<int, array{type: ReviewType, at: mixed, model: Logbook|Deliverable|MilestoneGate}>>
      */
-    public function items(array $teamIds, ?ReviewType $type): Collection
+    public function items(User $user, array $teamIds, ?ReviewType $type): Collection
     {
         $items = collect();
 
         foreach ($type ? [$type] : ReviewType::cases() as $case) {
             [$with, $since] = match ($case) {
-                ReviewType::Logbooks => [['user', 'evidences', 'milestone:id,label'], 'submitted_at'],
+                ReviewType::Logbooks => [['user', 'milestone:id,label', ...LogbookPresenter::RELATIONS], 'submitted_at'],
                 ReviewType::Deliverables => [['milestone:id,label'], 'submitted_at'],
                 ReviewType::Gates => [['milestone:id,label'], 'created_at'],
             };
 
-            $items = $items->concat($this->waiting($case)->whereIn('team_id', $teamIds)->with($with)->get()
+            $items = $items->concat($this->waiting($case, $user)->whereIn('team_id', $teamIds)->with($with)->get()
                 ->map(fn ($model) => ['type' => $case, 'at' => $model->{$since} ?? $model->created_at, 'model' => $model]));
         }
 
@@ -120,11 +121,11 @@ class ReviewQueue
             ->when($termId, fn ($q) => $q->forTerm($termId));
     }
 
-    private function withWaiting(Builder $teams, ?ReviewType $type): Builder
+    private function withWaiting(Builder $teams, ?ReviewType $type, User $user): Builder
     {
-        return $this->open($teams)->where(function (Builder $any) use ($type) {
+        return $this->open($teams)->where(function (Builder $any) use ($type, $user) {
             foreach ($type ? [$type] : ReviewType::cases() as $case) {
-                $any->orWhereIn('teams.id', $this->waiting($case)->select('team_id'));
+                $any->orWhereIn('teams.id', $this->waiting($case, $user)->select('team_id'));
             }
         });
     }
@@ -137,17 +138,20 @@ class ReviewQueue
         return $closed === [] ? $teams : $teams->whereHas('block', fn ($block) => $block->whereNotIn('academic_term_id', $closed));
     }
 
-    private function waiting(ReviewType $type): Builder
+    /**
+     * A logbook week waits for a lecturer while it is submitted and they have not
+     * reviewed its current version.
+     */
+    private function waiting(ReviewType $type, User $user): Builder
     {
         return match ($type) {
             ReviewType::Logbooks => Logbook::query()->where('status', LogbookStatus::Submitted)
+                ->whereNotExists(fn ($review) => $review->from('logbook_reviews')
+                    ->whereColumn('logbook_reviews.logbook_id', 'logbooks.id')
+                    ->whereColumn('logbook_reviews.version', 'logbooks.version')
+                    ->where('logbook_reviews.reviewer_id', $user->id))
                 // Not those of a member who left the team for leave (PRD-17).
-                ->whereNotExists(fn ($former) => $former->from('former_team_members')
-                    ->whereColumn('former_team_members.team_id', 'logbooks.team_id')
-                    ->whereColumn('former_team_members.user_id', 'logbooks.user_id')
-                    ->whereNotExists(fn ($member) => $member->from('team_members')
-                        ->whereColumn('team_members.team_id', 'logbooks.team_id')
-                        ->whereColumn('team_members.user_id', 'logbooks.user_id'))),
+                ->whereNot(fn ($former) => $former->ofFormerMember()),
             ReviewType::Deliverables => Deliverable::query()->whereIn('status', self::DELIVERABLE_STATUSES),
             ReviewType::Gates => MilestoneGate::query()->where('status', GateStatus::Pending),
         };

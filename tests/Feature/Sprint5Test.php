@@ -106,116 +106,11 @@ function makeFakeGit(string $repoUrl, string $hash, array $data): FakeGitProvide
     return $fake;
 }
 
-// ─── LogbookService Tests ──────────────────────────────────────────────────────
-
-it('creates a logbook entry for a team member', function () {
-    $block  = makeBlock5();
-    ['team' => $team, 'student' => $student] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, [
-        'week'     => 1,
-        'activity' => 'Belajar Laravel',
-        'hours'    => 3.5,
-    ]);
-
-    expect($logbook->status)->toBe(LogbookStatus::Draft)
-        ->and($logbook->team_id)->toBe($team->id)
-        ->and($logbook->user_id)->toBe($student->id);
-});
-
-it('throws when non-member tries to create logbook', function () {
-    $block  = makeBlock5();
-    ['team' => $team] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $outsider = User::factory()->create();
-    $outsider->assignRole('student');
-
-    $service = app(LogbookService::class);
-    $service->create($team, $outsider, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-})->throws(\DomainException::class, 'not a member');
-
-it('adds git_commit evidence to a logbook', function () {
-    $block     = makeBlock5();
-    ['team' => $team, 'student' => $student] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $ev      = $service->addEvidence($logbook, ['type' => EvidenceType::GitCommit, 'commit_hash' => str_repeat('a', 40)]);
-
-    expect($ev->type)->toBe(EvidenceType::GitCommit)
-        ->and($ev->commit_hash)->toBe(str_repeat('a', 40));
-});
-
-it('throws when adding evidence to a locked logbook', function () {
-    $block     = makeBlock5();
-    ['team' => $team, 'student' => $student] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $service->addEvidence($logbook, ['type' => EvidenceType::Url, 'ref' => 'https://example.com']);
-    $service->submit($logbook, app(EvidenceVerifier::class));
-
-    $service->addEvidence($logbook, ['type' => EvidenceType::Url, 'ref' => 'https://another.com']);
-})->throws(\DomainException::class, 'locked');
-
-it('throws when submitting logbook with no evidence', function () {
-    $block     = makeBlock5();
-    ['team' => $team, 'student' => $student] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $service->submit($logbook, app(EvidenceVerifier::class));
-})->throws(\DomainException::class, 'evidence');
-
-it('submits logbook and locks it', function () {
-    $block     = makeBlock5();
-    ['team' => $team, 'student' => $student] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $service->addEvidence($logbook, ['type' => EvidenceType::Url, 'ref' => 'https://example.com']);
-    $logbook = $service->submit($logbook, app(EvidenceVerifier::class));
-
-    expect($logbook->status)->toBe(LogbookStatus::Submitted)
-        ->and($logbook->locked_at)->not->toBeNull();
-});
-
-it('verifies a submitted logbook', function () {
-    $block     = makeBlock5();
-    ['team' => $team, 'student' => $student, 'lecturer' => $lecturer] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $service->addEvidence($logbook, ['type' => EvidenceType::Url, 'ref' => 'https://example.com']);
-    $logbook = $service->submit($logbook, app(EvidenceVerifier::class));
-    $logbook = $service->verify($logbook, $lecturer);
-
-    expect($logbook->status)->toBe(LogbookStatus::Verified)
-        ->and($logbook->verified_by_id)->toBe($lecturer->id);
-});
-
-it('rejects a submitted logbook with a reason', function () {
-    $block     = makeBlock5();
-    ['team' => $team, 'student' => $student, 'lecturer' => $lecturer] = makeTeam5($block);
-    $milestone = makeMilestone5($block);
-
-    $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $service->addEvidence($logbook, ['type' => EvidenceType::Url, 'ref' => 'https://example.com']);
-    $logbook = $service->submit($logbook, app(EvidenceVerifier::class));
-    $logbook = $service->reject($logbook, $lecturer, 'Tidak cukup detail');
-
-    expect($logbook->status)->toBe(LogbookStatus::Rejected)
-        ->and($logbook->rejection_reason)->toBe('Tidak cukup detail');
-});
+/** One activity on a day of the team's block; returns it with its week. */
+function activity5(Team $team, User $student, string $date = '2025-09-01'): App\Models\LogbookActivity
+{
+    return app(LogbookService::class)->addActivity($team, $student, ['activity_date' => $date, 'description' => 'x', 'hours' => 1]);
+}
 
 // ─── EvidenceVerifier Tests ────────────────────────────────────────────────────
 
@@ -235,13 +130,14 @@ it('verifies git commit evidence when author matches git identity', function () 
         'author_email' => $student->email,
         'author_name'  => $student->name,
         'message'      => 'feat: initial commit',
-        'committed_at' => Carbon::parse('2025-09-20')->toIso8601String(),
+        'committed_at' => Carbon::parse('2025-09-03')->toIso8601String(),
     ]);
     $this->app->bind(GitProvider::class, fn () => $fake);
 
     $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $ev      = $service->addEvidence($logbook, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash, 'provider' => GitHost::Github]);
+    $activity = activity5($team, $student);
+    $logbook = $activity->logbook;
+    $ev      = $service->addEvidence($activity, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash, 'provider' => GitHost::Github]);
 
     $verifier = app(EvidenceVerifier::class);
     $ev       = $verifier->verifyGitCommit($ev, $logbook);
@@ -269,13 +165,14 @@ it('fails git commit verification when author email does not match', function ()
         'author_email' => 'someone_else@example.com',
         'author_name'  => 'Other',
         'message'      => 'feat: fix',
-        'committed_at' => Carbon::parse('2025-09-20')->toIso8601String(),
+        'committed_at' => Carbon::parse('2025-09-03')->toIso8601String(),
     ]);
     $this->app->bind(GitProvider::class, fn () => $fake);
 
     $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $ev      = $service->addEvidence($logbook, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
+    $activity = activity5($team, $student);
+    $logbook = $activity->logbook;
+    $ev      = $service->addEvidence($activity, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
 
     $ev = app(EvidenceVerifier::class)->verifyGitCommit($ev, $logbook);
 
@@ -298,8 +195,9 @@ it('marks git commit evidence as failed when commit does not exist in provider',
     $this->app->bind(GitProvider::class, fn () => $fake);
 
     $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $ev      = $service->addEvidence($logbook, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
+    $activity = activity5($team, $student);
+    $logbook = $activity->logbook;
+    $ev      = $service->addEvidence($activity, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
 
     $ev = app(EvidenceVerifier::class)->verifyGitCommit($ev, $logbook);
 
@@ -323,7 +221,7 @@ it('detects duplicate commit hash across logbooks in the same team', function ()
         'author_email' => $student->email,
         'author_name'  => $student->name,
         'message'      => 'duplicate',
-        'committed_at' => Carbon::parse('2025-09-20')->toIso8601String(),
+        'committed_at' => Carbon::parse('2025-09-03')->toIso8601String(),
     ]);
     $this->app->bind(GitProvider::class, fn () => $fake);
 
@@ -331,23 +229,23 @@ it('detects duplicate commit hash across logbooks in the same team', function ()
     $verifier = app(EvidenceVerifier::class);
 
     // First logbook — should verify ok
-    $lb1 = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $ev1 = $service->addEvidence($lb1, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
-    $service->submit($lb1, $verifier);
+    $first = activity5($team, $student);
+    $service->addEvidence($first, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
 
     // Second logbook — same commit hash → duplicate flag
-    $lb2 = $service->create($team, $student, $milestone, ['week' => 2, 'activity' => 'y', 'hours' => 2]);
-    $ev2 = $service->addEvidence($lb2, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
+    $second = activity5($team, $student, '2025-09-08');
+    $lb2 = $second->logbook;
+    $ev2 = $service->addEvidence($second, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
     $ev2 = $verifier->verifyGitCommit($ev2, $lb2);
 
     expect($ev2->checks['duplicate'])->toBeTrue()
         ->and($ev2->verification_status)->toBe(EvidenceVerificationStatus::Failed);
 });
 
-it('in_window check fails when commit is outside milestone week range', function () {
+it('in_window check fails when commit is outside the logbook week', function () {
     $block     = makeBlock5();
     ['team' => $team, 'student' => $student] = makeTeam5($block);
-    $milestone = makeMilestone5($block); // due_date = 2025-09-22, window = 2025-09-16 .. 2025-09-22
+    $milestone = makeMilestone5($block); // the window is the week worked on, 2025-09-01 .. 2025-09-07
 
     $repoUrl = 'https://github.com/test/repo5';
     $hash    = str_repeat('f', 40);
@@ -365,8 +263,9 @@ it('in_window check fails when commit is outside milestone week range', function
     $this->app->bind(GitProvider::class, fn () => $fake);
 
     $service = app(LogbookService::class);
-    $logbook = $service->create($team, $student, $milestone, ['week' => 1, 'activity' => 'x', 'hours' => 1]);
-    $ev      = $service->addEvidence($logbook, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
+    $activity = activity5($team, $student);
+    $logbook = $activity->logbook;
+    $ev      = $service->addEvidence($activity, ['type' => EvidenceType::GitCommit, 'commit_hash' => $hash]);
     $ev      = app(EvidenceVerifier::class)->verifyGitCommit($ev, $logbook);
 
     expect($ev->checks['in_window'])->toBeFalse()

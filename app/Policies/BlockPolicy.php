@@ -9,7 +9,7 @@ use App\Models\User;
 class BlockPolicy extends Policy
 {
     /** Cloning only reads this block; clone() checks the term copied into. */
-    protected array $openWhenClosed = ['view', 'viewAny', 'viewEnrollments', 'clone'];
+    protected array $openWhenClosed = ['view', 'viewAny', 'viewEnrollments', 'viewLogbookWeeks', 'clone'];
 
     public function viewAny(User $user): bool
     {
@@ -61,6 +61,20 @@ class BlockPolicy extends Policy
     public function clone(User $user, PblBlock $block, ?AcademicTerm $into = null): bool
     {
         return $this->configures($user, $block) && ! $into?->isClosed();
+    }
+
+    /**
+     * The coordinator's page of logbook weeks: statuses without text. Admin and
+     * heads do not act on logbooks (D62, PRD-14).
+     */
+    public function viewLogbookWeeks(User $user, PblBlock $block): bool
+    {
+        return $this->scope->coordinates($user, $block);
+    }
+
+    public function manageLogbookCalendar(User $user, PblBlock $block): bool
+    {
+        return $this->scope->coordinates($user, $block);
     }
 
     private function configures(User $user, PblBlock $block): bool

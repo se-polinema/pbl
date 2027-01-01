@@ -143,6 +143,44 @@ class Scope
                 || $assignment->classGroups->contains('id', $team->class_group_id));
     }
 
+    /**
+     * The lecturers expected to review each team's logbooks (D68): those of
+     * teachesTeam(), for many teams in a fixed number of queries.
+     *
+     * @param  iterable<Team>  $teams
+     * @return array<string, Collection<int, User>> by team id, by name
+     */
+    public function reviewersByTeam(iterable $teams): array
+    {
+        $teams = collect($teams);
+        $blockIds = $teams->pluck('pbl_block_id')->unique()->values()->all();
+        $assignments = BlockLecturer::with('classGroups:id')->whereIn('pbl_block_id', $blockIds)->get()->groupBy('pbl_block_id');
+        $coordinators = PblBlock::whereIn('id', $blockIds)->pluck('coordinator_id', 'id');
+        $users = User::role('lecturer')
+            ->whereIn('id', $assignments->flatten(1)->pluck('user_id')->concat($coordinators->filter())->unique()->values())
+            ->orderBy('name')->orderBy('id')
+            ->get(['id', 'name', 'email']);
+
+        return $teams->mapWithKeys(function (Team $team) use ($assignments, $coordinators, $users) {
+            $ids = $assignments->get($team->pbl_block_id, collect())
+                ->filter(fn (BlockLecturer $assignment) => $assignment->is_coordinator
+                    || $team->class_group_id === null
+                    || $assignment->classGroups->isEmpty()
+                    || $assignment->classGroups->contains('id', $team->class_group_id))
+                ->pluck('user_id')
+                ->push($coordinators->get($team->pbl_block_id))
+                ->filter()->flip();
+
+            return [$team->id => $users->filter(fn (User $user) => $ids->has($user->id))->values()];
+        })->all();
+    }
+
+    /** @return Collection<int, User> */
+    public function reviewersOf(Team $team): Collection
+    {
+        return $this->reviewersByTeam([$team])[$team->id];
+    }
+
     /** Gates are decided by the team's lecturers and by those who coordinate the block. */
     public function decidesGates(User $user, Team $team): bool
     {

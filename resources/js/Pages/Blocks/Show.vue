@@ -151,6 +151,12 @@ function submitEnroll(blockId) {
                     </div>
                 </div>
 
+                <p v-if="can.logbookWeeks">
+                    <Link :href="route('logbook-weeks.show', block.id)" class="focus-ring inline-flex items-center rounded text-sm font-semibold text-accent underline-offset-2 hover:underline touch:min-h-11">
+                        Logbook weeks: holidays, reopening and unanswered revision requests
+                    </Link>
+                </p>
+
                 <!-- Projects -->
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="flex items-center justify-between border-b px-6 py-4">

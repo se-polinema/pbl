@@ -95,7 +95,7 @@ function isInCondition(DemoCondition $condition, Models\User $user): bool
         DemoCondition::LogbookDraft => $logbook(LogbookStatus::Draft),
         DemoCondition::LogbookSubmitted => $logbook(LogbookStatus::Submitted),
         DemoCondition::LogbookVerified => $logbook(LogbookStatus::Verified),
-        DemoCondition::LogbookRejected => $logbook(LogbookStatus::Rejected),
+        DemoCondition::LogbookNeedsRevision => $logbook(LogbookStatus::NeedsRevision),
 
         DemoCondition::TasksEveryColumn => collect(TaskColumn::cases())->every(fn ($column) => $tasks->contains(fn ($task) => $task->column === $column)),
         DemoCondition::TasksNone => $team !== null && $tasks->isEmpty(),

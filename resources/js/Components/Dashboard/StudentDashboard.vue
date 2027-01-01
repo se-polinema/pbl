@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import RecentNotifications from '@/Components/Dashboard/RecentNotifications.vue';
 import SummaryStrip from '@/Components/Dashboard/SummaryStrip.vue';
-import { EmptyState, PageHeader, Panel, Progress, StatusBadge } from '@/Components/ui';
+import WeekStrip from '@/Components/Logbook/WeekStrip.vue';
+import { EmptyState, PageHeader, Panel, StatusBadge } from '@/Components/ui';
 
 const props = defineProps({
     student: { type: Object, default: null },
@@ -19,8 +20,11 @@ const logbook = computed(() => props.student?.logbookStats ?? {});
 const contribution = computed(() => props.student?.contribution);
 const contributionPct = computed(() => Math.round((contribution.value?.contribution_factor ?? 0) * 100));
 
+const submittedWeeks = computed(() => (logbook.value.submitted ?? 0) + (logbook.value.verified ?? 0) + (logbook.value.needsRevision ?? 0));
+const weekHref = (week) => route('logbooks.index', { team: team.value.id, week: week.start });
+
 const totals = computed(() => [
-    { label: 'Logbook entries', value: logbook.value.total ?? 0, note: `${logbook.value.verified ?? 0} verified`, href: route('my.logbook') },
+    { label: 'Weeks submitted', value: submittedWeeks.value, note: `${logbook.value.verified ?? 0} verified`, href: route('my.logbook') },
     { label: 'Next tasks', value: props.student?.myTasks?.length ?? 0, note: 'open, up to 5', href: route('my.tasks') },
     // Held back until grades are released, which is not the same as zero.
     { label: 'Contribution', value: contribution.value ? `${contributionPct.value}%` : '—', note: contribution.value ? 'in your team' : 'after grades are released' },
@@ -30,7 +34,7 @@ const totals = computed(() => [
 const logbookStates = computed(() => [
     { label: 'Waiting for review', value: logbook.value.submitted ?? 0 },
     { label: 'Verified', value: logbook.value.verified ?? 0 },
-    { label: 'Rejected', value: logbook.value.rejected ?? 0 },
+    { label: 'Needs revision', value: logbook.value.needsRevision ?? 0 },
 ]);
 
 const link = 'focus-ring inline-flex items-center rounded text-accent underline-offset-2 hover:underline touch:min-h-11';
@@ -98,12 +102,8 @@ const row = 'flex min-h-9 items-center justify-between gap-3 px-4 py-1 text-sm';
                 <template #actions>
                     <Link :href="route('my.logbook')" :class="[link, 'text-sm font-semibold']">Open logbook</Link>
                 </template>
-                <Progress
-                    label="Verified entries"
-                    :value="logbook.verified ?? 0"
-                    :max="Math.max(logbook.total ?? 0, 1)"
-                    :value-text="`${logbook.verified ?? 0} of ${logbook.total ?? 0}`"
-                />
+                <WeekStrip v-if="logbook.weeks?.length" :weeks="logbook.weeks" :href="weekHref" />
+                <p v-else class="text-sm text-muted">Your weeks appear once you are in a team.</p>
                 <dl class="mt-3 space-y-1 text-sm">
                     <div v-for="state in logbookStates" :key="state.label" class="flex justify-between gap-3">
                         <dt class="text-muted">{{ state.label }}</dt>

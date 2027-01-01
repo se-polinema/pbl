@@ -182,14 +182,13 @@ it('recomputes contribution with logbook hours and tasks', function () {
         'team_id'      => $team->id,
         'user_id'      => $u1->id,
         'milestone_id' => $m->id,
-        'week'         => 1,
-        'activity'     => 'test',
-        'hours'        => 4.0,
+        'week_start'   => '2025-09-01',
         'status'       => LogbookStatus::Verified,
         'submitted_at' => now(),
         'locked_at'    => now(),
         'verified_at'  => now(),
     ]);
+    $logbook->activities()->create(['activity_date' => '2025-09-01', 'description' => 'test', 'hours' => 4]);
     LogbookEvidence::create([
         'logbook_id'          => $logbook->id,
         'type'                => EvidenceType::Url,

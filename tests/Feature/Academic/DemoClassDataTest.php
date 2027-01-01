@@ -142,8 +142,8 @@ it('seeds two programs of full classes that each head can oversee', function () 
 
     // Nobody in the seeded history decided work outside their classes.
     $scope = app(App\Support\Access\Scope::class);
-    $decided = Models\Logbook::whereNotNull('verified_by_id')->with('team.block', 'verifiedBy')->get()
-        ->map(fn ($logbook) => [$logbook->verifiedBy, $logbook->team])
+    $decided = Models\LogbookReview::with('logbook.team.block', 'reviewer')->get()
+        ->map(fn ($review) => [$review->reviewer, $review->logbook->team])
         ->concat(Models\Assessment::with('team.block', 'evaluator')->get()->map(fn ($a) => [$a->evaluator, $a->team]))
         ->unique(fn (array $pair) => $pair[0]->id.$pair[1]->id);
 

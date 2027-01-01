@@ -7,7 +7,8 @@ use App\Enums\LogbookStatus;
 use App\Enums\ProposalStatus;
 use App\Enums\TaskColumn;
 use App\Models\Consultation;
-use App\Models\Logbook;
+use App\Services\LogbookStats;
+use App\Support\BlockCalendar;
 use App\Models\Milestone;
 use App\Models\MilestoneGate;
 use App\Models\ProjectProposal;
@@ -80,11 +81,17 @@ class DashboardController extends Controller
                     'column'   => $t->column,
                 ]);
 
+            // The current team's weeks (LOG-20), and how many are in each state.
+            $weeks = $team
+                ? app(LogbookStats::class)->ofTeam($team->id, [$user->id], BlockCalendar::for($team->block))[$user->id]['weeks']
+                : [];
+            $states = collect($weeks)->countBy('status');
+
             $logbookStats = [
-                'submitted' => $user->logbooks()->where('status', LogbookStatus::Submitted)->count(),
-                'verified'  => $user->logbooks()->where('status', LogbookStatus::Verified)->count(),
-                'rejected'  => $user->logbooks()->where('status', LogbookStatus::Rejected)->count(),
-                'total'     => $user->logbooks()->count(),
+                'submitted' => $states->get(LogbookStatus::Submitted->value, 0),
+                'verified' => $states->get(LogbookStatus::Verified->value, 0),
+                'needsRevision' => $states->get(LogbookStatus::NeedsRevision->value, 0),
+                'weeks' => $weeks,
             ];
 
             // Held back until the block's grades are released.

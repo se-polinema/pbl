@@ -1,6 +1,6 @@
 # PRD-14: Daily logbook with weekly review by several lecturers
 
-Status: Draft (not committed work; re-decided after phase 1, see README)
+Status: Implemented on branch `feat/uuid-classes-oversight` (2027-01-01), except LOG-36 (progress gate, PRD-13), the lecturer activity report of LOG-35 (its data is recorded) and the reminders (PRD-15). It was built in the current structure, without the modules of PRD-05. Newer decisions win over this text: D62/D64, D68, PRD-17 and the closed terms; see D85 to D93.
 Date: 2026-12-31
 Depends on: PRD-00-pbl-process.md, PRD-02-authorization.md, PRD-05-modular-monolith.md
 Related: PRD-07-navigation-and-shell.md, PRD-09-page-migration.md, PRD-11-feature-completion.md, PRD-12-demo-seed-data.md, PRD-13-milestone-surveys-and-360.md, PRD-15-reminders.md, docs/audit/2026-12-architecture.md

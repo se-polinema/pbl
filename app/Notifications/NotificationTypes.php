@@ -7,7 +7,8 @@ final class NotificationTypes
 {
     private const ALIASES = [
         'consultation_scheduled' => ConsultationScheduled::class,
-        'logbook_verified'       => LogbookVerified::class,
+        'logbook_resubmitted'    => LogbookResubmitted::class,
+        'logbook_reviewed'       => LogbookReviewed::class,
         'proposal_decided'       => ProposalDecided::class,
     ];
 

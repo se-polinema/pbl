@@ -23,7 +23,7 @@ function queueWorld(): object
     $w->otherTeam->update(['class_group_id' => $w->class3B->id]);
     $w->otherLogbook = Models\Logbook::factory()->create([
         'team_id' => $w->otherTeam->id, 'user_id' => $w->otherStudent->id, 'milestone_id' => $w->milestone->id,
-        'status' => LogbookStatus::Submitted,
+        'status' => LogbookStatus::Submitted, 'submitted_at' => now(),
     ]);
 
     return $w;
@@ -70,17 +70,21 @@ it('filters by type and class', function () {
         ->and(collect(queueProps($this, $w->lecturer, ['type' => 'gates'])['classes'])->pluck('name')->all())->toBe(['3A']);
 });
 
-it('sends the text, hours and evidence of a logbook, and links for the rest', function () {
+it('sends the week of a logbook with its text, hours and evidence, and links for the rest', function () {
     $w = queueWorld();
-    $w->submittedLogbook->evidences()->create(['type' => 'url', 'ref' => 'https://example.test/proof']);
+    $w->submittedActivity->evidences()->create(['logbook_id' => $w->submittedLogbook->id, 'type' => 'url', 'ref' => 'https://example.test/proof']);
 
-    $items = collect(queueProps($this, $w->lecturer, ['class' => $w->classGroup->id])['groups'][0]['teams'][0]['items'])->keyBy(fn ($i) => $i['type']->value);
+    $items = collect(queueProps($this, $w->lecturer2, ['class' => $w->classGroup->id])['groups'][0]['teams'][0]['items']);
+    // lecturer has reviewed this week already; lecturer2 has not.
+    $week = json_decode(json_encode($items->first(fn ($i) => $i['type']->value === 'logbooks' && $i['id'] === $w->submittedLogbook->id)['week']), true);
+    $activity = collect($week['days'])->flatMap(fn ($day) => $day['activities'])->sole();
+    $others = $items->keyBy(fn ($i) => $i['type']->value);
 
-    expect($items['logbooks']['activity'])->toBe($w->submittedLogbook->activity)
-        ->and($items['logbooks']['hours'])->toBe((float) $w->submittedLogbook->hours)
-        ->and($items['logbooks']['evidences'][0]['ref'])->toBe('https://example.test/proof')
-        ->and($items['deliverables']['href'])->toBe(route('deliverables.show', $w->deliverable))
-        ->and($items['gates']['href'])->toBe(route('milestones.show', $w->milestone));
+    expect($activity['description'])->toBe('SecretActivityText')
+        ->and((float) $activity['hours'])->toBe(3.0)
+        ->and($activity['evidences'][0]['ref'])->toBe('https://example.test/proof')
+        ->and($others['deliverables']['href'])->toBe(route('deliverables.show', $w->deliverable))
+        ->and($others['gates']['href'])->toBe(route('milestones.show', $w->milestone));
 });
 
 it('shows the same numbers on the queue, the menu badge and the dashboard', function () {
@@ -98,34 +102,33 @@ it('shows the same numbers on the queue, the menu badge and the dashboard', func
         ->and($dashboard['approver']['gatesToApprove'])->toBe(1);
 });
 
-it('keeps the lecturer in the filtered queue after a decision', function () {
+it('keeps the lecturer in the filtered queue after a review', function () {
     $w = queueWorld();
     $queue = route('review.index', ['type' => 'logbooks', 'class' => $w->classGroup->id]);
 
     $this->actingAs($w->lecturer)->from($queue)
-        ->post(route('logbooks.reject', $w->submittedLogbook), ['reason' => 'Too short'])
+        ->post(route('logbooks.reviews.store', $w->submittedLogbook), ['version' => 1, 'decision' => 'request_revision', 'comment' => 'Too short'])
         ->assertRedirect($queue);
 
-    expect($w->submittedLogbook->refresh()->status)->toBe(LogbookStatus::Rejected)
-        ->and($w->submittedLogbook->rejection_reason)->toBe('Too short');
+    expect($w->submittedLogbook->refresh()->status)->toBe(LogbookStatus::NeedsRevision);
 });
 
-it('does not decide an entry twice', function () {
+it('takes a week out of the queue of the lecturer who reviewed it only', function () {
     $w = queueWorld();
-    $this->actingAs($w->lecturer)->post(route('logbooks.verify', $w->submittedLogbook));
+    $before = queueProps($this, $w->lecturer2)['counts']['logbooks'];
 
-    foreach (['logbooks.verify', 'logbooks.reject'] as $route) {
-        $this->actingAs($w->lecturer2)->post(route($route, $w->submittedLogbook), ['reason' => 'r'])->assertSessionHasErrors('logbook');
-    }
+    app()->forgetScopedInstances();
+    $this->actingAs($w->lecturer)->post(route('logbooks.reviews.store', $w->submittedLogbook), ['version' => 1, 'decision' => 'approve']);
 
-    expect($w->submittedLogbook->refresh()->status)->toBe(LogbookStatus::Verified);
+    expect(queueProps($this, $w->lecturer2)['counts']['logbooks'])->toBe($before)
+        ->and(queueProps($this, $w->lecturer)['counts']['logbooks'])->toBe($before - 1);
 });
 
 it('pages by team and stays on an existing page', function () {
     $w = queueWorld();
     foreach (range(1, App\Services\ReviewQueue::TEAMS_PER_PAGE) as $number) {
         $team = Models\Team::factory()->create(['pbl_block_id' => $w->block->id, 'class_group_id' => $w->class3B->id, 'name' => sprintf('Z%02d', $number)]);
-        Models\Logbook::factory()->create(['team_id' => $team->id, 'milestone_id' => $w->milestone->id, 'status' => LogbookStatus::Submitted]);
+        Models\Logbook::factory()->submitted()->create(['team_id' => $team->id, 'milestone_id' => $w->milestone->id]);
     }
 
     $teams = fn (array $props) => collect($props['groups'])->flatMap(fn ($g) => $g['teams'])->pluck('name')->all();
