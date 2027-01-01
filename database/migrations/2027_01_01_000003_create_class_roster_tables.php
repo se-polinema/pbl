@@ -27,7 +27,7 @@ return new class extends Migration
             $table->foreignUuid('academic_term_id')->index()->constrained()->restrictOnDelete();
             $table->string('status', 20);
             $table->string('note', 500)->nullable();
-            $table->foreignUuid('set_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignUuid('set_by_id')->nullable()->index()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->unique(['user_id', 'academic_term_id']);
