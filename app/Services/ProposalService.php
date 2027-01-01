@@ -16,6 +16,8 @@ use Illuminate\Support\Str;
 
 class ProposalService
 {
+    private const AWAITING_DECISION = [ProposalStatus::Submitted, ProposalStatus::UnderReview];
+
     public function propose(PblBlock $block, User $proposer, array $data): ProjectProposal
     {
         return DB::transaction(function () use ($block, $proposer, $data) {
@@ -65,6 +67,13 @@ class ProposalService
     public function review(ProjectProposal $proposal, User $reviewer, ProposalStatus $status, ?string $notes = null): ProjectProposal
     {
         $reviewed = DB::transaction(function () use ($proposal, $reviewer, $status, $notes) {
+            // Locked, so that two decisions at once cannot both apply.
+            $proposal = ProjectProposal::whereKey($proposal->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($proposal->status, self::AWAITING_DECISION, true)) {
+                throw new \DomainException('This proposal is not waiting for a decision.');
+            }
+
             $proposal->update([
                 'status'         => $status,
                 'reviewer_id'    => $reviewer->id,

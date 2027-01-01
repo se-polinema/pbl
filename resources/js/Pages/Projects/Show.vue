@@ -122,6 +122,8 @@ function reject(proposalId) {
                             <p class="mt-1 text-sm">{{ project.latest_proposal.reviewer_notes }}</p>
                         </div>
 
+                        <p v-if="$page.props.errors?.proposal" role="alert" class="text-sm font-semibold text-danger-text">{{ $page.props.errors.proposal }}</p>
+
                         <!-- Review Actions (shown for submitted/under_review proposals) -->
                         <div v-if="can.review && ['submitted', 'under_review'].includes(project.latest_proposal.status)" class="space-y-3 pt-2 border-t">
                             <div>

@@ -147,16 +147,12 @@ class ProjectController extends Controller
 
     public function approve(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
     {
-        $this->proposalService->approve($proposal, $request->user(), $request->input('reviewer_notes'));
-
-        return back()->with('success', 'Proposal approved.');
+        return $this->decide($proposal, $request->user(), ProposalStatus::Approved, $request->input('reviewer_notes'), 'Proposal approved.');
     }
 
     public function reject(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
     {
-        $this->proposalService->review($proposal, $request->user(), ProposalStatus::Rejected, $request->input('reviewer_notes'));
-
-        return back()->with('success', 'Proposal rejected.');
+        return $this->decide($proposal, $request->user(), ProposalStatus::Rejected, $request->input('reviewer_notes'), 'Proposal rejected.');
     }
 
     public function requestRevision(ApproveProposalRequest $request, ProjectProposal $proposal): \Illuminate\Http\RedirectResponse
@@ -164,8 +160,17 @@ class ProjectController extends Controller
         // The proposer has to be told what to change.
         $notes = $request->validate(['reviewer_notes' => 'required|string'])['reviewer_notes'];
 
-        $this->proposalService->review($proposal, $request->user(), ProposalStatus::RevisionRequested, $notes);
+        return $this->decide($proposal, $request->user(), ProposalStatus::RevisionRequested, $notes, 'Revision requested.');
+    }
 
-        return back()->with('success', 'Revision requested.');
+    private function decide(ProjectProposal $proposal, User $reviewer, ProposalStatus $status, ?string $notes, string $done): \Illuminate\Http\RedirectResponse
+    {
+        try {
+            $this->proposalService->review($proposal, $reviewer, $status, $notes);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['proposal' => $e->getMessage()]);
+        }
+
+        return back()->with('success', $done);
     }
 }
