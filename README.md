@@ -70,6 +70,8 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 The current term has 24 classes: `TI-2A` to `TI-2I`, `TI-3A` to `TI-3I`, `SIB-2A` to `SIB-2C` and `SIB-3A` to `SIB-3C`; `TI-2I` and `TI-3I` are the international ones. Each has five teams at different stages of their work, some 550 students in all. Set `DEMO_BULK=false` to seed only the small scenario (the situations below), which is much faster.
 
+For roster management the previous term has `TI-2J` and `TI-2K` to roll up (with one student on leave, one who left, and two finished teams each) and a graduated `TI-4A` (students from `student901`); one member of a `TI-3H` team is on leave in the current term. These need `DEMO_BULK`.
+
 ### Demo students by situation
 
 With `SIAKAD_DRIVER=demo` and SIAKAD sign-in switched on, `/login/siakad` also lists the demo students with their class and situation; one click signs in. To switch SIAKAD sign-in on for a seeded database use the admin settings (the demo seeder already does). The NIM and `DEMO_PASSWORD` form works as well, except for the deactivated account, which is refused either way.

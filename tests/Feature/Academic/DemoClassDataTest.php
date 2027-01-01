@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Storage;
 const SCENARIO_TEAMS = [
     'Tim Merapi', 'Tim Bromo', 'Tim Semeru', 'Tim Rinjani', 'Tim Garuda', 'Tim Elang', 'Tim Rajawali',
     'Tim Cendrawasih', 'Tim Melati', 'Tim Kenanga', 'Tim Anggrek', 'Tim Flamboyan', 'Tim Teratai',
+    // The finished teams of roster management (RosterDemoSeeder).
+    'Tim Lawu', 'Tim Kelud', 'Tim Sindoro', 'Tim Sumbing',
 ];
 
 it('seeds two programs of full classes that each head can oversee', function () {

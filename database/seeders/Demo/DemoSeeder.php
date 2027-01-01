@@ -50,6 +50,7 @@ class DemoSeeder extends Seeder
                 ClassDemoSeeder::class,
                 // Once every class exists.
                 LecturerClassDemoSeeder::class,
+                RosterDemoSeeder::class,
                 ReportingDemoSeeder::class,
                 ShowcaseDemoSeeder::class,
             ]));
