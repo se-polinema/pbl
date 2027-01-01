@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Alert, Button, Combobox, DataTable, Dialog, Field, PageHeader, Panel, Select, StatusBadge, Textarea } from '@/Components/ui';
+import { Alert, Button, Combobox, DataTable, Dialog, DropdownMenu, Field, PageHeader, Panel, Select, StatusBadge, Textarea } from '@/Components/ui';
 import { useConfirm } from '@/composables/useConfirm';
 
 const props = defineProps({
@@ -21,8 +21,9 @@ const link = 'focus-ring inline-flex items-center rounded text-accent underline-
 
 const columns = [
     { key: 'name', label: 'Name', class: 'min-w-40' },
-    { key: 'nim', label: 'NIM' },
+    // Before the NIM, so that it is seen on a narrow screen.
     { key: 'status', label: 'Status' },
+    { key: 'nim', label: 'NIM' },
 ];
 
 const addForm = useForm({ user_id: undefined });
@@ -54,7 +55,7 @@ const saveStatus = () => statusForm.put(route('classes.students.status', [props.
 });
 
 const remove = async (student) => {
-    if (await ask({ title: 'Remove from this class?', message: `${student.name ?? student.nim} is taken off the list of ${props.classGroup.name}.`, confirmLabel: 'Remove', tone: 'danger' })) {
+    if (await ask({ title: 'Remove from this class?', message: `${student.name || student.nim} is taken off the list of ${props.classGroup.name}.`, confirmLabel: 'Remove', tone: 'danger' })) {
         router.delete(route('classes.students.destroy', [props.classGroup.id, student.id]), keep);
     }
 };
@@ -62,8 +63,15 @@ const remove = async (student) => {
 // Leave takes the student out of their team and block.
 const withdraws = computed(() => ['on_leave', 'left'].includes(statusForm.status));
 
+// One button a row keeps the rows short on a narrow screen.
+const actions = (student) => [
+    { label: 'Change status', onSelect: () => change(student) },
+    ...(props.classes.length ? [{ label: 'Move to another class', onSelect: () => move(student) }] : []),
+    { label: 'Remove from class', onSelect: () => remove(student), tone: 'danger' },
+];
+
 const classOptions = computed(() => props.classes.map((c) => ({ value: c.id, label: c.name })));
-const label = (student) => student.name ?? student.nim ?? 'this student';
+const label = (student) => student.name || student.nim || 'this student';
 </script>
 
 <template>
@@ -88,16 +96,14 @@ const label = (student) => student.name ?? student.nim ?? 'this student';
             <Panel :title="`Students (${students.length})`" padding="none">
                 <DataTable :label="`Students of ${classGroup.name}`" :columns="columns" :rows="students">
                     <template #cell-name="{ row }">
-                        <span class="font-semibold">{{ row.name ?? '(no name yet)' }}</span>
+                        <span class="font-semibold">{{ row.name || '(no name yet)' }}</span>
                         <p v-if="row.note" class="max-w-prose break-words text-xs text-muted">{{ row.note }}</p>
                     </template>
                     <template #cell-status="{ row }"><StatusBadge domain="student" :value="row.status" /></template>
                     <template v-if="can.manage" #actions="{ row }">
-                        <div class="flex flex-wrap justify-end gap-1">
-                            <Button variant="ghost" :aria-label="`Change status of ${label(row)}`" @click="change(row)">Status</Button>
-                            <Button v-if="classes.length" variant="ghost" :aria-label="`Move ${label(row)} to another class`" @click="move(row)">Move</Button>
-                            <Button variant="ghost" :aria-label="`Remove ${label(row)} from this class`" @click="remove(row)">Remove</Button>
-                        </div>
+                        <DropdownMenu :items="actions(row)">
+                            <template #trigger><Button variant="ghost" :aria-label="`Actions for ${label(row)}`">Actions</Button></template>
+                        </DropdownMenu>
                     </template>
                     <template #empty>No student is on this list yet.</template>
                 </DataTable>

@@ -43,7 +43,7 @@ class RosterPlanService
             $status = StudentStatus::tryFrom((string) ($row['status'] ?? ''));
             // Going on leave or leaving takes them out of their team, which frees the class.
             $leaves = in_array($status, [StudentStatus::OnLeave, StudentStatus::Left], true);
-            $person = ['nim' => $row['nim'], 'name' => $account?->name ?? ($row['name'] ?? '')];
+            $person = ['nim' => $row['nim'], 'name' => $account?->name ?: ($row['name'] ?? '') ?: '(no name yet)'];
 
             if ($account === null) {
                 if (($row['name'] ?? '') === '') {
@@ -98,7 +98,7 @@ class RosterPlanService
             ->sortBy('user.name')
             ->map(fn (ClassMember $member) => [
                 'nim' => $member->user->nim,
-                'name' => $member->user->name,
+                'name' => $member->user->name ?: '(no name yet)',
                 'class' => $member->classGroup->name,
             ])
             ->values()
