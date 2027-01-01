@@ -76,7 +76,7 @@ The logbook is the main evidence of individual work (PRD-00), and the current im
 
 ### Review by several lecturers
 
-- LOG-22: Every lecturer of the block is expected to review each submitted weekly logbook, and each week shows its review coverage (for example "2 of 3 lecturers reviewed") to the student, the lecturers and the coordinator.
+- LOG-22: Every lecturer of the block is expected to review each submitted weekly logbook, and each week shows its review coverage (for example "2 of 3 lecturers reviewed") to the student, the lecturers and the coordinator. "Lecturer of the block" means one whose assignment covers the team's class (D68, PRD-16 CLS-6); only those lecturers are expected to review, and the coverage counts only them.
 - LOG-23: A review consists of the reviewer, a comment, an optional decision (`approve` or `request_revision`), optional remarks on single activity entries, the version reviewed and a timestamp.
 - LOG-24: A review without a decision (comment only) is allowed.
 - LOG-25: All reviews are kept and shown, with reviewer names, to the student and to the lecturers and coordinators of the block.

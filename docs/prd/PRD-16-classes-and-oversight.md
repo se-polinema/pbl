@@ -35,10 +35,11 @@ Program coordinator, kaprodi, kajur, admin, block coordinator lecturer, block le
 - CLS-3: A team belongs to exactly one class. A student of another class cannot create, join or be assigned to it.
 - CLS-4: A block can hold several classes.
 - CLS-5: Admin and program coordinator manage classes. Student import may create a class by name, ignoring differences in case and spacing.
+- CLS-6: A lecturer's course assignment in a block may name classes of the block's program and term. Reviewing logbooks and deliverables, deciding gates, grading, the logbook export and reading logbook text follow the assignment; without named classes it covers all of them, as does being the block coordinator lecturer. A class named in an assignment cannot be deleted (D68).
 
 ### Access
 
-- OVS-1: Logbook content is readable by its author and by lecturers of the block only. This includes exports and any page, notification or log view that carries the text.
+- OVS-1: Logbook content is readable by its author and by lecturers of the block whose assignment covers the team's class (CLS-6) only. This includes exports and any page, notification or log view that carries the text.
 - OVS-2: Program coordinator, kaprodi and kajur do not see logbook text, 360 answers or individual scores on screen.
 - OVS-3: The program coordinator keeps management actions: blocks, project approval, milestones, waivers, reminders and membership corrections. Deliverable and logbook review belong to block lecturers.
 - OVS-4: The defense verdict is set by the block coordinator lecturer.
@@ -63,7 +64,7 @@ Program coordinator, kaprodi, kajur, admin, block coordinator lecturer, block le
 
 ## Decisions
 
-D60 to D66 in `DECISIONS.md`.
+D60 to D66 and D68 in `DECISIONS.md`.
 
 ## Open questions
 

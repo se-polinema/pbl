@@ -4,6 +4,7 @@
 
 use App\Models;
 use App\Services\OversightStats;
+use App\Services\ReviewQueue;
 use Database\Seeders\Demo\DemoWorld;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -106,6 +107,40 @@ it('seeds two programs of full classes that each head can oversee', function () 
             ->and($counting->pluck('stats.logbookShare')->unique()->count())->toBeGreaterThan(3)
             ->and($teams->pluck('stats.milestonesDone')->unique()->count())->toBeGreaterThan(2)
             ->and($teams->sum('stats.gatesPending'))->toBeGreaterThan(0);
+    }
+
+    // Lecturers review different classes of both programs; some keep all classes.
+    $chosen = fn (string $key) => $account($key)->id;
+    $classesOf = fn (string $key) => Models\BlockLecturer::with('classGroups')->where('user_id', $chosen($key))->get()
+        ->flatMap->classGroups->pluck('name')->unique()->sort()->values();
+
+    foreach (['lecturer2', 'lecturer3', 'lecturer4'] as $key) {
+        expect($classesOf($key)->filter(fn ($name) => str_starts_with($name, 'TI-')))->not->toBeEmpty($key)
+            ->and($classesOf($key)->filter(fn ($name) => str_starts_with($name, 'SIB-')))->not->toBeEmpty($key);
+    }
+    expect($classesOf('lecturer2'))->not->toEqual($classesOf('lecturer3'))
+        ->and($classesOf('lecturer5'))->toBeEmpty();
+
+    $queues = [];
+    foreach (range(1, 5) as $number) {
+        app()->forgetScopedInstances();
+        $queues[$number] = app(ReviewQueue::class)->counts($account("lecturer{$number}"));
+
+        expect($queues[$number]['logbooks'])->toBeGreaterThan(0, "lecturer{$number}")
+            ->and($queues[$number]['deliverables'])->toBeGreaterThan(0, "lecturer{$number}")
+            ->and($queues[$number]['gates'])->toBeGreaterThan(0, "lecturer{$number}");
+    }
+    expect($queues[2]['total'])->toBeLessThan($queues[1]['total']);
+
+    // Nobody in the seeded history decided work outside their classes.
+    $scope = app(App\Support\Access\Scope::class);
+    $decided = Models\Logbook::whereNotNull('verified_by_id')->with('team.block', 'verifiedBy')->get()
+        ->map(fn ($logbook) => [$logbook->verifiedBy, $logbook->team])
+        ->concat(Models\Assessment::with('team.block', 'evaluator')->get()->map(fn ($a) => [$a->evaluator, $a->team]))
+        ->unique(fn (array $pair) => $pair[0]->id.$pair[1]->id);
+
+    foreach ($decided as [$lecturer, $team]) {
+        expect($scope->teachesTeam($lecturer, $team))->toBeTrue("{$lecturer->email} on {$team->name}");
     }
 
     // A closed milestone leaves no team unapproved.

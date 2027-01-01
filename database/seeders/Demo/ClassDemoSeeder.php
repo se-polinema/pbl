@@ -172,7 +172,8 @@ class ClassDemoSeeder extends Seeder
     {
         $number = $this->team++;
         $start = $this->world->startOf($key);
-        $lecturer = $this->lecturer($number);
+        // lecturer1 to lecturer3 take turns proposing.
+        $lecturer = $this->world->user('lecturer'.(1 + $number % 3));
         $head = $this->world->user($block->study_program_id === $this->world->sib->id ? 'kaprodi.sib' : 'kaprodi');
 
         $product = self::PRODUCTS[$number % count(self::PRODUCTS)];
@@ -218,11 +219,11 @@ class ClassDemoSeeder extends Seeder
 
         // Creates the pending gates of the new teams.
         foreach ($open as $milestone) {
-            $this->world->at($milestone->due_date->copy()->subWeeks(3), $this->lecturer(0), fn () => $milestones->openMilestone($milestone));
+            $this->world->at($milestone->due_date->copy()->subWeeks(3), $this->world->user('lecturer1'), fn () => $milestones->openMilestone($milestone));
         }
 
         foreach ($added as ['team' => $team, 'members' => $members, 'profile' => $profile, 'number' => $number]) {
-            $lecturer = $this->lecturer($number);
+            $lecturer = $this->reviewer($team, $number);
 
             // A closed milestone has every team approved.
             foreach ($closed as $milestone) {
@@ -304,7 +305,7 @@ class ClassDemoSeeder extends Seeder
                     'submitted_at'     => $handedIn ? $written : null,
                     'locked_at'        => $handedIn ? $written : null,
                     'verified_at'      => $status === LogbookStatus::Verified ? $written->copy()->addDays(3)->min($this->world->now) : null,
-                    'verified_by_id'   => $reviewed ? $this->lecturer($number)->id : null,
+                    'verified_by_id'   => $reviewed ? $this->reviewer($team, $number)->id : null,
                     'rejection_reason' => $status === LogbookStatus::Rejected ? 'Uraian kegiatan belum menjelaskan hasil yang dicapai.' : null,
                 ]);
 
@@ -348,9 +349,11 @@ class ClassDemoSeeder extends Seeder
         return $id;
     }
 
-    /** lecturer1 to lecturer4 teach in both programs; the first three take turns reviewing. */
-    private function lecturer(int $number): User
+    /** The lecturers of a class take turns reviewing its teams. */
+    private function reviewer(Team $team, int $number): User
     {
-        return $this->world->user('lecturer'.(1 + $number % 3));
+        $reviewers = $this->world->reviewersOf($team->classGroup->name);
+
+        return $reviewers[$number % count($reviewers)];
     }
 }

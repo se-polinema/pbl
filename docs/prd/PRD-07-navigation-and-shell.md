@@ -236,6 +236,14 @@ Taken by the owner on 2026-12-31 (see `DECISIONS.md`).
 7. (Decided: by block, then team, with a type filter, NAV-5c-2.)
 8. (Decided: the per-role orders stand as estimates and are corrected from measured use, NAV-5f.)
 
+## Implementation status
+
+As of 2027-01-01, for lecturers and students:
+
+- Done: role-ordered sidebar and bottom bar with the Review queue count (NAV-5, NAV-5a, NAV-5d); Logbook, Tasks and My team shortcuts (NAV-5c); the Review queue with a type filter (NAV-5c-2); the team hub with tabs (NAV-9, NAV-26); dashboard rows that open the filtered queue or the team's own page.
+- Partly done: the Logbook item opens the logbook, not today's entry (NAV-5c-1 waits for PRD-14).
+- Not done: block hub, breadcrumbs, flash toasts, per-role dashboard pages and "To complete" lists, menu items of unbuilt features, and links to the analytics, reports, rubrics, student import and teaching evaluation pages.
+
 ## Out of scope
 
 - Global search and command palette.

@@ -115,6 +115,16 @@ Added 2026-12-31.
 
 D62, D64 and D65 narrow D4, D8 and D18.
 
+## Lecturers per class
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D68 | A lecturer's course assignment in a block may be limited to chosen classes. With none chosen it covers every class of the block. | 16 |
+
+D68 narrows D6 and D62: "lecturers of the block" means the lecturers whose assignment covers the team's class.
+
 ## Still open
 
 Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.

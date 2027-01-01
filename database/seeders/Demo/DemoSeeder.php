@@ -48,6 +48,8 @@ class DemoSeeder extends Seeder
                 // Before reporting, which gives every account in the world its notifications.
                 ConditionDemoSeeder::class,
                 ClassDemoSeeder::class,
+                // Once every class exists.
+                LecturerClassDemoSeeder::class,
                 ReportingDemoSeeder::class,
                 ShowcaseDemoSeeder::class,
             ]));
