@@ -279,10 +279,10 @@ test('blocks index redirects guests', function () {
     $this->get('/blocks')->assertRedirect('/login');
 });
 
-test('blocks create is accessible to kaprodi', function () {
+test('blocks create is accessible to the program coordinator', function () {
     makeRoles();
     $user = User::factory()->create();
-    $user->assignRole('kaprodi');
+    $user->assignRole('program_coordinator');
     $user->forceFill(['study_program_id' => StudyProgram::factory()->create()->id])->save();
 
     $this->actingAs($user)->get('/blocks/create')->assertStatus(200);
@@ -298,7 +298,9 @@ test('projects index is accessible to authenticated user', function () {
 
 test('store block creates block and redirects to show', function () {
     $data = seedBlock();
-    $kaprodi = $data['kaprodi'];
+    $coordinator = User::factory()->create();
+    $coordinator->assignRole('program_coordinator');
+    $coordinator->forceFill(['study_program_id' => $data['sp']->id])->save();
 
     $payload = [
         'study_program_id'     => $data['sp']->id,
@@ -309,7 +311,7 @@ test('store block creates block and redirects to show', function () {
         'lecturer_assignments' => [],
     ];
 
-    $response = $this->actingAs($kaprodi)->post('/blocks', $payload);
+    $response = $this->actingAs($coordinator)->post('/blocks', $payload);
 
     $block = PblBlock::where('name', 'HTTP Test Block')->first();
     expect($block)->not->toBeNull();
@@ -382,7 +384,11 @@ test('approve proposal via HTTP sets approved status', function () {
         'max_team_size' => 5,
     ]);
 
-    $this->actingAs($data['kaprodi'])
+    $coordinator = User::factory()->create();
+    $coordinator->assignRole('program_coordinator');
+    $coordinator->forceFill(['study_program_id' => $data['sp']->id])->save();
+
+    $this->actingAs($coordinator)
         ->post("/proposals/{$proposal->id}/approve", ['reviewer_notes' => 'OK'])
         ->assertRedirect();
 

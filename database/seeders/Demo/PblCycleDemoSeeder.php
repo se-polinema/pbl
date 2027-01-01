@@ -61,7 +61,7 @@ class PblCycleDemoSeeder extends Seeder
             foreach ($projects as [$title, $problem]) {
                 $block = $world->blocks[$key];
 
-                $head = $this->head($world, $block);
+                $coordinator = $this->coordinatorOf($world, $block);
 
                 $proposal = $world->at($world->startOf($key)->addWeek(), $world->lecturerFor($key), fn () => $proposals->propose(
                     $block,
@@ -69,9 +69,9 @@ class PblCycleDemoSeeder extends Seeder
                     $this->proposalData($title, $problem),
                 ));
 
-                $world->at($world->startOf($key)->addWeeks(2), $head, fn () => $proposals->approve(
+                $world->at($world->startOf($key)->addWeeks(2), $coordinator, fn () => $proposals->approve(
                     $proposal,
-                    $head,
+                    $coordinator,
                     'Disetujui, silakan dikerjakan.',
                 ));
             }
@@ -105,9 +105,9 @@ class PblCycleDemoSeeder extends Seeder
         return $template;
     }
 
-    private function head(DemoWorld $world, PblBlock $block): User
+    private function coordinatorOf(DemoWorld $world, PblBlock $block): User
     {
-        return $world->user($block->study_program_id === $world->sib->id ? 'kaprodi.sib' : 'kaprodi');
+        return $world->user($block->study_program_id === $world->sib->id ? 'coordinator.sib' : 'coordinator');
     }
 
     private function block(DemoWorld $world, PblBlockService $service, string $key): PblBlock
@@ -136,16 +136,12 @@ class PblCycleDemoSeeder extends Seeder
             $assignments[] = ['user_id' => $world->user('lecturer4')->id, 'course_id' => $courses[0]->id, 'is_coordinator' => false];
         }
 
-        $head  = $world->user($sib ? 'kaprodi.sib' : 'kaprodi');
-        $block = $world->at($world->startOf($key)->subWeek(), $head, fn () => $service->createWithTimeline([
+        $coordinator = $world->user($sib ? 'coordinator.sib' : 'coordinator');
+        $block = $world->at($world->startOf($key)->subWeek(), $coordinator, fn () => $service->createWithTimeline([
             'study_program_id'      => $sib ? $world->sib->id : $world->ti->id,
             'academic_term_id'      => $term->id,
             'schedule_template_id'  => $world->template->id,
-            'coordinator_id'        => $world->user(match (true) {
-                $key === 'new' => 'kaprodi',
-                $sib           => 'coordinator.sib',
-                default        => 'coordinator',
-            })->id,
+            'coordinator_id'        => $coordinator->id,
             'name'                  => match ($key) {
                 'finished', 'running' => 'PBL TI '.$term->name,
                 'new'      => 'PBL TI Kelas Internasional '.$term->name,
@@ -198,7 +194,7 @@ class PblCycleDemoSeeder extends Seeder
     {
         $block    = $world->blocks['new'];
         $lecturer = $world->user('lecturer2');
-        $reviewer = $world->user('kaprodi');
+        $reviewer = $world->user('coordinator');
         $students = $world->cohort('new');
         $industry = [
             'type'             => ProjectType::Industry,

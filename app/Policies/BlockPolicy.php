@@ -30,7 +30,7 @@ class BlockPolicy extends Policy
             return true;
         }
 
-        return $user->hasAnyRole(['program_coordinator', 'kaprodi'])
+        return $user->hasRole('program_coordinator')
             && $user->study_program_id !== null
             && ($studyProgramId === null || $studyProgramId === $user->study_program_id);
     }
@@ -57,6 +57,6 @@ class BlockPolicy extends Policy
 
     private function configures(User $user, PblBlock $block): bool
     {
-        return $user->isAdmin() || $this->scope->coordinates($user, $block) || $this->scope->headsProgram($user, $block);
+        return $user->isAdmin() || $this->scope->coordinates($user, $block);
     }
 }

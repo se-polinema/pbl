@@ -12,7 +12,6 @@ class ProjectProposalPolicy extends Policy
     {
         $block = $proposal->project?->pblBlock;
 
-        return $block !== null
-            && ($this->scope->coordinates($user, $block) || $this->scope->headsProgram($user, $block));
+        return $block !== null && $this->scope->coordinates($user, $block);
     }
 }

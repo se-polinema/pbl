@@ -22,6 +22,8 @@ function authorizationMatrix(): array
     $enrolled = ['student', 'mate', 'otherStudent'];
     $roled = array_values(array_diff(ACTORS, ['roleless']));
     $blockSetup = ['admin', 'kaprodi', ...$coord];
+    // Creating and configuring blocks is the coordinator's work, not the kaprodi's.
+    $configures = ['admin', ...$coord];
     $managers = ['admin', ...$reviewers];
 
     $row = fn (string $method, Closure $url, array $allow, ?Closure $data = null, ?Closure $before = null) => array_filter(
@@ -48,20 +50,20 @@ function authorizationMatrix(): array
     return [
         // Block
         'blocks.index' => $get(fn () => route('blocks.index'), $roled),
-        'blocks.create' => $get(fn () => route('blocks.create'), ['admin', 'kaprodi', 'otherKaprodi', 'coordinator', 'otherCoordinator']),
-        'blocks.store' => $post(fn () => route('blocks.store'), ['admin', 'kaprodi', 'coordinator'], $blockData),
+        'blocks.create' => $get(fn () => route('blocks.create'), ['admin', 'coordinator', 'otherCoordinator']),
+        'blocks.store' => $post(fn () => route('blocks.store'), ['admin', 'coordinator'], $blockData),
         'blocks.show' => $get(fn ($w) => route('blocks.show', $w->block), [...$reads, ...$enrolled]),
-        'blocks.enroll' => $post(fn ($w) => route('blocks.enroll', $w->block), $blockSetup, fn ($w) => ['student_ids' => [$w->outsider->id], 'class_group_id' => $w->classGroup->id]),
-        'blocks.enrollments.class' => $row('PATCH', fn ($w) => route('blocks.enrollments.class', [$w->block, $w->block->enrollments()->firstOrFail()]), $blockSetup, fn ($w) => ['class_group_id' => $w->classGroup->id]),
-        'students.import' => $get(fn ($w) => route('students.import', $w->block), $blockSetup),
-        'students.import.post' => $post(fn ($w) => route('students.import.post', $w->block), $blockSetup, fn () => [
+        'blocks.enroll' => $post(fn ($w) => route('blocks.enroll', $w->block), $configures, fn ($w) => ['student_ids' => [$w->outsider->id], 'class_group_id' => $w->classGroup->id]),
+        'blocks.enrollments.class' => $row('PATCH', fn ($w) => route('blocks.enrollments.class', [$w->block, $w->block->enrollments()->firstOrFail()]), $configures, fn ($w) => ['class_group_id' => $w->classGroup->id]),
+        'students.import' => $get(fn ($w) => route('students.import', $w->block), $configures),
+        'students.import.post' => $post(fn ($w) => route('students.import.post', $w->block), $configures, fn () => [
             'file' => UploadedFile::fake()->createWithContent('students.csv', "nim,name\n999,Someone\n"),
         ]),
-        'blocks.clone' => $post(fn ($w) => route('blocks.clone', $w->block), $blockSetup, fn () => [
+        'blocks.clone' => $post(fn ($w) => route('blocks.clone', $w->block), $configures, fn () => [
             'academic_term_id' => App\Models\AcademicTerm::factory()->create()->id,
         ]),
 
-        'blocks.lecturers.classes' => $row('PUT', fn ($w) => route('blocks.lecturers.classes', [$w->block, $w->block->blockLecturers()->firstOrFail()]), $blockSetup, fn () => ['class_group_ids' => []]),
+        'blocks.lecturers.classes' => $row('PUT', fn ($w) => route('blocks.lecturers.classes', [$w->block, $w->block->blockLecturers()->firstOrFail()]), $configures, fn () => ['class_group_ids' => []]),
 
         'review.index' => $get(fn () => route('review.index'), [...$bl, 'outsideLecturer']),
 
@@ -79,8 +81,8 @@ function authorizationMatrix(): array
         'projects.show#unapproved' => $get(fn ($w) => route('projects.show', $w->ownProposal), [...$reads, 'student']),
         'projects.create' => $get(fn ($w) => route('projects.create', ['block_id' => $w->block->id]), ['admin', ...$reviewers, ...$enrolled]),
         'projects.store' => $post(fn () => route('projects.store'), ['admin', ...$reviewers, ...$enrolled], $projectData),
-        'proposals.approve' => $post(fn ($w) => route('proposals.approve', $w->proposal), ['kaprodi', ...$coord]),
-        'proposals.reject' => $post(fn ($w) => route('proposals.reject', $w->proposal), ['kaprodi', ...$coord]),
+        'proposals.approve' => $post(fn ($w) => route('proposals.approve', $w->proposal), $coord),
+        'proposals.reject' => $post(fn ($w) => route('proposals.reject', $w->proposal), $coord),
 
         // Team
         'teams.index' => $get(fn () => route('teams.index'), $roled),

@@ -123,10 +123,10 @@ it('lets those who may edit the block choose the classes of an assignment', func
     $assignment = $w->block->blockLecturers()->where('user_id', $w->lecturer->id)->firstOrFail();
     $url = route('blocks.lecturers.classes', [$w->block, $assignment]);
 
-    $this->actingAs($w->kaprodi)->put($url, ['class_group_ids' => [$w->classGroup->id]])->assertSessionHasNoErrors();
+    $this->actingAs($w->coordinator)->put($url, ['class_group_ids' => [$w->classGroup->id]])->assertSessionHasNoErrors();
     expect($assignment->classGroups()->pluck('name')->all())->toBe(['3A']);
 
-    $this->actingAs($w->kaprodi)->put($url, ['class_group_ids' => []])->assertSessionHasNoErrors();
+    $this->actingAs($w->coordinator)->put($url, ['class_group_ids' => []])->assertSessionHasNoErrors();
     expect($assignment->classGroups()->count())->toBe(0);
 });
 
@@ -136,7 +136,7 @@ it('refuses classes of another program or term, and assignments of another block
     $oldClass = Models\ClassGroup::factory()->create(['study_program_id' => $w->programA->id]);
 
     foreach ([$w->classGroupB->id, $oldClass->id] as $id) {
-        $this->actingAs($w->kaprodi)->put(route('blocks.lecturers.classes', [$w->block, $assignment]), ['class_group_ids' => [$id]])
+        $this->actingAs($w->coordinator)->put(route('blocks.lecturers.classes', [$w->block, $assignment]), ['class_group_ids' => [$id]])
             ->assertSessionHasErrors('class_group_ids.0');
     }
 

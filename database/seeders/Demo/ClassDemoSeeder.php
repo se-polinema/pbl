@@ -174,7 +174,7 @@ class ClassDemoSeeder extends Seeder
         $start = $this->world->startOf($key);
         // lecturer1 to lecturer3 take turns proposing.
         $lecturer = $this->world->user('lecturer'.(1 + $number % 3));
-        $head = $this->world->user($block->study_program_id === $this->world->sib->id ? 'kaprodi.sib' : 'kaprodi');
+        $coordinator = $this->world->user($block->study_program_id === $this->world->sib->id ? 'coordinator.sib' : 'coordinator');
 
         $product = self::PRODUCTS[$number % count(self::PRODUCTS)];
         $domain = self::DOMAINS[$number % count(self::DOMAINS)];
@@ -186,7 +186,7 @@ class ClassDemoSeeder extends Seeder
             'problem_statement' => 'Pengelolaan '.Str::lower($domain).' masih dicatat manual.',
             'expected_outcome'  => 'Aplikasi yang dipakai pengguna sasaran beserta dokumentasinya.',
         ]));
-        $this->world->at($start->copy()->addWeeks(2), $head, fn () => $proposals->approve($proposal, $head, 'Disetujui, silakan dikerjakan.'));
+        $this->world->at($start->copy()->addWeeks(2), $coordinator, fn () => $proposals->approve($proposal, $coordinator, 'Disetujui, silakan dikerjakan.'));
 
         $team = $this->world->at($start->copy()->addWeeks(2), $members[0], function () use ($service, $block, $name, $members, $proposal, $number) {
             $team = $service->create($block, $members[0], ['name' => $name, 'code' => sprintf('K-%03d', $number + 1)]);

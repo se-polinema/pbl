@@ -243,6 +243,7 @@ it('seeds the whole scenario', function () {
     assertPagesHaveData($this, demoUser('coordinator'), [
         ...$common,
         [route('dashboard'), 'approver.gatesToApprove'],
+        [route('dashboard'), 'approver.proposalsToReview'],
         [route('dashboard'), 'staff.blockSummary'],
         [route('analytics.block', $block), 'summary.cpmk_attainments'],
         [route('reports.index', $finished), 'obeReport'],
@@ -257,12 +258,10 @@ it('seeds the whole scenario', function () {
 
     assertPagesHaveData($this, demoUser('kaprodi'), [
         ...$common,
-        [route('dashboard'), 'approver.proposalsToReview'],
         [route('analytics.program', $program), 'summary.cpl_attainments'],
     ]);
     assertPagesHaveData($this, demoUser('kajur'), [
         ...$common,
-        [route('dashboard'), 'approver.proposalsToReview'],
         [route('analytics.department', $program->department), 'summary.programs'],
     ]);
     assertPagesHaveData($this, demoUser('admin'), [
@@ -273,7 +272,7 @@ it('seeds the whole scenario', function () {
     $this->actingAs(demoUser('admin'))->get(route('admin.settings'))->assertOk();
 
     // The finished block can be cloned into the current term.
-    $this->actingAs(demoUser('kaprodi'))
+    $this->actingAs(demoUser('coordinator'))
         ->post(route('blocks.clone', $finished), ['academic_term_id' => $block->academic_term_id])
         ->assertSessionHasNoErrors()
         ->assertRedirect();
