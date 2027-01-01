@@ -162,6 +162,19 @@ Added 2027-01-01.
 
 D80 narrows CLS-5 for lists and status: admin still manages the classes themselves, and enrolls and imports into blocks.
 
+## Academic terms
+
+Added 2027-01-01.
+
+| # | Decision | PRD |
+|---|---|---|
+| D81 | The admin creates and edits academic terms; a term is shared by all study programs. Its name follows the semester and academic year, there is one term per semester and year, and dates of two terms do not overlap. A term is deleted only while nothing refers to it, and its start date is fixed once it has logbooks. | 10 |
+| D82 | Exactly one term is active. The admin activates it by hand after seeing what is unfinished in the current one, and may go on anyway; the choice is logged. | 10 |
+| D83 | A term that is not active can be closed, and reopened with a reason; both are logged. Nothing of a closed term's blocks changes. Reading and exporting stay. | 10, 02 |
+| D84 | Rolling classes up and cloning blocks out of a closed term stay possible, including recording who graduated; nothing is copied or rolled into a closed term. | 10, 17 |
+
+To confirm: publishing and featuring on the public showcase, and moderating its comments, were left possible for projects of a closed term, as they go on after the semester.
+
 ## Still open
 
 Deferred with their PRDs (re-decided after phase 1): charts for analytics, drag and drop on the task board, density toggle, page folder mapping, `Components/ui` folder case (PRD-06, PRD-09); the eight terms flagged for review in the PRD-08 term table; originality service, repository access model, team size defaults (PRD-11); default survey question sets, mandatory 360 comments, partner survey (PRD-13); nothing is open in PRD-14 and PRD-15; PRD-07 keeps the mobile bottom bar, the dashboard for users with several roles, the project list scope for students and the kajur dashboard.

@@ -43,6 +43,7 @@ The platform reports outcome attainment (CPMK and CPL) but the curriculum that d
 ### Academic reference data
 
 - CUR-1: An admin can create, edit and archive departments, study programs and academic terms through screens in the Academic module.
+  - The term part is done (D81 to D84): terms are created, edited, activated, closed and reopened at `/admin/terms`, and deleted while unused, so they are not archived. Departments and study programs are still open.
 - CUR-2: A program_coordinator or kaprodi can create, edit and archive courses of their own study program, including code, name, credits and semester.
 - CUR-3: Archiving is a soft delete, and a record referenced by a block, rubric or assessment cannot be hard-deleted.
 
