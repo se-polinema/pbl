@@ -246,6 +246,16 @@ function authorizationMatrix(): array
         'admin.settings' => $get(fn () => route('admin.settings'), ['admin']),
         'admin.settings.update' => $post(fn () => route('admin.settings.update'), ['admin'], fn () => ['siakad_login_enabled' => true]),
 
+        // Academic terms
+        'admin.terms.index' => $get(fn () => route('admin.terms.index'), ['admin']),
+        'admin.terms.store' => $post(fn () => route('admin.terms.store'), ['admin'], fn () => [
+            'semester_type' => 'even', 'academic_year' => 2040, 'start_date' => '2041-02-01', 'end_date' => '2041-06-30',
+        ]),
+        'admin.terms.update' => $row('PATCH', fn ($w) => route('admin.terms.update', $w->term), ['admin'], fn () => [
+            'semester_type' => 'even', 'academic_year' => 2040, 'start_date' => '2041-02-01', 'end_date' => '2041-06-30',
+        ]),
+        'admin.terms.destroy' => $row('DELETE', fn ($w) => route('admin.terms.destroy', $w->term), ['admin']),
+
         // Staff accounts
         'admin.staff.index' => $get(fn () => route('admin.staff.index'), ['admin']),
         'admin.staff.store' => $post(fn () => route('admin.staff.store'), ['admin'], fn () => [

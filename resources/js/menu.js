@@ -14,6 +14,7 @@ import {
     ListTodo,
     ListChecks,
     History,
+    CalendarRange,
 } from '@lucide/vue';
 
 const ITEMS = {
@@ -61,6 +62,7 @@ const OTHER_GROUPS = [
     {
         heading: 'Admin',
         items: [
+            { label: 'Academic terms', short: 'Terms', routeName: 'admin.terms.index', icon: CalendarRange, can: 'manageTerms' },
             { label: 'Staff accounts', short: 'Staff', routeName: 'admin.staff.index', icon: UserCog,   can: 'manageStaff' },
             { label: 'Settings',       routeName: 'admin.settings',    icon: Settings2, can: 'manageSettings' },
         ],

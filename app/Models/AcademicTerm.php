@@ -27,11 +27,16 @@ class AcademicTerm extends Model
      */
     public function getLabelAttribute(): string
     {
-        $semester = match ($this->semester_type) {
+        return self::labelFor($this->semester_type, $this->academic_year);
+    }
+
+    public static function labelFor(SemesterType $type, int $year): string
+    {
+        $semester = match ($type) {
             SemesterType::Odd  => 'Ganjil',
             SemesterType::Even => 'Genap',
         };
 
-        return sprintf('%s %d/%d', $semester, $this->academic_year, $this->academic_year + 1);
+        return sprintf('%s %d/%d', $semester, $year, $year + 1);
     }
 }

@@ -33,6 +33,7 @@ use App\Http\Controllers\RubricController;
 use App\Http\Controllers\ShowcaseCurationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\Admin\AcademicTermController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffUserController;
 use App\Http\Controllers\Auth\DemoGoogleController;
@@ -161,6 +162,11 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::prefix('admin')->group(function () {
             Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
             Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+
+            Route::get('/terms', [AcademicTermController::class, 'index'])->name('admin.terms.index');
+            Route::post('/terms', [AcademicTermController::class, 'store'])->name('admin.terms.store');
+            Route::patch('/terms/{academicTerm}', [AcademicTermController::class, 'update'])->name('admin.terms.update');
+            Route::delete('/terms/{academicTerm}', [AcademicTermController::class, 'destroy'])->name('admin.terms.destroy');
 
             Route::get('/staff', [StaffUserController::class, 'index'])->name('admin.staff.index');
             Route::post('/staff', [StaffUserController::class, 'store'])->name('admin.staff.store');

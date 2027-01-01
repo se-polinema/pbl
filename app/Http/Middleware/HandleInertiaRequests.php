@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AcademicTerm;
 use App\Models\ClassGroup;
 use App\Models\User;
 use App\Support\Access\ZiggyGroups;
@@ -50,6 +51,7 @@ class HandleInertiaRequests extends Middleware
                     'viewAuditLog'     => $request->user()->can('viewAny', Activity::class),
                     'manageSettings'   => $request->user()->can('viewAny', Setting::class),
                     'manageStaff'      => $request->user()->can('viewAny', User::class),
+                    'manageTerms'      => $request->user()->can('viewAny', AcademicTerm::class),
                     'manageClasses'    => $request->user()->can('viewAny', ClassGroup::class),
                     'review'           => $request->user()->can('review.viewAny'),
                     'approvals'        => $request->user()->can('approvals.viewAny'),
