@@ -27,6 +27,7 @@ class ClassGroupController extends Controller
                 ->when(! $user->isAdmin(), fn ($q) => $q->where('study_program_id', $user->study_program_id))
                 ->orderBy('name')
                 ->get(),
+            'can' => ['fillTerm' => Gate::allows('fillTerm', ClassGroup::class)],
             'studyPrograms' => StudyProgram::when(! $user->isAdmin(), fn ($q) => $q->whereKey($user->study_program_id))
                 ->orderBy('code')
                 ->get(['id', 'code', 'name']),

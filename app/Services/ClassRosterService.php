@@ -9,6 +9,7 @@ use App\Models\ClassMember;
 use App\Models\Enrollment;
 use App\Models\StudentTermStatus;
 use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,24 @@ class ClassRosterService
         $member->delete();
 
         activity()->performedOn($class)->withProperties(['user_id' => $student->id])->log('removed from class');
+    }
+
+    /**
+     * Which of the students are in a team of an unfinished block of the term.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, true> by user id
+     */
+    public function inUnfinishedTeams(array $userIds, string $termId, string $programId): array
+    {
+        return TeamMember::whereIn('user_id', $userIds)
+            ->whereHas('team.block', fn ($block) => $block
+                ->where('academic_term_id', $termId)
+                ->where('study_program_id', $programId)
+                ->where('status', '!=', BlockStatus::Completed))
+            ->pluck('user_id')
+            ->mapWithKeys(fn (string $id) => [$id => true])
+            ->all();
     }
 
     public function statusOf(User $student, string $termId): StudentStatus

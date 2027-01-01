@@ -76,6 +76,11 @@ function authorizationMatrix(): array
         ]),
         'classes.update' => $row('PATCH', fn ($w) => route('classes.update', $w->classGroup), ['admin', 'coordinator'], fn () => ['name' => '3D']),
         'classes.destroy' => $row('DELETE', fn ($w) => route('classes.destroy', $w->emptyClassGroup), ['admin', 'coordinator']),
+        'classes.rollup' => $get(fn () => route('classes.rollup'), ['coordinator', 'otherCoordinator']),
+        'classes.rollup.store' => $post(fn () => route('classes.rollup.store'), ['coordinator', 'otherCoordinator']),
+        'classes.upload' => $get(fn () => route('classes.upload'), ['coordinator', 'otherCoordinator']),
+        'classes.upload.preview' => $post(fn () => route('classes.upload.preview'), ['coordinator', 'otherCoordinator']),
+        'classes.upload.store' => $post(fn () => route('classes.upload.store'), ['coordinator', 'otherCoordinator']),
         'classes.show' => $get(fn ($w) => route('classes.show', $w->classGroup), ['admin', 'coordinator']),
         'classes.students.store' => $post(fn ($w) => route('classes.students.store', $w->classGroup), ['coordinator'], fn ($w) => ['user_id' => $w->freeStudent->id]),
         'classes.students.destroy' => $row('DELETE', fn ($w) => route('classes.students.destroy', [$w->emptyClassGroup, $w->outsider]), ['coordinator'], null, fn ($w) => App\Models\ClassMember::create([

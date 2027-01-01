@@ -8,6 +8,7 @@ import { useConfirm } from '@/composables/useConfirm';
 const props = defineProps({
     classGroups:   { type: Array, required: true },
     studyPrograms: { type: Array, required: true },
+    can: { type: Object, default: () => ({}) },
 });
 
 const page = usePage();
@@ -18,6 +19,7 @@ const term = computed(() => (page.props.terms ?? []).find((t) => t.id === page.p
 const LEVELS = [1, 2, 3, 4].map((level) => ({ value: level, label: `Tingkat ${level}` }));
 const newLevels = [{ value: 'none', label: 'From the name' }, ...LEVELS];
 const editLevels = [{ value: 'none', label: 'No level' }, ...LEVELS];
+const link = 'focus-ring inline-flex items-center rounded text-sm font-semibold text-accent underline-offset-2 hover:underline touch:min-h-11';
 const blank = (level) => (level === 'none' ? null : level);
 
 const form = useForm({
@@ -70,6 +72,11 @@ const remove = async (classGroup) => {
 
             <Alert v-if="page.props.flash?.success" :key="page.props.flash.success" tone="success">{{ page.props.flash.success }}</Alert>
             <Alert v-if="page.props.errors.class" tone="danger">{{ page.props.errors.class }}</Alert>
+
+            <div v-if="can.fillTerm" class="flex flex-wrap gap-x-6 gap-y-1">
+                <Link :href="route('classes.rollup')" :class="link">Roll up classes of an earlier term</Link>
+                <Link :href="route('classes.upload')" :class="link">Upload a class list</Link>
+            </div>
 
             <Panel title="Add a class" description="The class belongs to the term selected in the header. Spaces and letter case are ignored.">
                 <form class="flex flex-wrap items-start gap-3" @submit.prevent="create">

@@ -21,6 +21,7 @@ use App\Http\Controllers\DeliverableFileController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\MyTeamController;
+use App\Http\Controllers\NewTermRosterController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
@@ -86,6 +87,11 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::get('/review', [ReviewQueueController::class, 'index'])->name('review.index');
         Route::get('/classes', [ClassGroupController::class, 'index'])->name('classes.index');
         Route::post('/classes', [ClassGroupController::class, 'store'])->name('classes.store');
+        Route::get('/classes/roll-up', [NewTermRosterController::class, 'rollUp'])->name('classes.rollup');
+        Route::post('/classes/roll-up', [NewTermRosterController::class, 'storeRollUp'])->name('classes.rollup.store');
+        Route::get('/classes/upload', [NewTermRosterController::class, 'upload'])->name('classes.upload');
+        Route::post('/classes/upload', [NewTermRosterController::class, 'preview'])->name('classes.upload.preview');
+        Route::post('/classes/upload/confirm', [NewTermRosterController::class, 'storeUpload'])->name('classes.upload.store');
         Route::get('/classes/{classGroup}', [ClassRosterController::class, 'show'])->name('classes.show');
         Route::post('/classes/{classGroup}/students', [ClassRosterController::class, 'store'])->name('classes.students.store');
         // A user is not nested under a class by a relation, so no scoped binding.

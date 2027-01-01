@@ -45,6 +45,12 @@ class ClassGroupPolicy extends Policy
         return $this->coordinatesAProgram($user) && $classGroup->study_program_id === $user->study_program_id;
     }
 
+    /** Rolling up and uploading the lists of a term, for the coordinator's own program. */
+    public function fillTerm(User $user): bool
+    {
+        return $this->coordinatesAProgram($user);
+    }
+
     private function coordinatesAProgram(User $user): bool
     {
         return $user->hasRole('program_coordinator') && $user->study_program_id !== null;

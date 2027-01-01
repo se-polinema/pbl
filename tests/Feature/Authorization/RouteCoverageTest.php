@@ -114,6 +114,7 @@ it('puts role middleware on staff and admin routes', function () {
     $staffRoutes = [
         'approvals.index', 'review.index', 'classes.index', 'classes.store', 'classes.update', 'classes.destroy',
         'blocks.create', 'blocks.store', 'blocks.enroll', 'blocks.clone', 'blocks.lecturers.classes', 'blocks.enroll-class',
+        'classes.rollup', 'classes.rollup.store', 'classes.upload', 'classes.upload.preview', 'classes.upload.store',
         'classes.show', 'classes.students.store', 'classes.students.destroy', 'classes.students.status', 'students.import', 'students.import.post',
         'proposals.approve', 'proposals.reject', 'proposals.revision', 'teams.members.assign', 'milestones.open', 'milestones.close',
         'milestone-gates.approve', 'milestone-gates.reject', 'milestones.feedback.add', 'consultations.hold',
