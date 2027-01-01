@@ -86,7 +86,7 @@ const person = (s) => [s.name ?? '(no name yet)', s.nim].filter(Boolean).join(',
                 </div>
             </Panel>
 
-            <Button v-if="preview.length" variant="primary" size="md" :loading="form.processing" :disabled="!ready" @click="save">Save to {{ term.label }}</Button>
+            <Button v-if="preview.length" variant="primary" size="md" :loading="form.processing" :disabled="!ready || !!$page.props.closedTerm" @click="save">Save to {{ term.label }}</Button>
         </div>
     </AuthenticatedLayout>
 </template>

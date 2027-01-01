@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Logbook;
 use App\Services\EvidenceVerifier;
+use App\Support\Access\ClosedTerms;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -21,6 +22,11 @@ class VerifyLogbookEvidence implements ShouldQueue
 
     public function handle(EvidenceVerifier $verifier): void
     {
+        // The term may have been closed while the job waited.
+        if (app(ClosedTerms::class)->covers([$this->logbook])) {
+            return;
+        }
+
         $verifier->verifyLogbook($this->logbook);
     }
 }

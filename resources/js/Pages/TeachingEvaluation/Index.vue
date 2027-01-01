@@ -9,6 +9,7 @@ const props = defineProps({
     status: Object,
     blockQuestions: Array,
     lecturerQuestions: Array,
+    can: Object,
 });
 
 const blockLabels = {
@@ -62,7 +63,7 @@ const lecturerDone = (userId) =>
                     <h3 class="font-semibold text-gray-700">Evaluasi Blok PBL</h3>
                     <span v-if="status.block_done" class="text-green-600 text-sm font-medium">✅ Sudah dievaluasi</span>
                 </div>
-                <template v-if="!status.block_done">
+                <template v-if="!status.block_done && can.submit">
                     <div v-for="q in blockQuestions" :key="q" class="mb-4">
                         <label class="block text-sm text-gray-600 mb-1">{{ blockLabels[q] ?? q }}</label>
                         <div class="flex gap-2">
@@ -79,7 +80,7 @@ const lecturerDone = (userId) =>
                         Kirim Evaluasi Blok
                     </button>
                 </template>
-                <p v-else class="text-sm text-gray-500">Terima kasih atas evaluasi Anda.</p>
+                <p v-else-if="status.block_done" class="text-sm text-gray-500">Terima kasih atas evaluasi Anda.</p>
             </div>
 
             <div v-for="bl in lecturers" :key="bl.user_id" class="bg-white rounded-lg shadow p-6">
@@ -90,7 +91,7 @@ const lecturerDone = (userId) =>
                     </h3>
                     <span v-if="lecturerDone(bl.user_id)" class="text-green-600 text-sm font-medium">✅ Sudah</span>
                 </div>
-                <template v-if="!lecturerDone(bl.user_id) && lecturerForms[bl.user_id]">
+                <template v-if="can.submit && !lecturerDone(bl.user_id) && lecturerForms[bl.user_id]">
                     <div v-for="q in lecturerQuestions" :key="q" class="mb-4">
                         <label class="block text-sm text-gray-600 mb-1">{{ lecturerLabels[q] ?? q }}</label>
                         <div class="flex gap-2">

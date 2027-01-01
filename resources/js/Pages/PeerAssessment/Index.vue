@@ -12,6 +12,7 @@ const props = defineProps({
     myPeerGiven: Array,
     mySelf: Object,
     myReflection: Object,
+    can: Object,
 });
 
 const peerForms = {};
@@ -96,7 +97,7 @@ const submitReflection = () => {
             </div>
 
             <!-- Peer assessments per member -->
-            <div v-for="member in members" :key="member.id" class="bg-white rounded-lg shadow p-6">
+            <div v-for="member in (can.submit ? members : [])" :key="member.id" class="bg-white rounded-lg shadow p-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-semibold text-gray-700">Nilai untuk: {{ member.name }}</h3>
                     <span v-if="peerAlreadyGiven(member.id)" class="text-green-600 text-sm font-medium">✅ Sudah dinilai</span>
@@ -129,7 +130,7 @@ const submitReflection = () => {
             </div>
 
             <!-- Self assessment -->
-            <div class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.submit" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Self Assessment</h3>
                 <div v-if="mySelf" class="text-green-600 text-sm">✅ Sudah disubmit (skor: {{ mySelf.total_score }})</div>
                 <div v-else>
@@ -159,7 +160,7 @@ const submitReflection = () => {
             </div>
 
             <!-- Reflection -->
-            <div class="bg-white rounded-lg shadow p-6">
+            <div v-if="can.submit" class="bg-white rounded-lg shadow p-6">
                 <h3 class="font-semibold text-gray-700 mb-4">Refleksi Pembelajaran</h3>
                 <div v-if="myReflection" class="text-green-600 text-sm mb-2">✅ Sudah disubmit</div>
                 <div>

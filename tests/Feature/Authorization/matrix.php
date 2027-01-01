@@ -258,6 +258,9 @@ function authorizationMatrix(): array
 
         'admin.terms.activate' => $post(fn ($w) => route('admin.terms.activate', $w->term), ['admin'], fn () => ['acknowledged' => true]),
 
+        'admin.terms.close' => $post(fn ($w) => route('admin.terms.close', $w->term), ['admin']),
+        'admin.terms.reopen' => $post(fn ($w) => route('admin.terms.reopen', $w->term), ['admin'], fn () => ['reason' => 'r']),
+
         // Staff accounts
         'admin.staff.index' => $get(fn () => route('admin.staff.index'), ['admin']),
         'admin.staff.store' => $post(fn () => route('admin.staff.store'), ['admin'], fn () => [

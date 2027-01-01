@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\AcademicTerm;
 use App\Models\ClassGroup;
+use App\Support\Uuid;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +21,9 @@ class ClassGroupRequest extends FormRequest
 
         $programId = $this->input('study_program_id');
 
-        return $this->user()->can('create', [ClassGroup::class, is_string($programId) ? $programId : null]);
+        return $this->user()->can('create', [
+            ClassGroup::class, is_string($programId) ? $programId : null, AcademicTerm::find(Uuid::orNull($this->input('academic_term_id'))),
+        ]);
     }
 
     protected function prepareForValidation(): void

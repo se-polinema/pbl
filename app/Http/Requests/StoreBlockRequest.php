@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\AcademicTerm;
 use App\Models\PblBlock;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,7 +14,9 @@ class StoreBlockRequest extends FormRequest
     {
         $programId = $this->input('study_program_id');
 
-        return $this->user()->can('create', [PblBlock::class, Uuid::orNull($programId)]);
+        return $this->user()->can('create', [
+            PblBlock::class, Uuid::orNull($programId), AcademicTerm::find(Uuid::orNull($this->input('academic_term_id'))),
+        ]);
     }
 
     public function rules(): array

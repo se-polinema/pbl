@@ -80,7 +80,7 @@ class NewTermRosterController extends Controller
 
     public function preview(Request $request): Response
     {
-        Gate::authorize('fillTerm', ClassGroup::class);
+        Gate::authorize('fillTerm', [ClassGroup::class, $this->terms->current()]);
 
         $request->validate(['file' => 'required|file|mimes:xlsx,xls,csv|max:5120']);
         $term = $this->terms->current();

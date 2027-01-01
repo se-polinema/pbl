@@ -8,6 +8,9 @@ use App\Models\User;
 
 class ReportPolicy extends Policy
 {
+    /** Exports only. */
+    protected array $openWhenClosed = ['*'];
+
     public function block(User $user, PblBlock $block): bool
     {
         return $this->scope->readsBlock($user, $block);

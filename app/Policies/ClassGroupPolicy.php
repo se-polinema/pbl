@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\AcademicTerm;
 use App\Models\ClassGroup;
 use App\Models\User;
 
@@ -13,8 +14,11 @@ class ClassGroupPolicy extends Policy
         return $user->isAdmin() || $this->coordinatesAProgram($user);
     }
 
-    /** The program is null while the request is not yet validated. */
-    public function create(User $user, ?string $studyProgramId = null): bool
+    /**
+     * The program and term are null while the request is not yet validated. A
+     * closed term is refused by before().
+     */
+    public function create(User $user, ?string $studyProgramId = null, ?AcademicTerm $term = null): bool
     {
         if ($user->isAdmin()) {
             return true;
@@ -45,8 +49,12 @@ class ClassGroupPolicy extends Policy
         return $this->coordinatesAProgram($user) && $classGroup->study_program_id === $user->study_program_id;
     }
 
-    /** Rolling up and uploading the lists of a term, for the coordinator's own program. */
-    public function fillTerm(User $user): bool
+    /**
+     * Rolling up and uploading the lists of a term, for the coordinator's own
+     * program. The term is the one written to, refused by before() when closed;
+     * without it this only says whether the pages may be opened.
+     */
+    public function fillTerm(User $user, ?AcademicTerm $term = null): bool
     {
         return $this->coordinatesAProgram($user);
     }

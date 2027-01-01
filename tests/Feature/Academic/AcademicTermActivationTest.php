@@ -1,6 +1,6 @@
 <?php
 
-/* Activating a term: exactly one, by hand, after the unfinished work is listed (PRD-18). */
+/* Activating a term: exactly one, by hand, after the unfinished work is listed (D82). */
 
 use App\Enums\BlockStatus;
 use App\Enums\DeliverableStatus;

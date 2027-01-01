@@ -15,7 +15,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/** Creating and changing academic terms (PRD-18). */
+/** Creating and changing academic terms (D81). */
 class AcademicTermService
 {
     /** The tables whose rows belong to a term. */
@@ -103,6 +103,29 @@ class AcademicTermService
         }
 
         return array_values(array_filter($unfinished, fn (array $kind) => $kind['count'] > 0));
+    }
+
+    /** Makes the term's blocks read-only. The active term cannot be closed. */
+    public function close(AcademicTerm $term, User $actor): void
+    {
+        if ($term->is_active) {
+            throw new \DomainException('The active term cannot be closed. Activate another one first.');
+        }
+
+        $term->forceFill(['closed_at' => now()])->save();
+
+        activity()->performedOn($term)->causedBy($actor)->log('academic term closed');
+    }
+
+    public function reopen(AcademicTerm $term, User $actor, string $reason): void
+    {
+        if (! $term->isClosed()) {
+            throw new \DomainException('This term is not closed.');
+        }
+
+        $term->forceFill(['closed_at' => null])->save();
+
+        activity()->performedOn($term)->causedBy($actor)->withProperties(['reason' => $reason])->log('academic term reopened');
     }
 
     public function isReferenced(AcademicTerm $term): bool

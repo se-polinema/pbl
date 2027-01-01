@@ -19,6 +19,7 @@ use App\Models\ProjectProposal;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Support\Access\ClosedTerms;
 use App\Support\Access\Scope;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -109,6 +110,8 @@ class ApprovalQueue
     {
         $blocks = $this->scope->coordinatedBlocks(PblBlock::query(), $user)
             ->when($termId, fn ($q) => $q->where('academic_term_id', $termId))
+            // Nothing of a closed term can be decided any more (D83).
+            ->whereNotIn('academic_term_id', app(ClosedTerms::class)->ids())
             ->get(['id', 'name', 'status', 'coordinator_id', 'study_program_id', 'academic_term_id'])
             ->keyBy('id');
 

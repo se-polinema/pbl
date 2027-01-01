@@ -18,7 +18,7 @@ class TeachingEvaluationController extends Controller
 
     public function index(PblBlock $pblBlock)
     {
-        Gate::authorize('create', [TeachingEvaluation::class, $pblBlock]);
+        Gate::authorize('viewAny', [TeachingEvaluation::class, $pblBlock]);
 
         $student   = auth()->user();
         $lecturers = $pblBlock->blockLecturers()->with('user', 'course')->get();
@@ -31,6 +31,7 @@ class TeachingEvaluationController extends Controller
             'status'            => $this->service->evaluationStatus($pblBlock, $student),
             'blockQuestions'    => $this->service->blockQuestions(),
             'lecturerQuestions' => $this->service->lecturerQuestions(),
+            'can'               => ['submit' => Gate::allows('create', [TeachingEvaluation::class, $pblBlock])],
         ]);
     }
 

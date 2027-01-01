@@ -29,6 +29,7 @@ class PeerAssessmentController extends Controller
             'team'             => $team->load('project'),
             'milestone'        => $milestone,
             'members'          => $members,
+            'can'              => ['submit' => Gate::allows('submit', [PeerAssessment::class, $team])],
             'completionStatus' => $this->service->completionStatus($milestone, $team),
             'myPeerGiven'      => $team->peerAssessments()
                 ->where('evaluator_id', $authUser->id)

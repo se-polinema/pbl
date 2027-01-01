@@ -8,6 +8,8 @@ use App\Models\User;
 
 class DeliverablePolicy extends Policy
 {
+    protected array $openWhenClosed = ['view', 'viewAny', 'download'];
+
     public function viewAny(User $user, Team $team): bool
     {
         return $this->teamOrReader($user, $team);

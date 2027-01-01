@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\PblBlock;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Access\ClosedTerms;
 use App\Support\Access\Scope;
 
 /**
@@ -14,7 +15,26 @@ use App\Support\Access\Scope;
  */
 abstract class Policy
 {
+    /**
+     * The abilities that only read, and so stay when a term is closed (D83).
+     * Every other ability counts as a write: a new one is refused for records of
+     * a closed term without anyone having to remember it. `*` leaves all open.
+     *
+     * @var list<string>
+     */
+    protected array $openWhenClosed = ['view', 'viewAny'];
+
     public function __construct(protected Scope $scope) {}
+
+    /** Refuses writes to anything belonging to a closed term, whoever asks. */
+    public function before(User $user, string $ability, mixed ...$arguments): ?bool
+    {
+        if (in_array('*', $this->openWhenClosed, true) || in_array($ability, $this->openWhenClosed, true)) {
+            return null;
+        }
+
+        return app(ClosedTerms::class)->covers($arguments) ? false : null;
+    }
 
     /** Admin, coordinator of the block, or lecturer of the block. */
     protected function adminOrManages(User $user, ?PblBlock $block): bool

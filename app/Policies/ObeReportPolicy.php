@@ -8,6 +8,8 @@ use App\Models\User;
 
 class ObeReportPolicy extends Policy
 {
+    protected array $openWhenClosed = ['view', 'viewAllEvaluations'];
+
     public function view(User $user, PblBlock $block): bool
     {
         return $this->scope->readsBlock($user, $block);

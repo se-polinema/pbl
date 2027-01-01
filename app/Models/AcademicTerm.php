@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Enums\SemesterType;
+use App\Support\Access\ClosedTerms;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,8 +19,23 @@ class AcademicTerm extends Model
         'start_date'    => 'date',
         'end_date'      => 'date',
         'is_active'     => 'boolean',
+        'closed_at'     => 'datetime',
         'semester_type' => SemesterType::class,
     ];
+
+    protected static function booted(): void
+    {
+        $forget = fn () => app(ClosedTerms::class)->forget();
+
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
+    /** Nothing of a closed term's blocks may change (D83). */
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
+    }
 
     /**
      * Name shown to users, built from the structured columns so that the

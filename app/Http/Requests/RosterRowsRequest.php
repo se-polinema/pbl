@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\StudentStatus;
 use App\Models\AcademicTerm;
 use App\Models\ClassGroup;
+use App\Support\Uuid;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ class RosterRowsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('fillTerm', ClassGroup::class);
+        return $this->user()->can('fillTerm', [ClassGroup::class, AcademicTerm::find(Uuid::orNull($this->input('academic_term_id')))]);
     }
 
     public function rules(): array

@@ -96,7 +96,7 @@ class ProjectController extends Controller
 
         // What was asked before, for the reviewer and the proposer.
         $proposal = $project->latestProposal;
-        $revisions = $proposal !== null && ($can['review'] || $proposal->proposer_id === auth()->id())
+        $revisions = $proposal !== null && Gate::allows('readRevisions', $proposal)
             ? array_map(fn (array $revision) => [
                 'notes' => $revision['notes'],
                 'date'  => $revision['requested_at'] ? Carbon::parse($revision['requested_at'])->format('d M Y') : null,

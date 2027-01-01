@@ -21,6 +21,8 @@ class RecomputeAttainmentsCommand extends Command
     public function handle(GradingService $grading): int
     {
         $teams = Team::withTrashed()
+            // A closed term keeps its figures (D83).
+            ->whereDoesntHave('block.academicTerm', fn ($term) => $term->whereNotNull('closed_at'))
             ->where(fn ($q) => $q->has('assessments')->orHas('cpmkAttainments')->orHas('cplAttainments'))
             ->get();
 

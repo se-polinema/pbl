@@ -9,6 +9,8 @@ use App\Models\User;
 
 class DefensePolicy extends Policy
 {
+    protected array $openWhenClosed = ['view', 'viewPanel'];
+
     public function view(User $user, Team $team, Milestone $milestone): bool
     {
         if ($this->teamOrReader($user, $team)) {

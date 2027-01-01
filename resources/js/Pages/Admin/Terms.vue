@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Alert, Button, DataTable, DateInput, Dialog, EmptyState, Field, Input, PageHeader, Panel, Select } from '@/Components/ui';
+import { Alert, Button, DataTable, DateInput, Dialog, EmptyState, Field, Input, PageHeader, Panel, Select, Textarea } from '@/Components/ui';
 import { useConfirm } from '@/composables/useConfirm';
 import { formatDate } from '@/lib/formatDate';
 
@@ -77,6 +77,28 @@ const askToActivate = async (term) => {
     }
 };
 
+const close = async (term) => {
+    if (await ask({ title: 'Close term', message: `Close ${term.label}? Nothing of its blocks can change until it is reopened.`, confirmLabel: 'Close term' })) {
+        router.post(route('admin.terms.close', term.id), {}, { preserveScroll: true });
+    }
+};
+
+const reopening = ref(null);
+const reopenForm = useForm({ reason: '' });
+const showReopen = computed({
+    get: () => reopening.value !== null,
+    set: (open) => { if (!open) reopening.value = null; },
+});
+const askToReopen = (term) => {
+    reopenForm.reset();
+    reopenForm.clearErrors();
+    reopening.value = term;
+};
+const reopen = () => reopenForm.post(route('admin.terms.reopen', reopening.value.id), {
+    preserveScroll: true,
+    onSuccess: () => { reopening.value = null; },
+});
+
 const remove = async (term) => {
     if (await ask({ title: 'Delete term', message: `Delete ${term.label}?`, confirmLabel: 'Delete', tone: 'danger' })) {
         router.delete(route('admin.terms.destroy', term.id), { preserveScroll: true });
@@ -120,10 +142,12 @@ const remove = async (term) => {
                 <DataTable label="Academic terms" :columns="columns" :rows="terms">
                     <template #cell-label="{ row }"><span class="font-semibold">{{ row.label }}</span></template>
                     <template #cell-dates="{ row }">{{ formatDate(row.start_date) }} to {{ formatDate(row.end_date) }}</template>
-                    <template #cell-state="{ row }">{{ row.is_active ? 'Active' : '' }}</template>
+                    <template #cell-state="{ row }">{{ row.is_active ? 'Active' : row.is_closed ? 'Closed' : '' }}</template>
                     <template #actions="{ row }">
                         <div class="flex justify-end gap-1">
                             <Button v-if="row.can.activate" variant="ghost" :aria-label="`Activate ${row.label}`" @click="askToActivate(row)">Activate</Button>
+                            <Button v-if="row.can.close" variant="ghost" :aria-label="`Close ${row.label}`" @click="close(row)">Close</Button>
+                            <Button v-if="row.can.reopen" variant="ghost" :aria-label="`Reopen ${row.label}`" @click="askToReopen(row)">Reopen</Button>
                             <Button v-if="row.can.update" variant="ghost" :aria-label="`Edit ${row.label}`" @click="edit(row)">Edit</Button>
                             <Button v-if="row.can.delete" variant="ghost" :aria-label="`Delete ${row.label}`" @click="remove(row)">Delete</Button>
                         </div>
@@ -145,6 +169,18 @@ const remove = async (term) => {
                 <template #footer>
                     <Button @click="activating = null">Cancel</Button>
                     <Button variant="primary" @click="activate(activating, true)">Activate anyway</Button>
+                </template>
+            </Dialog>
+
+            <Dialog v-model:open="showReopen" :title="`Reopen ${reopening?.label ?? ''}`" size="sm">
+                <form id="reopen-term" @submit.prevent="reopen">
+                    <Field label="Reason" required :error="reopenForm.errors.reason">
+                        <Textarea v-model="reopenForm.reason" :rows="3" maxlength="500" />
+                    </Field>
+                </form>
+                <template #footer>
+                    <Button @click="reopening = null">Cancel</Button>
+                    <Button type="submit" form="reopen-term" variant="primary" :loading="reopenForm.processing">Reopen</Button>
                 </template>
             </Dialog>
         </div>

@@ -56,7 +56,7 @@ const changes = computed(() => props.preview && props.preview.new.length + props
                     <Field label="File" :error="fileForm.errors.file">
                         <FileInput v-model="files" accept=".csv,.xlsx,.xls" :max-size="5242880" />
                     </Field>
-                    <Button type="submit" :loading="fileForm.processing" :disabled="!fileForm.file">Show changes</Button>
+                    <Button type="submit" :loading="fileForm.processing" :disabled="!fileForm.file || !!$page.props.closedTerm">Show changes</Button>
                 </form>
             </Panel>
 
@@ -72,7 +72,7 @@ const changes = computed(() => props.preview && props.preview.new.length + props
                     </DataTable>
                 </Panel>
 
-                <Button variant="primary" size="md" :loading="confirm.processing" :disabled="!changes" @click="apply">Save these changes</Button>
+                <Button variant="primary" size="md" :loading="confirm.processing" :disabled="!changes || !!$page.props.closedTerm" @click="apply">Save these changes</Button>
             </template>
         </div>
     </AuthenticatedLayout>

@@ -33,10 +33,13 @@ class AcademicTermController extends Controller
                 'start_date' => $term->start_date->toDateString(),
                 'end_date' => $term->end_date->toDateString(),
                 'is_active' => $term->is_active,
+                'is_closed' => $term->isClosed(),
                 'start_fixed' => $this->terms->startIsFixed($term),
                 'can' => [
                     'activate' => ! $term->is_active && Gate::allows('activate', $term),
                     'update' => Gate::allows('update', $term),
+                    'close' => ! $term->is_active && Gate::allows('close', $term),
+                    'reopen' => $term->isClosed() && Gate::allows('reopen', $term),
                     'delete' => Gate::allows('delete', $term) && ! $term->is_active && ! $this->terms->isReferenced($term),
                 ],
             ]),
@@ -70,6 +73,34 @@ class AcademicTermController extends Controller
         }
 
         return back()->with('success', "{$academicTerm->label} is now the active term.");
+    }
+
+    public function close(Request $request, AcademicTerm $academicTerm): RedirectResponse
+    {
+        Gate::authorize('close', $academicTerm);
+
+        try {
+            $this->terms->close($academicTerm, $request->user());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['term' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "{$academicTerm->label} is closed.");
+    }
+
+    public function reopen(Request $request, AcademicTerm $academicTerm): RedirectResponse
+    {
+        Gate::authorize('reopen', $academicTerm);
+
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+
+        try {
+            $this->terms->reopen($academicTerm, $request->user(), $data['reason']);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['term' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "{$academicTerm->label} is open again.");
     }
 
     public function destroy(AcademicTerm $academicTerm): RedirectResponse

@@ -9,6 +9,9 @@ use App\Models\User;
 
 class ShowcasePolicy extends Policy
 {
+    /** The public showcase and its comments go on after the semester. */
+    protected array $openWhenClosed = ['*'];
+
     public function curate(User $user, Project $project): bool
     {
         return $project->pblBlock !== null && $this->curates($user, $project->pblBlock);

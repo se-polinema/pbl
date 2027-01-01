@@ -7,7 +7,7 @@ import SemesterSelector from '@/Components/SemesterSelector.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 import BottomBar from '@/Components/BottomBar.vue';
 import TextSizeControl from '@/Components/TextSizeControl.vue';
-import { Avatar, Drawer, DropdownMenu } from '@/Components/ui';
+import { Alert, Avatar, Drawer, DropdownMenu } from '@/Components/ui';
 import { ChevronDown, LogOut, User } from '@lucide/vue';
 
 const page = usePage();
@@ -75,6 +75,9 @@ watch(() => page.url, () => { showSidebar.value = false; });
             </header>
 
             <main class="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+                <div v-if="page.props.closedTerm" class="px-4 pt-4 lg:px-6">
+                    <Alert tone="warning">{{ page.props.closedTerm }} is closed. You can read and export it, but nothing in it can be changed.</Alert>
+                </div>
                 <slot />
             </main>
         </div>

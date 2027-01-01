@@ -89,7 +89,7 @@ const remove = async (classGroup) => {
                     <Field label="Level" class="w-44" :error="form.errors.level">
                         <Select v-model="form.level" :options="newLevels" />
                     </Field>
-                    <Button type="submit" variant="primary" size="md" class="mt-6" :loading="form.processing" :disabled="!page.props.activeTermId">Add class</Button>
+                    <Button type="submit" variant="primary" size="md" class="mt-6" :loading="form.processing" :disabled="!page.props.activeTermId || !!page.props.closedTerm">Add class</Button>
                 </form>
             </Panel>
 
@@ -111,7 +111,7 @@ const remove = async (classGroup) => {
                         <Link v-else :href="route('classes.show', row.id)" class="focus-ring inline-flex items-center rounded font-semibold text-accent underline-offset-2 hover:underline touch:min-h-11">{{ row.name }}</Link>
                     </template>
                     <template #cell-program="{ row }">{{ row.study_program?.name }}</template>
-                    <template #actions="{ row }">
+                    <template v-if="!page.props.closedTerm" #actions="{ row }">
                         <div class="flex justify-end gap-1">
                             <Button variant="ghost" :aria-label="`Edit class ${row.name}`" @click="edit(row)">Edit</Button>
                             <Button variant="ghost" :aria-label="`Delete class ${row.name}`" @click="remove(row)">Delete</Button>

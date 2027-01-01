@@ -9,6 +9,8 @@ use App\Models\User;
 /** Logbook text is for its author and the lecturers of the team's class only (PRD-16, OVS-1). */
 class LogbookPolicy extends Policy
 {
+    protected array $openWhenClosed = ['viewAny', 'viewAll'];
+
     public function viewAny(User $user, Team $team): bool
     {
         return $this->studentMember($user, $team) || $this->scope->teachesTeam($user, $team);

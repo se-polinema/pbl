@@ -1,6 +1,6 @@
 <?php
 
-/* The admin's academic terms screen (PRD-18). */
+/* The admin's academic terms screen (D81). */
 
 use App\Enums\SemesterType;
 use App\Models;

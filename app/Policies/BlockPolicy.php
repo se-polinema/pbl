@@ -2,11 +2,15 @@
 
 namespace App\Policies;
 
+use App\Models\AcademicTerm;
 use App\Models\PblBlock;
 use App\Models\User;
 
 class BlockPolicy extends Policy
 {
+    /** Cloning only reads this block; clone() checks the term copied into. */
+    protected array $openWhenClosed = ['view', 'viewAny', 'viewEnrollments', 'clone'];
+
     public function viewAny(User $user): bool
     {
         return $user->roles->isNotEmpty();
@@ -23,8 +27,11 @@ class BlockPolicy extends Policy
         return $this->scope->readsBlock($user, $block);
     }
 
-    /** The program is null while the form is only being shown. */
-    public function create(User $user, ?string $studyProgramId = null): bool
+    /**
+     * The program and term are null while the form is only being shown. A closed
+     * term is refused by before().
+     */
+    public function create(User $user, ?string $studyProgramId = null, ?AcademicTerm $term = null): bool
     {
         if ($user->isAdmin()) {
             return true;
@@ -50,9 +57,10 @@ class BlockPolicy extends Policy
         return $this->configures($user, $block);
     }
 
-    public function clone(User $user, PblBlock $block): bool
+    /** The term copied into is null where only the button is being offered. */
+    public function clone(User $user, PblBlock $block, ?AcademicTerm $into = null): bool
     {
-        return $this->configures($user, $block);
+        return $this->configures($user, $block) && ! $into?->isClosed();
     }
 
     private function configures(User $user, PblBlock $block): bool

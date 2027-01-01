@@ -7,6 +7,8 @@ use App\Models\User;
 
 class ContributionPolicy extends Policy
 {
+    protected array $openWhenClosed = ['viewAny', 'viewAll'];
+
     /** Students see their own row only; see viewAll. */
     public function viewAny(User $user, Team $team): bool
     {

@@ -12,6 +12,7 @@ use App\Models\Logbook;
 use App\Models\MilestoneGate;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Access\ClosedTerms;
 use App\Support\Access\Scope;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,7 +40,7 @@ class ReviewQueue
 
         foreach (ReviewType::cases() as $type) {
             $counts[$type->value] = $user->isLecturer()
-                ? $this->waiting($type)->whereIn('team_id', $teams())->count()
+                ? $this->waiting($type)->whereIn('team_id', $this->open($teams()))->count()
                 : 0;
         }
 
@@ -121,11 +122,19 @@ class ReviewQueue
 
     private function withWaiting(Builder $teams, ?ReviewType $type): Builder
     {
-        return $teams->where(function (Builder $any) use ($type) {
+        return $this->open($teams)->where(function (Builder $any) use ($type) {
             foreach ($type ? [$type] : ReviewType::cases() as $case) {
                 $any->orWhereIn('teams.id', $this->waiting($case)->select('team_id'));
             }
         });
+    }
+
+    /** Nothing waits in a closed term: it can no longer be decided (D83). */
+    private function open(Builder $teams): Builder
+    {
+        $closed = app(ClosedTerms::class)->ids();
+
+        return $closed === [] ? $teams : $teams->whereHas('block', fn ($block) => $block->whereNotIn('academic_term_id', $closed));
     }
 
     private function waiting(ReviewType $type): Builder
